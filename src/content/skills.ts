@@ -241,11 +241,21 @@ export const SK = {
       [
         "bleed",
         5,
-        3.5,
+        3.05,
         2,
         "Barbed Heads",
         "Volley arrows make enemies bleed: 4 damage a second for 3 s",
         "dmg",
+        ["vol"],
+      ],
+      [
+        "focus",
+        5,
+        4,
+        2,
+        "Focused Volley",
+        "When Volley has only one or two bosses in range, all four archers fire. Extra arrows deal 50% damage and are split evenly between targets",
+        "volley",
         ["vol"],
       ],
       [
@@ -271,7 +281,7 @@ export const SK = {
       [
         "storm",
         6,
-        3.5,
+        3.05,
         3,
         "Arrow Storm",
         "Volley: every 8 s, 12 arrows rain on a 2-tile circle around the target",

@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Level I Archer Lookout · Last Light Keep</title>
+<style>
+  :root{color-scheme:light;--ink:#2c2416;--paper:#f3eee3;--line:#d7ccba;--green:#555f3f}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+  main{max-width:1030px;margin:auto;padding:clamp(20px,5vw,52px) clamp(16px,4vw,40px) 56px}
+  h1{margin:3px 0 20px;font:700 clamp(2.5rem,7vw,4.5rem)/1 Georgia,serif;letter-spacing:-.045em}
+  h2{margin:0;font:700 1.55rem/1.1 Georgia,serif}
+  p,figure{margin:0}
+  .kicker{color:var(--green);font-weight:750;font-size:.82rem}
+  .layout{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:16px;align-items:start}
+  .art,.panel{border:1px solid var(--line);border-radius:15px;overflow:hidden}
+  .large{display:grid;place-items:center;background:#ece5d5}
+  .large img{display:block;max-width:360px;width:100%;height:auto}
+  .small{display:flex;gap:12px;align-items:center;min-height:95px;padding:0 16px;background:#778056;color:#160f08;font-weight:700;font-size:.85rem}
+  .small img{width:82px;height:82px}
+  figcaption{display:flex;flex-wrap:wrap;gap:5px 16px;padding:12px 16px;background:#fcf8ef}
+  a{color:#40502d;font-weight:700}
+  .panel{background:#fcf8ef;padding:18px}
+  .head{display:flex;gap:14px;align-items:center;justify-content:space-between;margin-bottom:12px}
+  .prompt{font-size:.93rem;white-space:pre-line}
+  button{padding:7px 10px;font:700 .8rem/1.2 system-ui,sans-serif;border-radius:7px;border:1px solid #a6ad94;background:#e7eadb;color:#39442c;cursor:pointer;flex:none}
+  :focus-visible{outline:3px solid #a77225;outline-offset:3px}
+  @media(max-width:720px){.layout{grid-template-columns:1fr}.large img{max-width:305px}}
+</style>
+</head>
+<body>
+<main>
+  <p class="kicker">Last Light Keep · Tower art study</p>
+  <h1>Level I Archer Lookout</h1>
+  <div class="layout">
+    <figure class="art">
+      <div class="large"><img src="archer-lookout.png" alt="Squat gray stone archer tower with a timber platform, green-hooded archer, and corner pennant"></div>
+      <div class="small"><img src="archer-lookout.png" alt=""><span>64 px sprite height</span></div>
+      <figcaption><a href="archer-animation/index.html" target="_blank" rel="noopener">Open animation viewer ↗</a><a href="archer-lookout.png" download>Download transparent PNG</a></figcaption>
+    </figure>
+    <section class="panel" aria-labelledby="prompt-title">
+      <div class="head"><h2 id="prompt-title">Image prompt</h2><button type="button">Copy</button></div>
+      <p class="prompt">Hand-painted 2D cartoon sprite for a fantasy tower-defense game. Chunky, squat, slightly top-heavy proportions. Bold dark brown ink outline (#2c2416) of even weight around every shape. Flat cel shading: one base colour, one shadow tone, one highlight tone per material, with a light painted texture on stone and wood. Three-quarter front view from slightly above (about 30 degrees down), centred and nearly symmetrical, lit from the upper left. Big simple shapes and a clear silhouette that reads at 64 pixels. Warm grey stone (#cfc7b6, shadow #a59d8c), honey-brown timber (#9a6a3a), iron studs. Isolated on a genuinely transparent background: no ground, no grass, no scenery. The base sits on an implied flat oval footprint at the bottom of the frame. Square canvas; the tower fills about 75% of the height.
+
+A small, squat archer lookout: a low base of rough grey stone blocks with a short plank-walled timber platform on top. One archer in a green hood and tunic leans over the parapet with a short bow, showing only from the chest up. A small green pennant on a pole at one corner. A narrow arched wooden door in the stone base. Humble and a little rickety.</p>
+      <details><summary>ImageGen refinement prompt</summary><p class="prompt">Use case: precise-object-edit. Refine this original archer lookout from Last Light Keep. Preserve the design and camera, the single green-hooded archer and bow, single green pennant, stone footing, short timber parapet, arched door, medium-weight #2c2416 contours, upper-left light, and true transparent background. Make the result read even more clearly at 64 pixels. Use fewer broad stone shapes, reduce minor facets and wood grain about half, and keep a faint painted texture within otherwise clean, flat areas. Keep one base colour, one shadow tone and one highlight tone per material. Use warm GRAY stone #cfc7b6 and #a59d8c, honey brown timber #9a6a3a, and natural iron studs. Keep all features original. One asset only. Crucial framing: zoom out on the same square canvas. The whole sprite from flag tip to stone footing occupies 75 percent of the canvas height. Center it horizontally. Keep about 16 to 17 percent of the canvas as clear space above the flag and 8 to 9 percent as clear space below the stone base. No ground shape, outline halo, lettering or scenery. Preserve actual alpha transparency.</p></details>
+    </section>
+  </div>
+</main>
+<script>
+document.querySelector('button').addEventListener('click', async event => {
+  const button = event.currentTarget;
+  const prompt = document.querySelector('.prompt');
+  try {
+    await navigator.clipboard.writeText(prompt.textContent);
+    button.textContent = 'Copied';
+  } catch {
+    const range = document.createRange();
+    range.selectNodeContents(prompt);
+    const selection = getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    button.textContent = 'Selected · Ctrl/Cmd+C';
+  }
+});
+</script>
+</body>
+</html>

@@ -8,12 +8,13 @@ import { MUZZLE_Y } from '../content/tower-dims.ts';
 import { MORTAR_DEAD, SPEC, TT, UPC } from '../content/towers.ts';
 import { centreDist2, hurt, type Enemy } from './enemies.ts';
 import { bannerHaste, isBurning } from './heroes.ts';
+import { towerLine } from './report.ts';
 import { pathAt } from './map.ts';
 import { int, range } from './rng.ts';
-import { fireArrow, fireBall, fireShard, freezeEnemy } from './projectiles.ts';
+import { fireArrow, fireBall, fireShard, freezeEnemy, type ArrowProjectile } from './projectiles.ts';
 import { drumAsStat, drumTick, refreshDrum, type DrumStat } from './drum.ts';
 import { barracksTick, barrAsStat, refreshSoldiers, type BarrKey, type BarrStat, type Rally, type Soldier } from './soldiers.ts';
-import { has, type Game } from './state.ts';
+import { has, type Game, type GameEvent } from './state.ts';
 
 export type TowerType = keyof typeof TT;
 export type AttackType = 'arrow' | 'cannon' | 'frost' | 'tesla' | 'flame';
@@ -124,7 +125,7 @@ export function cantBuild(g: Game, type: TowerType, plot: number): string | null
 export function buildTower(g: Game, type: TowerType, plot: number, o: { instant?: boolean; free?: boolean } = {}): Tower | null {
   if (!o.free && cantBuild(g, type, plot)) return null;
   const s = g.spots[plot], cost = TT[type].cost;
-  if (!o.free) g.gold -= cost;
+  if (!o.free) { g.gold -= cost; g.report.gold.built += cost; }
   s.used = true;
   for (const n of g.spots) if (Math.abs(n.gx - s.gx) <= 1 && Math.abs(n.gz - s.gz) <= 1) n.block++;
   const t: Tower = {
@@ -151,7 +152,7 @@ export function towerActs(g: Game, t: Tower) {
 export function upgradeTower(g: Game, t: Tower): boolean {
   const A = towerActs(g, t);
   if (A.choose || A.max || g.gold < A.upCostNow) return false;
-  g.gold -= A.upCostNow; t.spend += A.upCostNow;
+  g.gold -= A.upCostNow; t.spend += A.upCostNow; g.report.gold.upgraded += A.upCostNow;
   if (t.spec) t.rank++; else t.lvl++;
   t.ab = abilities(g, t); if (t.type === 'barracks') refreshSoldiers(g, t); if (t.type === 'drum') refreshDrum(g, t); g.events.push({ t: 'upgrade', tower: t });
   return true;
@@ -160,7 +161,7 @@ export function upgradeTower(g: Game, t: Tower): boolean {
 export function specialise(g: Game, t: Tower, k: SpecKey): boolean {
   const cost = SPEC[t.type][k].cost;
   if (!towerActs(g, t).choose || g.gold < cost) return false;
-  g.gold -= cost; t.spend += cost;
+  g.gold -= cost; t.spend += cost; g.report.gold.upgraded += cost;
   t.spec = k; t.lvl = 4; t.rank = 1; t.target = null;
   if ((t.type === 'arrow' && k === 'a') || (t.type === 'frost' && k === 'a') || (t.type === 'flame' && k === 'b')) t.mode = 'strong';
   t.ab = abilities(g, t); if (t.type === 'barracks') refreshSoldiers(g, t); if (t.type === 'drum') refreshDrum(g, t);
@@ -170,7 +171,7 @@ export function specialise(g: Game, t: Tower, k: SpecKey): boolean {
 
 export function sellTower(g: Game, t: Tower) {
   const refund = Math.round(t.spend * sellRate(g)), s = g.spots[t.plot];
-  g.gold += refund; g.towers.splice(g.towers.indexOf(t), 1);
+  g.gold += refund; g.report.gold.refunds += refund; Object.assign(towerLine(g, t), { sold: true, gone: g.time }); g.towers.splice(g.towers.indexOf(t), 1);
   for (const so of t.soldiers) so.alive = false;
   s.used = false;
   for (const n of g.spots) if (Math.abs(n.gx - s.gx) <= 1 && Math.abs(n.gz - s.gz) <= 1) n.block--;
@@ -236,23 +237,35 @@ export function updateTower(g: Game, t: Tower, dt: number) {
   if (!t.target || !canHit(t, t.target) || !inRange(t, t.target, st.range) || tooClose(g, t, t.target) || t.retarget <= 0) { t.target = findTarget(g, t, st.range); t.retarget = 0.25; }
   const e = t.target;
   if (e && e === t.held) t.holdT += dt; else { t.held = e; t.holdT = 0; }
-  t.cool -= dt * bannerHaste(g, t, HERO_ABILITIES['rally-the-line'].boost);
+  const haste = bannerHaste(g, t, HERO_ABILITIES['rally-the-line'].boost), line = towerLine(g, t), real = dt / (1 + t.haste);
+  if (t.haste) line.drum += real;
+  if (haste > 1) { line.rally += real; if (e) g.report.extraAttacks += dt * (haste - 1) / st.rate; }
+  if (!e) line.idle += real;
+  t.cool -= dt * haste;
   if (!e || t.cool > 0) return;
-  t.cool = st.rate; t.shots++;
-  const fire: { t: 'fire'; tower: Tower; target: Enemy; chains?: Enemy[][] } = { t: 'fire', tower: t, target: e }; g.events.push(fire);
+  t.cool = st.rate; t.shots++; line.shots++;
+  const fire: Extract<GameEvent, { t: 'fire' }> = { t: 'fire', tower: t, target: e }; g.events.push(fire);
   const sp = t.spec, time = g.time;
   if (t.type === 'arrow') {
     const opts = { pierce: sp === 'a' && has(g, 'arrow.long') ? 0.25 : 0, sky: has(g, 'arrow.sky'), mark: has(g, 'arrow.mark'), bleed: sp === 'b' && has(g, 'arrow.bleed'), dead: sp === 'a' && has(g, 'arrow.dead') };
-    fireArrow(g, t, e, st.dmg * (has(g, 'arrow.barb') && t.shots % 5 === 0 ? 2 : 1), sp === 'a', opts);
+    const arrows: ArrowProjectile[] = [];
+    fire.arrows = arrows;
+    arrows.push(fireArrow(g, t, e, st.dmg * (has(g, 'arrow.barb') && t.shots % 5 === 0 ? 2 : 1), sp === 'a', opts));
     if (sp === 'b' && has(g, 'arrow.storm') && time - t.rainAt >= 8) { // Arrow Storm: 12 arrows rain on the target's crowd
       t.rainAt = time; const near = g.enemies.filter(o => o.alive && centreDist2(o, e) < 4);
       for (let k = 0; k < 12 && near.length; k++) fireArrow(g, t, near[int(rng, 0, near.length - 1)], st.dmg * 0.5, false, opts, { dx: range(rng, -0.6, 0.6), dy: 2.5, dz: range(rng, -0.6, 0.6) });
     }
     if (sp === 'b') { // Volley: extra archers at the enemies furthest along
-      const more = g.enemies.filter(o => o !== e && canHit(t, o) && inRange(t, o, st.range)).sort((a, b) => b.d - a.d).slice(0, 1 + t.rank + (has(g, 'arrow.vol') ? 1 : 0));
-      for (const o of more) fireArrow(g, t, o, st.dmg, false, opts, { dx: range(rng, -0.3, 0.3), dy: 0, dz: range(rng, -0.3, 0.3) });
+      const more = g.enemies.filter(o => o !== e && canHit(t, o) && inRange(t, o, st.range)).sort((a, b) => b.d - a.d);
+      const extra = (target: Enemy, dmg: number) => arrows.push(fireArrow(g, t, target, dmg, false, opts, { dx: range(rng, -0.3, 0.3), dy: 0, dz: range(rng, -0.3, 0.3) }));
+      const limit = 1 + t.rank + (has(g, 'arrow.vol') ? 1 : 0);
+      for (const o of more.slice(0, limit)) extra(o, st.dmg);
+      const targets = [e, ...more];
+      if (has(g, 'arrow.focus') && targets.length <= 2 && targets.every(o => o.type === 'boss' || o.type === 'gruk')) {
+        for (let i = targets.length; i < 4; i++) extra(targets[i % targets.length], st.dmg * .5);
+      }
     }
-    if (t.lvl === 3) { const e2 = g.enemies.find(o => o !== e && canHit(t, o) && inRange(t, o, st.range)); if (e2) fireArrow(g, t, e2, st.dmg, false, {}, { dx: range(rng, -0.2, 0.2), dy: 0, dz: range(rng, -0.2, 0.2) }); }
+    if (t.lvl === 3) { const e2 = g.enemies.find(o => o !== e && canHit(t, o) && inRange(t, o, st.range)); if (e2) arrows.push(fireArrow(g, t, e2, st.dmg, false, {}, { dx: range(rng, -0.2, 0.2), dy: 0, dz: range(rng, -0.2, 0.2) })); }
   } else if (t.type === 'cannon') {
     if (sp === 'b') { // Scattergun: an instant cone blast
       const dx0 = e.x - t.x, dz0 = e.z - t.z, k0 = 1 / (Math.sqrt(dx0 * dx0 + dz0 * dz0) || 1), dir = { x: dx0 * k0, z: dz0 * k0 }, cosA = ab.wide ? 0.57 : 0.82;
@@ -267,7 +280,7 @@ export function updateTower(g: Game, t: Tower, dt: number) {
       return;
     }
     const spl = (sp === 'a' ? 2.8 + 0.2 * t.rank : TT.cannon.splash + 0.25 * (Math.min(t.lvl, 3) - 1)) * (has(g, 'cannon.powder') ? 1.12 : 1);
-    fireBall(g, t, e, st.dmg, spl, sp === 'a' && has(g, 'cannon.cluster'), sp === 'a' ? 1.8 : 1, {
+    fire.ball = fireBall(g, t, e, st.dmg, spl, sp === 'a' && has(g, 'cannon.cluster'), sp === 'a' ? 1.8 : 1, {
       shock: ab.shock && t.shots % 3 === 0, pierce: sp === 'a' ? mortarPierce(t.rank) + (has(g, 'cannon.sapper') ? 0.1 : 0) : 0,
       conc: has(g, 'cannon.conc'), iron: has(g, 'cannon.iron'), boss: sp === 'a' && has(g, 'cannon.bunker'),
     });

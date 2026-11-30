@@ -137,7 +137,7 @@ export function aiThink(g: Game) {
   if (top.cost <= g.gold) choice = top;
   else if (g.gold < top.cost * 0.55 || g.hp < 50) choice = opts.find(o => o.cost <= g.gold && o.score > top.score * 0.65); // settle for something nearly as good
   if (!choice) return;
-  if (choice.kind === 'build') { const t = buildTower(g, choice.type, choice.plot, { free: true })!; g.gold -= choice.cost; t.spend = choice.cost; }
+  if (choice.kind === 'build') { const t = buildTower(g, choice.type, choice.plot, { free: true })!; g.gold -= choice.cost; g.report.gold.built += choice.cost; t.spend = choice.cost; }
   else if (choice.kind === 'spec') specialise(g, choice.t, choice.k);
   else upgradeTower(g, choice.t);
 }

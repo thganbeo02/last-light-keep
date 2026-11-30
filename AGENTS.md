@@ -24,6 +24,8 @@ npm run typecheck
 | `index.html` | All the UI markup: HUD, title, world map, briefing, almanac, patch notes and the skill tree. |
 | `src/main.js` | The renderer and UI, split into sections marked `// ====` and `// ----` (scene, maps, enemy, tower and soldier models and their views, effects, camera, the engine bridge, input, spells, campaign, cloud save, War Council, patch notes, almanac, HUD, loop). It reads the shared balance data and draws the engine’s battle state. |
 | `src/utils.js` | Math, noise and colour helpers. |
+| `src/engine/report.ts` | The battle report (`g.report`): what the hero, towers, soldiers and spells did, gold in and out, and castle damage. The end card's "View details" shows it. Tested in `test/report.test.ts`. |
+| `src/save.ts` | The save's shape and `mergeSave()`, which merges the local and cloud copies. Tested in `test/save.test.ts`. |
 | `src/patches.json` | In-game patch notes, newest first. The first entry is the version the title screen shows. |
 | `src/style.css` | All the styles. |
 | `src/art/` | Painted art as WebP files. `almanac/` holds tower forms (`arrow-1` … `drum-b`), enemies (`e_*`) and soldiers (`u_*`), which load automatically through `import.meta.glob`. See `docs/ART.md`. |

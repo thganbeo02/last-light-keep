@@ -2,7 +2,7 @@ export const HEROES = {
   aldric: {
     name: 'Aldric Vane',
     title: 'The Last Captain',
-    role: 'Frontline captain',
+    role: 'Melee, Tank, Blocker, Support',
     lore: 'Aldric held Greyhollow’s gate for three nights. On the fourth he led forty survivors to the Keep, and the beacon went dark behind him. He has stood at the front of every fight since.',
     passive: 'Hold Fast',
     hp: 400, dmg: 28, rate: 1.1, armor: 0.25, mr: 0.15, reach: 0.95, blocks: 3,

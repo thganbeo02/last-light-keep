@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { MAPS } from '../src/content/maps.ts';
+import { spawnEnemy, updateEnemy } from '../src/engine/enemies.ts';
 import { DT, sendWave, stars, tick, type Input } from '../src/engine/game.ts';
+import { smoothPath } from '../src/engine/map.ts';
 import { makeGame, type Game, type GameOptions } from '../src/engine/state.ts';
 
 const game = (o: Partial<GameOptions> = {}) => makeGame({ map: 0, ...o });
@@ -54,6 +56,36 @@ describe('waves', () => {
     expect(g.countdown).toBeCloseTo(20, 0);
     run(g, 20.2); expect(g.wave).toBe(2);
   });
+  it('Millbrook’s wide road spawns three abreast without changing the wave count', () => {
+    const wide = game({ wideRoad: true }), standard = game();
+    for (const g of [wide, standard]) run(g, 1.1, [{ do: 'callWave' }]);
+    expect(wide.enemies).toHaveLength(3);
+    expect(standard.enemies).toHaveLength(1);
+    expect(wide.enemies.length + wide.spawnQ.length).toBe(standard.enemies.length + standard.spawnQ.length);
+    const [left, middle, right] = wide.enemies;
+    expect(left.x).toBeCloseTo(right.x);
+    expect(left.z - middle.z).toBeGreaterThan(0.8);
+    expect(middle.z - right.z).toBeGreaterThan(0.8);
+    for (const spot of wide.spots) {
+      expect(Math.min(...wide.map.samples.map(p => Math.hypot(spot.x - p.x, spot.z - p.z)))).toBeGreaterThan(3.78);
+    }
+    expect(game({ map: 1, wideRoad: true }).wideRoad).toBe(false);
+    expect(game({ mode: 'watch', wideRoad: true }).wideRoad).toBe(false);
+  });
+  it('all three Millbrook lanes advance through every bend without doubling back', () => {
+    const g = game({ wideRoad: true }), path = g.map.paths[0];
+    const enemies = [-0.94, 0, 0.94].map(lane => spawnEnemy(g, 'runner', 0, 0, lane));
+    const dir = { x: 0, z: 0 };
+    while (enemies[0].d < path.len - 0.5) {
+      for (const e of enemies) {
+        const { x, z, d, walked } = e;
+        updateEnemy(g, e, DT);
+        smoothPath(path, (d + e.d) / 2, undefined, dir);
+        expect((e.x - x) * dir.x + (e.z - z) * dir.z).toBeGreaterThan(0);
+        expect(e.walked - walked).toBeCloseTo(Math.hypot(e.x - x, e.z - z));
+      }
+    }
+  });
   it('calling the next wave early pays 2 gold per second left on the countdown', () => {
     const g = game(); run(g, 0.1, [{ do: 'callWave' }]);
     for (let i = 0; i < 30 * 60 && g.spawnQ.length; i++) tick(g);
@@ -89,8 +121,8 @@ describe('waves', () => {
 });
 
 describe('a whole battle', () => {
-  it('Millbrook Lane with six archers is won, and scored', () => {
-    const g = game(); playOut(g, 6);
+  it.each([false, true])('Millbrook Lane with six archers is won and scored (wide road: %s)', wideRoad => {
+    const g = game({ wideRoad }); playOut(g, 6);
     expect(g.state).toBe('victory'); expect(g.wave).toBe(MAPS[0].waves);
     expect(stars(g)).toBe(g.hp > 80 ? 3 : g.hp > 40 ? 2 : 1);
     expect(g.defeated).toBeGreaterThan(30);

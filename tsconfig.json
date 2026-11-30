@@ -10,5 +10,5 @@
     "resolveJsonModule": true,
     "types": ["node"]
   },
-  "include": ["src/engine", "src/content", "tools", "test"]
+  "include": ["src/engine", "src/content", "src/save.ts", "tools", "test"]
 }

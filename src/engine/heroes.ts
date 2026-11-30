@@ -162,7 +162,7 @@ export function castHero(g: Game, k: HeroAbility, at?: Vec2, towerId?: number) {
       for (const t of g.towers) {
         if (!t.bs) continue;
         t.soldiers.forEach((s, i) => {
-          if (!s.alive && within(s, point, RALLY.radius)) respawnSoldier(g, t, i, true);
+          if (!s.alive && within(s, point, RALLY.radius)) { respawnSoldier(g, t, i, true); if (g.report.hero) g.report.hero.revived++; }
         });
       }
       break;
@@ -202,8 +202,9 @@ export function castHero(g: Game, k: HeroAbility, at?: Vec2, towerId?: number) {
       break;
   }
   if ('cd' in a) h.recharge[k] = g.time + a.cd;
+  const hr = g.report.hero; if (hr) hr.casts[k] = (hr.casts[k] ?? 0) + 1;
   g.events.push({ t: 'heroCast', k, at: { x: point.x, z: point.z }, eruptions });
-  if (eruptions) for (const e of eruptions) hurt(g, e, COAL.dmg, 'magic');
+  if (eruptions) for (const e of eruptions) hurt(g, e, COAL.dmg, 'magic', 0, null, 'coal');
   return true;
 }
 
@@ -264,19 +265,21 @@ export const coalReward = (g: Game, e: Enemy) => g.hero?.coalUsed && isBurning(g
 export function protectSoldier(g: Game, s: Soldier, damage: number) {
   const h = g.hero;
   if (h?.key !== 'aldric') return damage;
+  const p = g.report.hero?.prevented ?? { shield: 0, aura: 0, gate: 0 }, was = damage;
   if (s === h.unit) {
     h.hits = Math.min(GATE.hits, h.hits + 1);
-    if (h.shieldUntil > g.time) damage *= 1 - SHIELD.protection;
+    if (h.shieldUntil > g.time) { damage *= 1 - SHIELD.protection; p.shield += was - damage; }
   } else if (h.unit.alive && within(h.unit, s, HEROES.aldric.aura)) {
-    damage *= 1 - HEROES.aldric.protection;
+    damage *= 1 - HEROES.aldric.protection; p.aura += was - damage;
   }
-  if (h.gate && h.gate.until > g.time && within(h.gate, s, GATE.radius)) damage = Math.min(damage, Math.max(0, s.hp - 1));
+  if (h.gate && h.gate.until > g.time && within(h.gate, s, GATE.radius)) { const before = damage; damage = Math.min(damage, Math.max(0, s.hp - 1)); p.gate += before - damage; }
   return damage;
 }
 
 export function heroFell(g: Game, s: Soldier) {
   const h = g.hero;
   if (h?.unit !== s) return;
+  const hr = g.report.hero; if (hr) { hr.falls++; hr.fallWaves.push(g.wave); }
   release(h);
   h.route = [];
   h.shieldUntil = 0;
@@ -307,7 +310,7 @@ export function holdAtGate(g: Game, e: Enemy, step: number, disabled: boolean) {
   const attack = e.type in ATK ? ATK[e.type as keyof typeof ATK] : undefined;
   if (!disabled && attack && (gate.attacks.get(e.id) ?? 0) <= g.time) {
     gate.attacks.set(e.id, g.time + Number(attack[1]));
-    hurt(g, e, Number(attack[0]) * g.dmgMul * GATE.reflect, 'true');
+    hurt(g, e, Number(attack[0]) * g.dmgMul * GATE.reflect, 'true', 0, null, 'gate');
   }
   return true;
 }
@@ -333,13 +336,18 @@ export function updateHero(g: Game, dt: number) {
       w.pushed.add(e.id);
       e.d = Math.max(0, e.d - WARD.push);
       e.blocker = null;
+      if (g.report.hero) g.report.hero.pushes++;
       g.events.push({ t: 'heroPush', e });
     }
   }
   let s = h.unit;
+  const hr = g.report.hero!;
   if (!s.alive) {
+    hr.down += dt;
     if (h.respawnAt > g.time) return;
+    const fell = s;
     h.unit = s = makeSoldier(g, s.host, 0, true, HEROES[h.key].name);
+    s.x = fell.x; s.z = fell.z; s.y = groundY(g, s.x, s.z); s.heading = fell.heading; // back on their feet where they fell
   }
   const def = HEROES[h.key];
   const walking = h.route.length > 0;
@@ -348,10 +356,10 @@ export function updateHero(g: Game, dt: number) {
     const next = h.route[0], dx = next.x - s.x, dz = next.z - s.z, d = Math.hypot(dx, dz);
     if (d) s.want = Math.atan2(dx, dz);
     if (d <= step) {
-      s.x = next.x; s.z = next.z;
+      s.x = next.x; s.z = next.z; hr.walked += d;
       h.route.shift(); step -= d;
     } else {
-      s.x += dx * step / d; s.z += dz * step / d;
+      s.x += dx * step / d; s.z += dz * step / d; hr.walked += step;
       break;
     }
   }
@@ -365,7 +373,7 @@ export function updateHero(g: Game, dt: number) {
       if (!shield && h.blocked.length >= def.blocks) break;
       if (!inReach(e) || e.blocker === s || (e.blocker?.alive && !shield)) continue;
       e.blocker = s;
-      h.blocked.push(e);
+      h.blocked.push(e); hr.held++;
     }
     if (!shield && h.blocked.length > def.blocks) {
       for (const e of h.blocked.splice(def.blocks)) if (e.blocker === s) e.blocker = null;
@@ -373,9 +381,12 @@ export function updateHero(g: Game, dt: number) {
   }
   s.target = walking ? null : h.blocked[0] ?? g.enemies.find(inReach) ?? null;
   s.fighting = !!s.target;
+  if (h.blocked.length) hr.holdT += dt;
   s.calm += dt; // hurtSoldier resets it
-  if (!s.fighting && s.calm > 2) s.hp = Math.min(s.maxHp, s.hp + s.maxHp * HERO_REGEN * dt);
-  s.cd = Math.max(0, s.cd - dt * bannerHaste(g, s, RALLY.boost));
+  if (!s.fighting && s.calm > 2) { const hp = s.hp; s.hp = Math.min(s.maxHp, s.hp + s.maxHp * HERO_REGEN * dt); hr.healed += s.hp - hp; }
+  const haste = bannerHaste(g, s, RALLY.boost);
+  if (s.target && haste > 1) { const x = dt * (haste - 1) / def.rate; hr.extraAttacks += x; g.report.extraAttacks += x; }
+  s.cd = Math.max(0, s.cd - dt * haste);
   if (s.target) {
     const e = s.target;
     s.want = Math.atan2(e.x - s.x, e.z - s.z);
@@ -392,8 +403,8 @@ export function updateHero(g: Game, dt: number) {
       const e = s.atk.e;
       if (inReach(e)) {
         g.events.push({ t: 'heroHit', s, e });
-        hurt(g, e, def.dmg, h.key === 'corwin' ? 'magic' : 'phys');
-        if ('cleave' in def) for (const o of h.blocked) if (o !== e && inReach(o)) hurt(g, o, def.dmg * def.cleave, 'phys');
+        hurt(g, e, def.dmg, h.key === 'corwin' ? 'magic' : 'phys', 0, null, 'hero');
+        if ('cleave' in def) for (const o of h.blocked) if (o !== e && inReach(o)) hurt(g, o, def.dmg * def.cleave, 'phys', 0, null, 'hero');
       }
     }
     if (s.atk.t >= 0.36) s.atk = null;

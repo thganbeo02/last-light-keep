@@ -6,6 +6,7 @@ import { freezeEnemy } from './projectiles.ts';
 import { next, range } from './rng.ts';
 import { makeSoldier, type BarrStat, type SoldierHost } from './soldiers.ts';
 import { groundY, type Game } from './state.ts';
+import { spellLine } from './report.ts';
 
 export type SpellKey = keyof typeof SPELLS;
 export const SPELL_KEYS: SpellKey[] = ['militia', 'catapult', 'nova'];
@@ -35,6 +36,7 @@ export function spellSpot(g: Game, k: SpellKey, x: number, z: number): { x: numb
 export function castSpell(g: Game, k: SpellKey, q: { x: number; z: number }): boolean {
   if (cantCast(g, k)) return false;
   const S = SPELLS[k]; g.scd[k] = S.cd; g.spellUsed = true;
+  const line = spellLine(g, k); line.casts++;
   if (k === 'militia') { // two militiamen hold the road for 12 s
     const host: SoldierHost = { x: q.x, z: q.z, rally: { x: q.x, z: q.z }, bs: MILITIA as BarrStat, resp: [], soldiers: [] };
     for (let i = 0; i < MILITIA.n; i++) { const s = makeSoldier(g, host, i, true); s.ttl = 12; host.soldiers.push(s); }
@@ -43,6 +45,7 @@ export function castSpell(g: Game, k: SpellKey, q: { x: number; z: number }): bo
   } else { // Frost Nova: freeze ground enemies in reach; bosses are slowed instead
     for (const e of g.enemies) {
       if (!e.alive || e.def.air || (e.x - q.x) ** 2 + (e.z - q.z) ** 2 > S.r * S.r) continue;
+      line.hit++;
       if (e.type === 'boss' || e.type === 'gruk') { e.slowF = Math.min(e.slow > 0 ? e.slowF : 1, 0.5); e.slow = Math.max(e.slow, 2.5); }
       else freezeEnemy(g, e, 2.5, null);
     }

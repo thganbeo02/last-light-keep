@@ -8,10 +8,11 @@ import { DIFFS, UNLOCKS } from '../content/campaign.ts';
 import type { Enemy } from './enemies.ts';
 import type { HeroAbility, HeroKey } from '../content/heroes.ts';
 import { addHero, type Hero } from './heroes.ts';
-import type { FirePatch, IcePatch, Projectile } from './projectiles.ts';
+import type { ArrowProjectile, BallProjectile, FirePatch, IcePatch, Projectile } from './projectiles.ts';
 import type { Soldier } from './soldiers.ts';
 import type { CatapultFx, SpellKey } from './spells.ts';
 import type { Gate, Spot, Tower } from './towers.ts';
+import { newReport, type Report } from './report.ts';
 
 export type Mode = 'play' | 'watch';
 
@@ -39,7 +40,7 @@ export type GameEvent =
   | { t: 'shield'; e: Enemy }
   | { t: 'build' | 'upgrade' | 'specialise'; tower: Tower }
   | { t: 'sell'; tower: Tower; refund: number }
-  | { t: 'fire'; tower: Tower; target: Enemy; chains?: Enemy[][] } // chains: a Tesla's jumps, for drawing
+  | { t: 'fire'; tower: Tower; target: Enemy; chains?: Enemy[][]; arrows?: ArrowProjectile[]; ball?: BallProjectile }
   | { t: 'surge'; tower: Tower; e: Enemy }
   | { t: 'flashover'; tower: Tower; from: Enemy; e: Enemy }
   | { t: 'blast'; at: { x: number; y: number; z: number }; r: number }
@@ -55,6 +56,7 @@ export interface Game {
   rng: Rng; time: number;
   map: MapGeo; def: (typeof MAPS)[number]; liquidGround: number | null;
   mode: Mode;
+  wideRoad: boolean;
   /** enemy health multiplier: the difficulty's in play, a random .65–.96 in Watch mode */
   diff: number;
   /** damage enemies deal to the castle and soldiers: the difficulty's in play, 1 in Watch mode */
@@ -79,17 +81,40 @@ export interface Game {
   /** spells open in this battle, cooldowns left, catapults in flight, and whether any spell was cast (3.x records it but never reads it) */
   spells: SpellKey[]; scd: Record<string, number>; spellFx: CatapultFx[]; spellUsed: boolean;
   events: GameEvent[];
+  /** what everyone did this battle, for the end screen's details (src/engine/report.ts) */
+  report: Report;
 }
 
 export interface GameOptions { map: number; mode?: Mode; seed?: number; diff?: number; dmgMul?: number; skills?: Iterable<string>; gate?: number; spells?: SpellKey[]; hero?: HeroKey;
+  wideRoad?: boolean;
   /** a played battle's difficulty: sets diff and dmgMul from DIFFS (casual 1×, normal 1.25×, impossible 1.5×) */
   difficulty?: 'casual' | 'normal' | 'impossible' }
 
 export function makeGame(o: GameOptions): Game {
-  const def = MAPS[o.map], liq = def.liquid as { kind: keyof typeof LIQ } | null, map = buildMap(o.map);
+  const def = MAPS[o.map], liq = def.liquid as { kind: keyof typeof LIQ } | null;
+  const wideRoad = o.wideRoad === true && def.key === 'mill' && o.mode !== 'watch';
+  const map = buildMap(o.map, wideRoad);
+  const spots = map.plots.map(p => {
+    const spot = { ...p, used: false, block: 0 };
+    if (wideRoad) {
+      const clearance = 3.8;
+      // A push away from one leg of a bend can move the pad closer to the other.
+      for (let pass = 0; pass < 6; pass++) {
+        let nearest = clearance, dx = 0, dz = 0;
+        for (const s of map.samples) {
+          const x = spot.x - s.x, z = spot.z - s.z, d = Math.hypot(x, z);
+          if (d > 0 && d < nearest) { nearest = d; dx = x; dz = z; }
+        }
+        if (nearest === clearance) break;
+        const push = clearance / nearest - 1;
+        spot.x += dx * push; spot.z += dz * push;
+      }
+    }
+    return spot;
+  });
   const g: Game = {
     rng: makeRng(o.seed ?? 1), time: 0,
-    map, def, liquidGround: liq ? LIQ[liq.kind].ground : null,
+    map, def, liquidGround: liq ? LIQ[liq.kind].ground : null, wideRoad,
     mode: o.mode ?? 'play', diff: o.diff ?? DIFFS.find(d => d.k === o.difficulty)?.mul ?? 1, dmgMul: o.dmgMul ?? DIFFS.find(d => d.k === o.difficulty)?.dmg ?? 1, dotMul: 1,
     skills: new Set(o.mode === 'watch' ? [] : o.skills ?? []), // Watch mode plays without the War Council
     gate: UNLOCKS[o.mode === 'watch' ? UNLOCKS.length - 1 : o.gate ?? UNLOCKS.length - 1], // Watch mode has everything open
@@ -97,16 +122,17 @@ export function makeGame(o: GameOptions): Game {
     spawnQ: [], spawnT: 0, sinceSpawn: 0, countdown: 25, clearPaid: true, waveGap: 0, aiT: 0,
     hp: 100, maxHp: 100, soulHeal: 0, standUsed: false, standT: 0, slitT: 0,
     nextId: 1, enemies: [],
-    spots: map.plots.map(p => ({ ...p, used: false, block: 0 })), towers: [], soldiers: [], hero: null,
+    spots, towers: [], soldiers: [], hero: null,
     projs: [], firePatches: [], icePatches: [],
     spells: o.mode === 'watch' ? [] : o.spells ?? [], scd: {}, spellFx: [], spellUsed: false,
-    events: [],
+    events: [], report: undefined as unknown as Report,
   };
   // starting gold and castle health; Watch mode instead picks a random toughness and builds its own opening (src/engine/ai.ts)
   if (g.mode === 'play') g.gold = def.gold + (has(g, 'kingdom.root') ? 10 : 0) + (has(g, 'kingdom.chest') ? 20 : 0) + (has(g, 'kingdom.treasury') ? 50 : 0);
   else if (o.diff == null) g.diff = range(g.rng, 0.85, 1.25) / 1.3;
   g.maxHp = g.hp = 100 + (has(g, 'kingdom.walls') ? 10 : 0);
   if (g.mode === 'play' && o.hero) addHero(g, o.hero);
+  g.report = newReport(g);
   return g;
 }
 

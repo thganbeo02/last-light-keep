@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-11-30 — Development checkpoint
+
+- Saved the painted Millbrook battle pilot, tower animation studies, balance experiments, battle reporting, and save-merge work together with their tests and art references.
+- All 158 tests, typecheck, and the 14.0 MB single-file build passed. The simulator still flags the known River Crossing castle-health gap against the 3.x baseline. Millbrook still uses the pilot terrain during battle.
+
 ## 2026-11-30 — 0.1 development baseline
 
 - Started the rebuild at 0.1 and reserved 1.0 for the first MVP release. This is a local version reset. Earlier patch notes and save identifiers are retained.
@@ -10,6 +15,27 @@
 - Reworked the Ashen March campaign order and story, added the painted world map, title, loading art, first briefing and Aldric selection portrait, and removed the superseded map picker.
 - Reduced the embedded hero textures, keeping all model geometry and animation data intact. Defined Greenvale as the MVP chapter in `docs/MVP.md`.
 - Checked the campaign entry and both revised models in the browser. Tests, typecheck, and the single-file build passed. The final Millbrook battlefield registration and revised world-map export are pending.
+
+## 2026-11-28 — Battle details
+
+- The engine now keeps a battle report (`src/engine/report.ts`, `g.report`): hero falls, time down, damage dealt, taken and prevented, kills, enemies held, healing, distance walked and each skill's casts and results; per-tower damage, kills, shots, damage per gold, idle time and War Drum and Rally boost time; soldier deaths, kills and holding time; spell casts, damage and kills; castle damage by wave and enemy type; damage by type and overkill; gold by source and spending; wave times and early calls.
+- The end card has a "View details" link that opens the full report; Back returns to the card.
+- The end card's hero picker (the hero for a retry) now shows only after a defeat; after a win, the next briefing has its own.
+- Counting doesn't change battles: `npm run sim` gives the same numbers as before (its River Crossing castle-health gap was already there).
+- Verified with `npm test` (138 tests, 3 new), `npm run typecheck`, `git diff --check`, and two 1-1 battles in the dev build at desktop and phone width. Limits: a burn from both Kindle and Ashen Ward counts as Kindle; Static Charge, Shatter, Bleed and Frost Bite damage show only in the totals. Not yet in a release.
+
+## 2026-11-28 — Rally stats and hero respawn
+
+- Rally the Line shows its boost: a tower under the banner shows its faster "Fires every" in a green tile, with "Rally the Line: fires 20% faster." The soldier card shows the faster attack time in green on the Damage line, with "Rally the Line: attacks 30% faster." (20% for Aldric). Both update live and combine with the War Drum.
+- Heroes recover where they fell instead of at the Keep; the portrait hint says "Back on their feet in N s".
+- Verified with `npm test` (135 tests), `npm run typecheck`, `git diff --check`, and in the dev build: Archer under a banner, Cannon outside it, a Militiaman's card under it, and Aldric recovering on the road. Not yet in a release.
+
+## 2026-11-28 — Save merge under test
+
+- Moved `mergeSave()` from `main.js` into `src/save.ts`, typed, with six tests: best stars, tracks and claims win; the result is the same in either order and stable when repeated; the newer War Council picks win; settings only fill gaps; pre-track saves merge; a newer reset epoch replaces older progress. `main.js` keeps the localStorage clearing on a reset.
+- Fix: the last patch seen (`seenPatch`) now carries between devices, so the patch-notes dot no longer comes back on a second device.
+- Hovering the hero portrait in battle shows the hero's passive and the move hint, in place of the plain browser tooltip.
+- Verified with `npm test` (135 tests), `npm run typecheck`, `git diff --check`, and the world map loading in the dev build with no console errors; the portrait tooltip checked in a 1-1 battle with Aldric.
 
 ## 2026-11-28 — 3.6 Heroes Take Charge
 

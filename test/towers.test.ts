@@ -100,6 +100,46 @@ describe('targeting', () => {
 });
 
 describe('firing', () => {
+  it.each([[2, 2, 1], [3, 1, 1], [3, 2, 2]])('level %i with %i targets reports %i launched arrows', (level, targets, launches) => {
+    const g = game(), t = buildTower(g, 'arrow', 0, { instant: true })!;
+    for (let i = 1; i < level; i++) expect(upgradeTower(g, t)).toBe(true);
+    for (let i = 0; i < targets; i++) {
+      const e = spawnEnemy(g, 'runner', 0);
+      e.x = t.x + 1 + i; e.z = t.z;
+    }
+    t.cool = 0;
+    updateTower(g, t, DT);
+    const fire = g.events.find(event => event.t === 'fire');
+    expect(fire?.arrows).toHaveLength(launches);
+    expect(g.projs).toHaveLength(launches);
+    fire?.arrows?.forEach((arrow, i) => expect(arrow).toBe(g.projs[i]));
+  });
+
+  it.each<{ types: Enemy['type'][]; focus: boolean; hits: number[][] }>([
+    { types: ['boss'], focus: false, hits: [[1]] },
+    { types: ['gruk'], focus: true, hits: [[1, .5, .5, .5]] },
+    { types: ['boss', 'gruk'], focus: true, hits: [[1, .5], [1, .5]] },
+    { types: ['boss', 'runner'], focus: true, hits: [[1], [1]] },
+    { types: ['boss', 'gruk', 'boss'], focus: true, hits: [[1], [1], [1]] },
+  ])('Focused Volley with $types in range and skill owned = $focus', ({ types, focus, hits }) => {
+    const g = game({ skills: focus ? ['arrow.vol', 'arrow.focus'] : ['arrow.vol'] });
+    const t = buildTower(g, 'arrow', 0, { instant: true })!;
+    upgradeTower(g, t); upgradeTower(g, t); specialise(g, t, 'b');
+    const enemies = types.map((type, i) => {
+      const e = spawnEnemy(g, type, 0);
+      e.x = t.x + 1 + i; e.z = t.z;
+      return e;
+    });
+    const outOfRange = spawnEnemy(g, 'runner', 0);
+    outOfRange.x = t.x + 100;
+    const damage = stats(g, t).dmg;
+    t.cool = 0;
+    updateTower(g, t, DT);
+    const arrows = g.events.find(event => event.t === 'fire')?.arrows ?? [];
+    expect(arrows).toHaveLength(hits.flat().length);
+    expect(enemies.map(e => arrows.filter(p => p.e === e).map(p => p.dmg / damage))).toEqual(hits);
+  });
+
   /** Fires one tower at one enemy standing still, until it has been hit at least once. */
   const duel = (type: TowerType, prep: (g: Game, t: Tower) => void = () => {}, enemy: Parameters<typeof spawnEnemy>[1] = 'knight') => {
     const g = game(), t = buildTower(g, type, 0, { instant: true })!; prep(g, t);

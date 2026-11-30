@@ -6,7 +6,7 @@ import { int, type Rng } from './rng.ts';
 
 export type MapDef = (typeof MAPS)[number];
 export type EnemyType = keyof typeof GROUPING | 'boss';
-export interface Spawn { type: EnemyType; delay: number; path: number }
+export interface Spawn { type: EnemyType; delay: number; path: number; lane?: number }
 
 /** Enemy health multiplier for wave n. The AI player (Watch mode) uses the second, steeper growth. */
 export const hpMul = (map: MapDef, n: number, diff: number, watch = false) =>
@@ -21,7 +21,7 @@ export function waveCounts(map: MapDef, n: number): Record<string, number> {
 }
 
 /** The spawn queue for wave n: enemies split into shuffled groups, each group on one random path, bosses last. */
-export function waveGroups(map: MapDef, n: number, rng: Rng): { q: Spawn[]; bosses: number } {
+export function waveGroups(map: MapDef, n: number, rng: Rng, wideRoad = false): { q: Spawn[]; bosses: number } {
   const counts = waveCounts(map, n), groups: [EnemyType, number, number][] = [];
   for (const [k, c] of Object.entries(counts)) {
     if (k === 'boss') continue;
@@ -33,7 +33,16 @@ export function waveGroups(map: MapDef, n: number, rng: Rng): { q: Spawn[]; boss
   const q: Spawn[] = [];
   for (const [type, c, gap] of groups) {
     const path = int(rng, 0, map.paths.length - 1);
-    for (let i = 0; i < c; i++) q.push({ type, delay: i === 0 ? 2 : gap, path });
+    if (!wideRoad || (type !== 'runner' && type !== 'soldier')) {
+      for (let i = 0; i < c; i++) q.push({ type, delay: i === 0 ? 2 : gap, path });
+      continue;
+    }
+    for (let i = 0; i < c; i += 3) {
+      const size = Math.min(3, c - i);
+      for (let j = 0; j < size; j++) {
+        q.push({ type, delay: j > 0 ? 0 : i === 0 ? 2 : 3 * gap, path, lane: (j - (size - 1) / 2) * 0.94 });
+      }
+    }
   }
   return { q, bosses: counts.boss };
 }

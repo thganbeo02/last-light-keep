@@ -5,6 +5,7 @@ import { BARR, SOL_FIRST, SOL_LAST, SOL_REGEN } from '../content/barracks.ts';
 import { ATK } from '../content/enemies.ts';
 import { hurt, type Enemy } from './enemies.ts';
 import { bannerHaste, heroBlocks, heroFell, protectSoldier } from './heroes.ts';
+import { isMilitia, noteHold, noteSoldierHurt } from './report.ts';
 import { lerpAngle } from './math.ts';
 import { W, H } from './map.ts';
 import { int, next, range } from './rng.ts';
@@ -136,7 +137,9 @@ export function hurtSoldier(g: Game, s: Soldier, amt: number, kind: 'phys' | 'ma
   s.calm = 0;
   if (s.type === 'ranger' && kind === 'phys' && has(g, 'barracks.nimble') && next(g.rng) < 0.2) return; // Nimble: dodges
   const red = kind === 'magic' ? s.st.mr || 0 : kind === 'phys' ? s.st.armor : 0;
-  s.hp -= protectSoldier(g, s, amt * (1 - red));
+  const dmg = protectSoldier(g, s, amt * (1 - red));
+  noteSoldierHurt(g, s, Math.min(dmg, Math.max(0, s.hp)), amt * red);
+  s.hp -= dmg;
   if (s.hp <= 0 && s.type === 'paladin' && has(g, 'barracks.shield') && !s.saved) { s.saved = true; s.hp = s.maxHp * 0.5; s.inv = 3; return; }
   if (s.hp <= 0) killSoldier(g, s);
 }
@@ -146,6 +149,7 @@ function killSoldier(g: Game, s: Soldier) {
   for (const o of [s.target, s.extra]) if (o && o.blocker === s) o.blocker = null;
   const tw = s.host as Partial<Tower>;
   if (tw.resp) tw.resp[s.i] = s.host.bs.resp;
+  if (s !== g.hero?.unit && !isMilitia(s)) g.report.soldiers.deaths++;
   heroFell(g, s);
   g.events.push({ t: 'soldierDown', s });
 }
@@ -164,10 +168,10 @@ function strike(g: Game, s: Soldier, a: NonNullable<Soldier['atk']>) {
   const e = a.e, st = s.st; if (!e.alive) return;
   s.hits++; const was = e.alive;
   const tower = 'type' in s.host ? s.host as Tower : undefined;
-  hurt(g, e, st.dmg * (a.bash ? 0.6 : 1) * (has(g, 'drum.rally') && inDrum(g, s, 'a') ? 1.2 : 1), 'phys', 0, tower);
+  hurt(g, e, st.dmg * (a.bash ? 0.6 : 1) * (has(g, 'drum.rally') && inDrum(g, s, 'a') ? 1.2 : 1), 'phys', 0, tower, s);
   if (a.bash && e.alive && e.type !== 'boss' && e.type !== 'gruk') e.d = Math.max(0, e.d - 0.15);
   if (was && !e.alive && s.type === 'paladin' && has(g, 'barracks.wind') && next(g.rng) < 0.2) s.hp = s.maxHp; // Second Wind
-  if (st.holy && s.hits % (st.holyN || 4) === 0 && e.alive) { hurt(g, e, st.holy, 'true'); g.events.push({ t: 'holy', s, e }); }
+  if (st.holy && s.hits % (st.holyN || 4) === 0 && e.alive) { hurt(g, e, st.holy, 'true', 0, null, s); g.events.push({ t: 'holy', s, e }); }
 }
 
 const face = (s: Soldier, dx: number, dz: number) => { if (dx || dz) s.want = Math.atan2(dx, dz); };
@@ -175,12 +179,13 @@ const face = (s: Soldier, dx: number, dz: number) => { if (dx || dz) s.want = Ma
 export function updateSoldier(g: Game, s: Soldier, dt: number) {
   const st = s.st, r = s.host.rally;
   const attackDt = dt * bannerHaste(g, s);
+  const hasted = () => { if (attackDt > dt) g.report.extraAttacks += (attackDt - dt) / st.rate; };
   if (s.ttl != null) { s.ttl -= dt; if (s.ttl <= 0) { for (const o of [s.target, s.extra]) if (o && o.blocker === s) o.blocker = null; s.alive = false; return; } } // militia go home
   s.calm += dt; if (s.inv > 0) s.inv -= dt;
   if (s.cheer > 0) s.cheer -= dt;
   if (s.type === 'ranger' && has(g, 'barracks.hawk')) { // Hawk: every second, 6 damage to a flyer within 4
     s.hawkT -= dt;
-    if (s.hawkT <= 0) { s.hawkT = 1; const f = g.enemies.find(o => o.alive && o.def.air && (o.x - s.x) ** 2 + (o.z - s.z) ** 2 < 16); if (f) hurt(g, f, 6, 'phys'); }
+    if (s.hawkT <= 0) { s.hawkT = 1; const f = g.enemies.find(o => o.alive && o.def.air && (o.x - s.x) ** 2 + (o.z - s.z) ** 2 < 16); if (f) hurt(g, f, 6, 'phys', 0, null, s); }
   }
   if (s.extra && (!s.extra.alive || s.extra.blocker !== s)) s.extra = null;
   const ow = !!(r.over && st.ranged);
@@ -207,7 +212,7 @@ export function updateSoldier(g: Game, s: Soldier, dt: number) {
     const dx = e.x - s.x, dz = e.z - s.z, d = Math.hypot(dx, dz);
     if (st.ranged && (ow || e.def.air || d > 1)) { // Rangers shoot from their slot
       goal = slot(s); face(s, dx, dz); s.aiming = d < st.ranged + 0.5;
-      s.cd -= attackDt;
+      s.cd -= attackDt; hasted();
       if (s.cd <= 0 && s.aiming) { s.cd = st.rate; fireArrow(g, { x: s.x, y: s.y + 1.1, z: s.z }, e, st.dmg * (has(g, 'drum.rally') && inDrum(g, s, 'a') ? 1.2 : 1), false, { pierce2: has(g, 'barracks.broad') }, undefined, 'type' in s.host ? s.host as Tower : undefined); }
     } else if (d > 0.85) { goal = fanSpot(g, s, e); face(s, dx, dz); }
     else {
@@ -218,7 +223,7 @@ export function updateSoldier(g: Game, s: Soldier, dt: number) {
       }
       face(s, dx, dz);
       if (s.engaged !== e) { s.engaged = e; if (has(g, 'barracks.spear')) s.cd = 0; } // First Strike
-      s.cd -= attackDt; s.fighting = true;
+      s.cd -= attackDt; s.fighting = true; hasted(); noteHold(g, s, dt);
       if (s.cd <= 0 && !s.atk) { s.cd = st.rate; s.atk = { t: 0, hit: false, e, bash: !st.holy && s.type !== 'ranger' && s.swings % 3 === 2 }; s.swings++; }
       const f = fanSpot(g, s, e); if ((f.x - s.x) ** 2 + (f.z - s.z) ** 2 > 0.03) goal = f;
     }

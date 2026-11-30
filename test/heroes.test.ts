@@ -42,7 +42,7 @@ describe('battle heroes', () => {
     expect(h.route).toEqual([to]);
   });
 
-  it('moves the selected hero, recovers at the Keep and keeps Watch mode hero-free', () => {
+  it('moves the selected hero, recovers where they fell and keeps Watch mode hero-free', () => {
     const g = battle('corwin'), h = g.hero!, s = h.unit;
     expect(makeGame({ map: 0, hero: 'corwin', mode: 'watch' }).hero).toBeNull();
     expect(s.name).toBe('Corwin Ashguard');
@@ -58,8 +58,9 @@ describe('battle heroes', () => {
     for (let i = 0; i <= HERO_RECOVERY / DT; i++) tick(g);
     expect(h.unit).not.toBe(s);
     expect(h.unit.hp).toBe(HEROES.corwin.hp);
-    expect(h.unit.x).toBe(h.spawn.x);
-    expect(h.unit.z).toBe(h.spawn.z);
+    expect(h.unit.x).toBe(p.x); // back on their feet where they fell, not at the Keep
+    expect(h.unit.z).toBe(p.z);
+    expect(h.unit.y).toBe(groundY(g, p.x, p.z));
   });
 
   it('Hold Fast blocks three ground enemies and protects nearby soldiers', () => {

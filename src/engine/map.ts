@@ -13,7 +13,8 @@ const id = (x: number, z: number) => z * W + x;
 /** Tile kinds, as main.js numbers them. */
 export const TILE = { grass: 0, road: 1, liquid: 2, bridge: 3, castle: 4, village: 5, camp: 6, plot: 7 } as const;
 
-export interface Path { pts: Vec2[]; seg: number[]; cum: number[]; len: number }
+interface RoadCorner { d: number; radius: number; x: number; z: number; dx: number; dz: number; turn: number }
+export interface Path { pts: Vec2[]; seg: number[]; cum: number[]; len: number; corners?: RoadCorner[] }
 export interface Sample { x: number; z: number; w: number; path: number; d: number }
 export interface Plot { gx: number; gz: number; x: number; z: number }
 export interface MapGeo {
@@ -35,15 +36,50 @@ export function makePath(wp: readonly (readonly number[])[]): Path {
 
 /** The point at distance d along a path (clamped to its ends). */
 export function pathAt(P: Path, d: number, out: Vec2 = { x: 0, z: 0 }): Vec2 {
+  if (P.corners) return roundedRoadAt(P, d, out);
+  return lineAt(P, d, out);
+}
+
+function lineAt(P: Path, d: number, out: Vec2, dir?: Vec2): Vec2 {
   d = clamp(d, 0, P.len); let i = 0;
   while (i < P.seg.length - 1 && P.cum[i + 1] < d) i++;
   const t = (d - P.cum[i]) / P.seg[i], a = P.pts[i], b = P.pts[i + 1];
   out.x = a.x + (b.x - a.x) * t; out.z = a.z + (b.z - a.z) * t;
+  if (dir) { dir.x = (b.x - a.x) / P.seg[i]; dir.z = (b.z - a.z) / P.seg[i]; }
+  return out;
+}
+
+function roundWideRoad(P: Path) {
+  P.corners = [];
+  for (let i = 1; i < P.pts.length - 1; i++) {
+    const a = P.pts[i - 1], b = P.pts[i], c = P.pts[i + 1];
+    const dx = (b.x - a.x) / P.seg[i - 1], dz = (b.z - a.z) / P.seg[i - 1];
+    const nx = (c.x - b.x) / P.seg[i], nz = (c.z - b.z) / P.seg[i];
+    const turn = dx * nz - dz * nx;
+    if (Math.abs(turn) !== 1) continue;
+    const incoming = P.seg[i - 1] / (i === 1 ? 1 : 2);
+    const outgoing = P.seg[i] / (i === P.pts.length - 2 ? 1 : 2);
+    const radius = Math.min(3.5, incoming, outgoing);
+    P.corners.push({ d: P.cum[i], radius, x: b.x + (nx - dx) * radius, z: b.z + (nz - dz) * radius, dx, dz, turn });
+  }
+}
+
+function roundedRoadAt(P: Path, d: number, out: Vec2, dir?: Vec2): Vec2 {
+  const c = P.corners!.find(c => Math.abs(d - c.d) <= c.radius);
+  if (!c) return lineAt(P, d, out, dir);
+  // Keep the waypoint distances as the timing reference. Each lane follows a concentric arc.
+  const angle = (d - c.d + c.radius) / (2 * c.radius) * c.turn * Math.PI / 2;
+  const cos = Math.cos(angle), sin = Math.sin(angle);
+  const dx = c.dx * cos - c.dz * sin, dz = c.dx * sin + c.dz * cos;
+  out.x = c.x + dz * c.turn * c.radius;
+  out.z = c.z - dx * c.turn * c.radius;
+  if (dir) { dir.x = dx; dir.z = dz; }
   return out;
 }
 
 /** The road's centre with corners rounded (the midpoint of ±.55 along the path), and optionally its unit direction. */
 export function smoothPath(P: Path, d: number, out: Vec2 = { x: 0, z: 0 }, dir?: Vec2): Vec2 {
+  if (P.corners) return roundedRoadAt(P, d, out, dir);
   const a = pathAt(P, d - 0.55), b = pathAt(P, d + 0.55);
   if (dir) { const dx = b.x - a.x, dz = b.z - a.z, k = 1 / (Math.sqrt(dx * dx + dz * dz) || 1); dir.x = dx * k; dir.z = dz * k; } // as Three.js normalize
   out.x = (a.x + b.x) * 0.5; out.z = (a.z + b.z) * 0.5;
@@ -63,7 +99,7 @@ function bfs(src: (i: number) => boolean, out: Int16Array) {
   }
 }
 
-export function buildMap(index: number): MapGeo {
+export function buildMap(index: number, wideRoad = false): MapGeo {
   const M = MAPS[index], L = M.liquid as null | { lake?: number[]; axis?: string; c?: (n: number) => number; w?: number; maxX?: number };
   const T = new Uint8Array(W * H), HT = new Float32Array(W * H).fill(1), DIST = new Int16Array(W * H), LDIST = new Int16Array(W * H);
   // road tiles
@@ -103,6 +139,7 @@ export function buildMap(index: number): MapGeo {
   }
   // paths and samples every .5 along them (later samples weigh more: they are closer to the castle)
   const paths = M.paths.map(makePath), samples: Sample[] = [];
+  if (wideRoad) paths.forEach(roundWideRoad);
   paths.forEach((P, pi) => { for (let d = 0; d < P.len; d += 0.5) { const p = smoothPath(P, d); samples.push({ x: p.x, z: p.z, w: 1 + 0.6 * d / P.len, path: pi, d }); } });
   // build plots: 2x2 flat pads 1–2 tiles off the road, picked greedily so they cover the road evenly
   const plots: Plot[] = [];

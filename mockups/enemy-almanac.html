@@ -1,0 +1,499 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Enemy Almanac · Last Light Keep</title>
+<style>
+  :root{font-family: system-ui,sans-serif;color-scheme:light;--serif:Georgia,serif}
+  *{box-sizing:border-box}
+  body{margin:0;background:#e6e9df}
+  button,input{font:inherit}
+  button{cursor:pointer;color:inherit}
+  button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #d17835;outline-offset:4px}
+  [hidden]{display:none!important}
+  .switcher{min-height:60px;display:flex;justify-content:space-between;align-items:center;gap:14px;padding:10px max(22px,calc((100vw - 1280px)/2));background:#20241d;color:#eee9da}
+  .switcher strong{font:700 16px var(--serif);letter-spacing:.025em;white-space:nowrap}
+  .switcher nav{display:flex;gap:4px;flex-wrap:wrap}
+  .switcher a{text-decoration:none;color:#ddd9ca;padding:7px 12px;border:1px solid transparent;border-radius:6px;font-weight:650;font-size:13px}
+  .switcher a[aria-current]{background:#f2e8d1;color:#212b20}
+  .page{min-height:calc(100vh - 60px);padding:34px max(24px,calc((100vw - 1280px)/2)) 44px}
+  .page h1,.page h2,.page p{margin:0}
+  .page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin-bottom:23px}
+  .page-head h1{font-size:clamp(34px,4.5vw,66px);line-height:1;letter-spacing:-.05em}
+  .page-head p{margin-top:8px;font-size:14px}
+  .eyebrow{display:block;margin-bottom:9px;font-size:11px;font-weight:800;letter-spacing:.17em;text-transform:uppercase}
+  .filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .filters button,.preview-toggle{background:transparent;border:1px solid currentColor;border-radius:999px;padding:6px 11px;font-size:12px;font-weight:750;white-space:nowrap}
+  .filters button[aria-pressed=true]{background:var(--active);border-color:var(--active);color:var(--active-ink)}
+  .search{height:36px;max-width:100%;width:190px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:inherit;padding:0 10px}
+  .search::placeholder{color:inherit;opacity:.72}
+  .roster-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:13px}
+  .roster-head .count{font-size:12px;font-weight:750;white-space:nowrap}
+  .roster{display:grid;gap:8px}
+  .enemy{border:1px solid var(--line);border-radius:8px;background:var(--surface);text-align:left;min-width:0}
+  .enemy[aria-pressed=true]{border-color:var(--select);box-shadow:inset 0 0 0 1px var(--select)}
+  .enemy:focus-visible{position:relative;z-index:1}
+  .enemy-name{font-weight:850;line-height:1.15}
+  .enemy-kind{font-size:11px;line-height:1.2}
+  img.portrait{width:100%;height:100%;object-fit:contain;display:block}
+  .sprite{display:block;aspect-ratio:1;background-image:url('../src/art/battle/runner-run.webp');background-size:300% 200%;background-repeat:no-repeat}
+  .enemy .sprite{width:100%;height:auto}
+  .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:0}
+  .stats div{min-width:0;border-radius:6px;padding:8px 7px}
+  .stats dt{font-size:11px;font-weight:700}
+  .stats dd{margin:2px 0 0;font-size:18px;font-weight:850;font-variant-numeric:tabular-nums}
+  .stats small{font-size:10px;font-weight:700}
+  .detail-copy{display:grid;gap:12px}
+  .detail-copy p,.counter p{margin:0;font-size:14px;line-height:1.45}
+  .detail-copy h2,.card-dialog h2{font:700 clamp(27px,3vw,44px)/1.03 var(--serif);letter-spacing:-.04em}
+  .counter{border-radius:7px;padding:10px 12px}
+  .counter strong,.info-grid dt{font-size:10px;text-transform:uppercase;letter-spacing:.1em;font-weight:850}
+  .counter p{margin-top:3px;font-weight:750}
+  .info-grid{display:grid;gap:7px;grid-template-columns:repeat(2,minmax(0,1fr));margin:0}
+  .info-grid dd{margin:3px 0 0;font-size:13px;line-height:1.35}
+  .info-grid .attack{grid-column:1/-1}
+  .stage{position:relative;isolation:isolate;overflow:hidden;display:grid;place-items:center}
+  .stage .subject{width:232px;max-width:86%;height:100%}
+  .stage .sprite{height:auto;filter:drop-shadow(0 12px 7px #34201044)}
+  .preview-toggle{position:absolute;right:11px;bottom:10px;background:var(--surface);border-color:var(--line);z-index:1}
+  .stage:has(.sprite){cursor:default}
+  .stage .playing{animation:stride .48s steps(1,end) infinite}
+  @keyframes stride{0%{background-position:0 0}16.6667%{background-position:50% 0}33.3333%{background-position:100% 0}50%{background-position:0 100%}66.6667%{background-position:50% 100%}83.3333%{background-position:100% 100%}}
+  .empty{padding:24px 8px;grid-column:1/-1}
+
+  /* A campaign book with a plate index and one illustrated entry. */
+  .guide{--active:#354c29;--active-ink:#fff4d7;--line:#bc9c6a;--select:#8d522b;--surface:#f7ebcf;color:#36291b;background:radial-gradient(ellipse at 40% 5%,#e9dbb7,#bbab82 100%)}
+  .guide .page-head{padding:0 12px}
+  .guide .page-head h1{font-family:var(--serif);color:#2f4025}
+  .guide .eyebrow,.guide .page-head p{color:#51452e}
+  .book{display:grid;grid-template-columns:1.12fr 1fr;gap:0;border:2px solid #684b31;border-radius:15px;background:#d2b07c;box-shadow:0 5px 0 #8e6845,0 20px 30px #503b2b35;overflow:hidden}
+  .guide .index,.guide .detail{padding:22px;min-width:0}
+  .guide .index{background:linear-gradient(90deg,#f0dfb7 94%,#dec59b)}
+  .guide .detail{background:linear-gradient(90deg,#e2c99e,#faefcf 8%);border-left:1px solid #bd9c6a}
+  .guide .roster{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+  .guide .enemy{padding:6px;min-height:125px;text-align:center;background:linear-gradient(#f5e8c6,#e6d0a6);display:grid;place-items:center;grid-template-rows:82px 1fr}
+  .guide .enemy:hover,.guide .enemy[aria-pressed=true]{background:linear-gradient(#ffefbf,#f3cf8b)}
+  .guide .enemy .thumb{width:min(82px,100%);aspect-ratio:1}
+  .guide .enemy-name{font:700 13px/1.1 var(--serif)}
+  .guide .stage{height:205px;margin-bottom:14px;border:1px solid #b69760;border-radius:8px;background:radial-gradient(ellipse at 50% 75%,#fff0b3,#d3bd83 78%)}
+  .guide .stage::before{content:"";position:absolute;inset:0;z-index:-1;opacity:.38;background:linear-gradient(90deg,#dfc997 1%,transparent 38%,transparent 62%,#dfc997 99%),url('../src/art/battle/millbrook-crisp.webp') 48% 44%/cover}
+  .guide .stage .subject{width:193px;height:193px}
+  .guide .stats div{background:#ead5aa}
+  .guide .counter{background:#e1e5c3;color:#334327;border-left:3px solid #6b7b42}
+
+  /* A dense defensive briefing with threat labels and visible resistance. */
+  .dossier{color-scheme:dark;--active:#e6b875;--active-ink:#28211c;--line:#405962;--select:#ecc282;--surface:#172b32;color:#edf3ef;background:radial-gradient(ellipse at 85% 5%,#2e474b,#15252d 60%)}
+  .dossier .page-head{align-items:center;border-bottom:1px solid #496268;padding-bottom:20px}
+  .dossier .page-head h1{font-family:var(--serif);letter-spacing:-.035em}
+  .dossier .eyebrow{color:#f2c184}
+  .dossier .page-head p{color:#bbcece}
+  .war-layout{display:grid;grid-template-columns:minmax(320px,.89fr) minmax(0,1.25fr);gap:24px}
+  .dossier .index,.dossier .detail{min-width:0}
+  .dossier .enemy{display:grid;grid-template-columns:48px 1fr auto 58px;align-items:center;gap:11px;padding:4px 10px;min-height:54px;background:#1a3038}
+  .dossier .enemy:hover,.dossier .enemy[aria-pressed=true]{background:#2e464a}
+  .dossier .enemy .thumb{width:44px;height:44px}
+  .dossier .enemy .enemy-kind{color:#edd1a6}
+  .dossier .row-health{font-size:12px;color:#c3d8d6;text-align:right;font-variant-numeric:tabular-nums}
+  .dossier .detail{border:1px solid #496268;background:#182b32;border-radius:10px;align-self:start;overflow:hidden}
+  .dossier .stage{height:239px;background-color:#273f44;background-image:linear-gradient(#9ac7bd16 1px,transparent 1px),linear-gradient(90deg,#9ac7bd16 1px,transparent 1px),radial-gradient(ellipse at center,#56756b,#23393f 67%);background-size:30px 30px,30px 30px,100% 100%}
+  .dossier .stage .subject{width:222px;height:222px;filter:drop-shadow(0 10px 6px #101a20b0)}
+  .dossier .detail-copy{padding:20px}
+  .dossier .stats div{background:#273e45}
+  .dossier .counter{background:#362e27;border-left:3px solid #e6b875;color:#ffe0ad}
+  .dossier .info-grid dt,.dossier .detail-copy > p{color:#bfd0ce}
+
+  /* Color-coded cards with an on-demand inspection sheet. */
+  .cards{--active:#244c79;--active-ink:white;--line:#8eaccb;--select:#244c79;--surface:#f5f9ff;color:#182f4c;background:radial-gradient(ellipse at 70% 5%,#f5fbff,#d8e9fb 78%)}
+  .cards .page-head h1{font-weight:950}
+  .cards .eyebrow{color:#35557b}
+  .cards .page-head{margin-bottom:18px}
+  .cards .roster-head{margin:0 0 16px}
+  .cards .roster{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+  .cards .enemy{padding:0;border-radius:13px;border:1px solid #a3bed8;overflow:hidden;background:#fff;box-shadow:0 3px 0 #9bb8d5}
+  .cards .enemy:hover,.cards .enemy:focus-visible{box-shadow:0 3px 0 #2a547e;transform:translateY(-2px)}
+  .cards .card-art,.cards .stage{background:radial-gradient(circle at 50% 45%,#ffffff65,transparent 69%),var(--tile)}
+  .cards .card-art{display:grid;place-items:center;height:136px;border-bottom:1px solid #20365022}
+  .cards .card-art .thumb{width:132px;height:132px}
+  .cards .subject{width:195px;height:195px}
+  .card-label{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 11px;min-height:48px}
+  .cards .enemy-kind{font-weight:800;color:#345371}
+  .card-dialog{color:#182f4c;width:min(690px,calc(100% - 28px));max-height:calc(100dvh - 36px);border:1px solid #8eaccb;border-radius:14px;padding:0;background:#f5f9ff;overflow:auto}
+  .card-dialog::backdrop{background:#102237b0}
+  .card-dialog .stage{height:205px}
+  .card-dialog .detail-copy{padding:16px 20px 20px}
+  .card-dialog .stats div{background:#deecfb}
+  .card-dialog .counter{background:#e8eed5;color:#374921;border-left:3px solid #718849}
+  .dialog-close{position:absolute;right:11px;top:10px;z-index:2;background:#f5f9ff;border:1px solid #8eaccb;padding:6px 10px;border-radius:6px;font-weight:750}
+
+  @media(max-width:970px){
+    .guide .index,.guide .detail{padding:14px}
+    .guide .roster{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .roster-head{flex-wrap:wrap}
+    .cards .roster{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .war-layout{gap:14px}
+  }
+  @media(max-width:720px){
+    .page{padding:24px 13px 32px}
+    .switcher{padding-inline:13px;align-items:flex-start;flex-direction:column;gap:6px}
+    .switcher a{padding:5px 8px}
+    .page-head{align-items:flex-start;flex-direction:column;gap:11px}
+    .book,.war-layout{display:flex;flex-direction:column}
+    .guide .detail,.dossier .detail{order:-1}
+    .guide .detail{border-left:0;border-bottom:1px solid #bd9c6a}
+    .guide .stage,.dossier .stage{height:165px}
+    .guide .stage .subject,.dossier .stage .subject{width:158px;height:158px}
+    .guide .roster{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+    .guide .enemy{min-height:97px;grid-template-rows:59px 1fr;padding:4px}
+    .guide .enemy .thumb{width:min(60px,100%)}
+    .dossier .roster{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .dossier .enemy{grid-template-columns:36px 1fr;gap:4px;padding:3px 4px}
+    .dossier .enemy .thumb{width:34px;height:34px}
+    .dossier .enemy .enemy-kind,.dossier .row-health{display:none}
+    .dossier .enemy-name{font-size:12px}
+    .cards .roster{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .cards .card-art{height:108px}
+    .cards .card-art .thumb{width:103px;height:103px}
+    .card-label{align-items:flex-start;flex-direction:column;gap:4px}
+  }
+  @media(prefers-reduced-motion:reduce){.cards .enemy:hover{transform:none}}
+</style>
+</head>
+<body>
+<header class="switcher">
+  <strong>Last Light Keep</strong>
+  <nav aria-label="Almanac concepts">
+    <a href="#guide">Field Guide</a>
+    <a href="#dossier">War Room</a>
+    <a href="#cards">Scout Cards</a>
+  </nav>
+</header>
+<main id="page" class="page"></main>
+<dialog id="inspect" class="cards card-dialog" aria-labelledby="enemy-title"></dialog>
+<script type="application/json" id="enemy-data">[
+  {
+    "id": "runner",
+    "title": "Goblin Raider",
+    "desc": "Quick and fragile. Goblins rush in packs of three to five, so splash damage shreds them.",
+    "weak": "Anything; Cannon splash and Flame Tower",
+    "hp": 29,
+    "speed": 3,
+    "bounty": 6,
+    "dmg": 3,
+    "air": false,
+    "armor": 0,
+    "mr": 0,
+    "boss": false,
+    "attack": "3 per hit, every 1 s, melee",
+    "firstSeen": "Millbrook Fields, wave 1"
+  },
+  {
+    "id": "soldier",
+    "title": "Orc Spearman",
+    "desc": "The backbone of the horde. Its shield and leather blunt arrows a little.",
+    "weak": "Tesla Coil, Frost Spire",
+    "hp": 75,
+    "speed": 1.85,
+    "bounty": 10,
+    "dmg": 5,
+    "air": false,
+    "armor": 0.3,
+    "mr": 0,
+    "boss": false,
+    "attack": "6 per hit, every 1.2 s, melee. Long reach.",
+    "firstSeen": "Millbrook Fields, wave 2"
+  },
+  {
+    "id": "knight",
+    "title": "Iron Knight",
+    "desc": "Full plate armour turns away most arrows and cannonballs. Magic goes straight through it.",
+    "weak": "Tesla Coil, Frost Spire, Flame Tower",
+    "hp": 143,
+    "speed": 1.5,
+    "bounty": 19,
+    "dmg": 6,
+    "air": false,
+    "armor": 0.7,
+    "mr": 0,
+    "boss": false,
+    "attack": "10 per hit, every 1.25 s, melee",
+    "firstSeen": "Highland Pass, wave 2"
+  },
+  {
+    "id": "shaman",
+    "title": "Goblin Shaman",
+    "desc": "A masked healer. Every 2 seconds it restores 8% health to nearby enemies. Its charms resist magic.",
+    "weak": "Archer Tower, Cannon (kill it first)",
+    "hp": 91,
+    "speed": 1.6,
+    "bounty": 19,
+    "dmg": 4,
+    "air": false,
+    "armor": 0,
+    "mr": 0.6,
+    "boss": false,
+    "attack": "5 per hit, every 2.5 s, ranged magic. Keeps healing allies.",
+    "firstSeen": "Mire’s Edge, wave 5"
+  },
+  {
+    "id": "brute",
+    "title": "Ogre Brute",
+    "desc": "Huge health and a heavy club. Slow, but each one that reaches the gate hits hard.",
+    "weak": "Frost Spire slow, then anything",
+    "hp": 299,
+    "speed": 1,
+    "bounty": 24,
+    "dmg": 12,
+    "air": false,
+    "armor": 0.2,
+    "mr": 0,
+    "boss": false,
+    "attack": "14 per hit, every 2 s, melee. Cleaves 2 soldiers.",
+    "firstSeen": "Millbrook Fields, wave 6"
+  },
+  {
+    "id": "golem",
+    "title": "Rune Golem",
+    "desc": "Living stone carved with runes that soak up magic. Slow and very tough.",
+    "weak": "Cannon, Archer Tower, Flame Tower",
+    "hp": 494,
+    "speed": 0.8,
+    "bounty": 42,
+    "dmg": 14,
+    "air": false,
+    "armor": 0.3,
+    "mr": 0.75,
+    "boss": false,
+    "attack": "18 per hit, every 2 s, melee",
+    "firstSeen": "Highland Pass, wave 5"
+  },
+  {
+    "id": "flyer",
+    "title": "Cave Bat",
+    "desc": "Flies over the path. Cannons and Flame Towers cannot reach it.",
+    "weak": "Archer Tower, Tesla Coil, Frost Spire",
+    "hp": 55,
+    "speed": 2.3,
+    "bounty": 11,
+    "dmg": 4,
+    "air": true,
+    "armor": 0,
+    "mr": 0,
+    "boss": false,
+    "attack": "Flies over soldiers.",
+    "firstSeen": "River Crossing, wave 3"
+  },
+  {
+    "id": "wraith",
+    "title": "Frost Wraith",
+    "desc": "A flying ghost. Arrows pass almost straight through it, and Cannons and Flame Towers cannot reach it.",
+    "weak": "Tesla Coil, Frost Spire",
+    "hp": 78,
+    "speed": 2,
+    "bounty": 19,
+    "dmg": 5,
+    "air": true,
+    "armor": 0.85,
+    "mr": 0,
+    "boss": false,
+    "attack": "Flies over soldiers.",
+    "firstSeen": "Frostmere, wave 2"
+  },
+  {
+    "id": "sapper",
+    "title": "Goblin Sapper",
+    "desc": "Hauls a bomb. It stops beside the first tower it reaches and plants a charge that knocks that tower out for 5 seconds.",
+    "weak": "Archer Tower and Cannon: kill it before it reaches your towers",
+    "hp": 52,
+    "speed": 2.2,
+    "bounty": 13,
+    "dmg": 4,
+    "air": false,
+    "armor": 0,
+    "mr": 0,
+    "boss": false,
+    "attack": "3 per hit, every 1 s, melee. Plants its charge on a Barracks.",
+    "firstSeen": "Thornwood, wave 2"
+  },
+  {
+    "id": "rider",
+    "title": "Boar Rider",
+    "desc": "A goblin on a war boar. Fast, and it charges straight through the first slow or freeze that hits it.",
+    "weak": "Cannon splash, Archer Tower, a second slow",
+    "hp": 72,
+    "speed": 2.6,
+    "bounty": 14,
+    "dmg": 5,
+    "air": false,
+    "armor": 0.1,
+    "mr": 0,
+    "boss": false,
+    "attack": "6 per hit, every 1 s, melee. First block: charges through for 12.",
+    "firstSeen": "Mire’s Edge, wave 2"
+  },
+  {
+    "id": "gruk",
+    "title": "Gruk the Mire-King",
+    "desc": "Chieftain of the bog trolls. Slows wear off him twice as fast, every 12 s his Mire Stomp stuns towers within 2.5 tiles for 2 s, and at half health two Boar Riders charge out ahead of him.",
+    "weak": "Cannon and Flame Tower, with slows kept on him",
+    "hp": 1820,
+    "speed": 0.7,
+    "bounty": 192,
+    "dmg": 30,
+    "air": false,
+    "armor": 0.2,
+    "mr": 0.1,
+    "boss": true,
+    "attack": "30 per hit, every 2 s, melee. Splash 1 tile.",
+    "firstSeen": "Mire’s Edge, wave 12"
+  },
+  {
+    "id": "boss",
+    "title": "Stone Warlord",
+    "desc": "Leader of the horde. Enormous health and armour against both physical and magic damage.",
+    "weak": "Frost Spire slow, then Flame Tower",
+    "hp": 2210,
+    "speed": 0.62,
+    "bounty": 224,
+    "dmg": 34,
+    "air": false,
+    "armor": 0.4,
+    "mr": 0.4,
+    "boss": true,
+    "attack": "35 per hit, every 2 s, melee. Splash 1 tile.",
+    "firstSeen": "Highland Pass, wave 6"
+  }
+]</script>
+<script>
+  const enemies = JSON.parse(document.querySelector('#enemy-data').textContent);
+  const page = document.querySelector('#page');
+  const inspect = document.querySelector('#inspect');
+  const themes = {
+    guide: ['Enemy Almanac', 'The field guide', 'Browse the bestiary. Select a portrait to read its entry.'],
+    dossier: ['Threat Dossiers', 'Keep war room', 'Review enemy stats and pick the right defense.'],
+    cards: ['Scout Cards', 'Enemy almanac', 'Select a card to inspect the enemy.'],
+  };
+  const filters = {
+    All: () => true,
+    Flying: enemy => enemy.air,
+    Armored: enemy => enemy.armor >= .5,
+    'Magic resist': enemy => enemy.mr >= .5,
+    Fast: enemy => enemy.speed >= 2,
+    Bosses: enemy => enemy.boss,
+  };
+  const tints = { Ground:'#e4dbc1', Flying:'#d8dcfa', Fast:'#f4dbab', Armored:'#cddeec', 'Magic resist':'#ded3ee', Boss:'#eed1c4' };
+  let view, active = enemies[0], category = 'All', query = '', returnFocus;
+  const tag = enemy => enemy.boss ? 'Boss' : enemy.air ? 'Flying' : enemy.armor >= .5 ? 'Armored' : enemy.mr >= .5 ? 'Magic resist' : enemy.speed >= 2 ? 'Fast' : 'Ground';
+  const art = (enemy, large = false) => enemy.id === 'runner'
+    ? `<span class="sprite${large ? ' subject' : ''}" aria-hidden="true"></span>`
+    : `<img class="portrait${large ? ' subject' : ''}" alt="" src="../src/art/almanac/e_${enemy.id}.webp">`;
+  const metrics = enemy => [
+    ['Base health', enemy.hp, ''],
+    ['Speed', enemy.speed, ' tiles/s'],
+    ['Bounty', enemy.bounty, ' gold'],
+    ['Gate damage', enemy.dmg, ''],
+  ].map(([label, value, unit]) => `<div><dt>${label}</dt><dd>${value}<small>${unit}</small></dd></div>`).join('');
+
+  function detail(enemy) {
+    const resist = value => value ? `${Math.round(value * 100)}%` : 'None';
+    return `<div class="stage" style="--tile:${tints[tag(enemy)]}">
+        ${art(enemy, true)}${enemy.id === 'runner' ? '<button class="preview-toggle" type="button" aria-pressed="false">Play run cycle</button>' : ''}
+      </div>
+      <div class="detail-copy">
+        <div><span class="eyebrow">${enemy.air ? 'Flying' : 'Ground'}${enemy.boss ? ' · Boss' : ''}</span><h2 id="enemy-title">${enemy.title}</h2></div>
+        <p>${enemy.desc}</p>
+        <dl class="stats">${metrics(enemy)}</dl>
+        <div class="counter"><strong>Weak to</strong><p>${enemy.weak}</p></div>
+        <dl class="info-grid">
+          <div><dt>Armor</dt><dd>${resist(enemy.armor)}</dd></div>
+          <div><dt>Magic resistance</dt><dd>${resist(enemy.mr)}</dd></div>
+          <div class="attack"><dt>Attack</dt><dd>${enemy.attack}</dd></div>
+          <div class="attack"><dt>First seen</dt><dd>${enemy.firstSeen}</dd></div>
+        </dl>
+      </div>`;
+  }
+  function updateRoster() {
+    const shown = enemies.filter(enemy => filters[category](enemy) && enemy.title.toLowerCase().includes(query));
+    if (view !== 'cards' && shown.length && !shown.includes(active)) active = shown[0];
+    page.querySelector('.count').textContent = `${shown.length} ${shown.length === 1 ? 'enemy' : 'enemies'}`;
+    page.querySelector('.roster').innerHTML = shown.map(enemy => {
+      const name = `<span class="enemy-name">${enemy.title}</span>`;
+      const badge = `<span class="enemy-kind">${tag(enemy)}</span>`;
+      const portrait = `<span class="thumb">${art(enemy)}</span>`;
+      return `<button class="enemy" type="button" data-enemy="${enemy.id}" ${view === 'cards' ? 'aria-haspopup="dialog"' : `aria-pressed="${enemy === active}"`}>
+        ${view === 'cards' ? `<span class="card-art" style="--tile:${tints[tag(enemy)]}">${portrait}</span><span class="card-label">${name}${badge}</span>` : `${portrait}${name}${view === 'dossier' ? `${badge}<span class="row-health">${enemy.hp} HP</span>` : ''}`}
+      </button>`;
+    }).join('') || '<p class="empty">No enemies match your filters.</p>';
+    const entry = page.querySelector('.detail');
+    if (entry) entry.innerHTML = shown.length ? detail(active) : '';
+  }
+  function render() {
+    const hash = location.hash.slice(1);
+    view = Object.hasOwn(themes, hash) ? hash : 'guide';
+    if (inspect.open) inspect.close();
+    document.querySelectorAll('.switcher a').forEach(link => {
+      if (link.hash === '#' + view) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
+    });
+    const [title, label, description] = themes[view];
+    const index = `<section class="index" aria-label="Enemy index">
+      <div class="roster-head">
+        <div class="filters" role="group" aria-label="Filter enemies">${Object.keys(filters).map(key => `<button type="button" data-filter="${key}" aria-pressed="${key === category}">${key}</button>`).join('')}</div>
+        <span class="count" role="status"></span>
+      </div>
+      <div class="roster"></div>
+    </section>`;
+    page.className = 'page ' + view;
+    page.innerHTML = `<header class="page-head"><div><span class="eyebrow">${label}</span><h1>${title}</h1><p>${description}</p></div>
+      <input class="search" type="search" aria-label="Search enemies" placeholder="Search enemies"></header>` +
+      (view === 'cards' ? index : `<div class="${view === 'guide' ? 'book' : 'war-layout'}">${index}<article class="detail" aria-label="Selected enemy"></article></div>`);
+    page.querySelector('.search').value = query;
+    updateRoster();
+  }
+  page.addEventListener('input', event => {
+    if (!event.target.matches('.search')) return;
+    query = event.target.value.trim().toLowerCase();
+    updateRoster();
+  });
+  page.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button) return;
+    if (button.dataset.filter) {
+      category = button.dataset.filter;
+      page.querySelectorAll('[data-filter]').forEach(filter => filter.setAttribute('aria-pressed', filter === button));
+      updateRoster();
+    } else if (button.dataset.enemy) {
+      active = enemies.find(enemy => enemy.id === button.dataset.enemy);
+      if (view === 'cards') {
+        returnFocus = button;
+        inspect.innerHTML = '<button class="dialog-close" type="button" autofocus>Close</button>' + detail(active);
+        inspect.showModal();
+      } else {
+        page.querySelectorAll('[data-enemy]').forEach(card => card.setAttribute('aria-pressed', card === button));
+        const entry = page.querySelector('.detail');
+        entry.innerHTML = detail(active);
+        if (matchMedia('(max-width:720px)').matches) entry.scrollIntoView({ block:'start' });
+      }
+    }
+  });
+  inspect.addEventListener('click', event => {
+    if (event.target.matches('.dialog-close')) inspect.close();
+    if (event.target === inspect) {
+      const bounds = inspect.getBoundingClientRect();
+      if (event.clientY < bounds.top || event.clientY > bounds.bottom ||
+          event.clientX < bounds.left || event.clientX > bounds.right) inspect.close();
+    }
+  });
+  inspect.addEventListener('close', () => returnFocus?.focus());
+  document.addEventListener('click', event => {
+    const button = event.target.closest('.preview-toggle');
+    if (!button) return;
+    const playing = button.parentElement.querySelector('.sprite').classList.toggle('playing');
+    button.setAttribute('aria-pressed', playing);
+    button.textContent = playing ? 'Pause run cycle' : 'Play run cycle';
+  });
+  addEventListener('hashchange', render);
+  render();
+</script>
+</body>
+</html>

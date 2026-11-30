@@ -28,7 +28,8 @@ export type Input =
 /** Starts the next wave: queues its spawns. */
 export function startWave(g: Game) {
   g.wave++; g.clearPaid = false;
-  const w = waveGroups(g.def, g.wave, g.rng);
+  g.report.waves.push({ start: g.time, end: null, early: false, castle: 0 });
+  const w = waveGroups(g.def, g.wave, g.rng, g.wideRoad);
   g.spawnQ = w.q; g.spawnT = 1; g.sinceSpawn = 0;
   g.events.push({ t: 'wave', n: g.wave, bosses: w.bosses });
 }
@@ -38,8 +39,9 @@ export function startWave(g: Game) {
 export function sendWave(g: Game, early: boolean) {
   if (g.mode !== 'play' || g.state !== 'play' || g.spawnQ.length || g.wave >= g.def.waves) return;
   const bonus = early && g.wave > 0 ? Math.max(0, Math.round(g.countdown * 2 * (has(g, 'kingdom.early') ? 1.25 : 1))) : 0;
-  g.gold += bonus; g.earned += bonus;
+  g.gold += bonus; g.earned += bonus; g.report.gold.early += bonus;
   const skip = early && g.wave > 0 ? Math.max(0, g.countdown) : 0;
+  g.report.skipped += skip;
   for (const k in g.scd) g.scd[k] = Math.max(0, g.scd[k] - skip);
   const h = g.hero;
   if (h) {
@@ -47,6 +49,7 @@ export function sendWave(g: Game, early: boolean) {
     h.respawnAt -= skip;
   }
   startWave(g);
+  if (skip > 0) g.report.waves[g.wave - 1].early = true;
 }
 
 /** Stars for a finished battle: 3 above 80% castle health, 2 above 40%, 1 for any other win, 0 for a loss. */
@@ -67,7 +70,7 @@ function apply(g: Game, i: Input) {
     case 'aim': if (tower) cycleAim(tower); break;
     case 'rally': if (tower?.type === 'barracks') { const r = rallyPick(g, tower, i.x, i.z); if (r) setRally(tower, r); } break;
     case 'callWave': sendWave(g, true); break;
-    case 'heroMove': { const why = g.hero?.unit.alive && moveHero(g, i); if (why) g.events.push({ t: 'heroMoveBlocked', why }); break; }
+    case 'heroMove': { const why = g.hero?.unit.alive && moveHero(g, i); if (why) g.events.push({ t: 'heroMoveBlocked', why }); else if (why === null) g.report.hero!.moves++; break; }
     case 'cast': { const q = spellSpot(g, i.k, i.x, i.z); if (q) castSpell(g, i.k, q); break; }
   }
 }
@@ -78,10 +81,13 @@ export function tick(g: Game, inputs: Input[] = [], dt = DT): GameEvent[] {
   for (const i of inputs) apply(g, i);
   g.time += dt;
   if (g.state === 'play') {
-    if (g.spawnQ.length) { // spawning: one at a time, each after its delay
+    if (g.spawnQ.length) {
       g.spawnT -= dt;
       if (g.spawnT <= 0) {
-        const s = g.spawnQ.shift()!; spawnEnemy(g, s.type, 0, s.path % g.map.paths.length);
+        do {
+          const s = g.spawnQ.shift()!;
+          spawnEnemy(g, s.type, 0, s.path % g.map.paths.length, s.lane);
+        } while (g.spawnQ[0]?.delay === 0);
         g.spawnT = g.spawnQ.length ? g.spawnQ[0].delay : 0; g.sinceSpawn = 0;
         if (!g.spawnQ.length) g.countdown = 20;
       }
@@ -95,7 +101,7 @@ export function tick(g: Game, inputs: Input[] = [], dt = DT): GameEvent[] {
     }
     if (g.mode === 'play' && g.wave > 0 && !g.clearPaid && !g.spawnQ.length && !g.enemies.length && g.state === 'play') { // wave cleared
       const b = Math.round((20 + 5 * g.wave) * (has(g, 'kingdom.muster') ? 1.25 : 1)) + (has(g, 'kingdom.interest') ? Math.min(25, Math.round(g.gold * 0.05)) : 0);
-      g.gold += b; g.earned += b; g.clearPaid = true; g.events.push({ t: 'cleared', n: g.wave, bonus: b });
+      g.gold += b; g.earned += b; g.report.gold.clear += b; g.report.waves[g.wave - 1].end = g.time; g.clearPaid = true; g.events.push({ t: 'cleared', n: g.wave, bonus: b });
       if (has(g, 'kingdom.repair') && g.hp > 0) g.hp = Math.min(g.maxHp, g.hp + 2);
     }
     if (g.mode !== 'play') { g.aiT -= dt; if (g.aiT <= 0) { g.aiT = 0.7; g.ai?.(g); } } // the AI player thinks every .7 s

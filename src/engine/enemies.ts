@@ -12,17 +12,18 @@ import { range } from './rng.ts';
 import { groundY, has, type Game } from './state.ts';
 import type { Soldier } from './soldiers.ts';
 import type { Tower } from './towers.ts';
+import { noteHit, noteKill, noteLeak, type By } from './report.ts';
 import { hpMul, type EnemyType } from './waves.ts';
 
 export type DamageKind = 'phys' | 'magic' | 'true';
 
 export interface Enemy {
   id: number; type: EnemyType; def: (typeof ED)[EnemyType];
-  path: number; d: number; lat: number; seed: number;
+  path: number; d: number; lat: number; seed: number; walked: number;
   x: number; y: number; z: number; cy: number; heading: number;
   hp: number; maxHp: number; alive: boolean;
   // status timers, in seconds unless noted
-  slow: number; slowF: number; freeze: number; stun: number; burn: number;
+  slow: number; slowF: number; freeze: number; stun: number; burn: number; burnBy?: Tower;
   heroBurns?: number[]; wardBurnUntil?: number;
   sunder: number; brittle: number; iceBrittle: boolean; shockT: number; shockDmg: number;
   hex: number; markT: number; bleedT: number;
@@ -40,7 +41,9 @@ const _p = { x: 0, z: 0 }, _dir = { x: 0, z: 0 };
 /** Puts an enemy at its distance along its road, spread sideways across it, and turns it (snap: no easing). */
 export function place(g: Game, e: Enemy, dt: number, snap = false) {
   smoothPath(g.map.paths[e.path], e.d, _p, _dir);
-  e.x = _p.x + _dir.z * e.lat; e.z = _p.z - _dir.x * e.lat;
+  const x = _p.x + _dir.z * e.lat, z = _p.z - _dir.x * e.lat;
+  if (g.wideRoad && !snap) e.walked += Math.hypot(x - e.x, z - e.z);
+  e.x = x; e.z = z;
   e.y = e.def.air ? (e.type === 'wraith' ? 2.4 : 2.7) + Math.sin(g.time * 2.2 + e.seed) * 0.3 : groundY(g, e.x, e.z);
   const hd = e.fighting && e.faceT != null ? e.faceT : Math.atan2(_dir.x, _dir.z); // face the soldier while fighting, else the road
   e.heading = snap ? hd : lerpAngle(e.heading, hd, 1 - Math.exp(-7 * dt));
@@ -49,40 +52,44 @@ export function place(g: Game, e: Enemy, dt: number, snap = false) {
 /** Squared 3D distance between two enemies' centres (centre = feet + the type's centre height). */
 export const centreDist2 = (a: Enemy, b: Enemy) => (a.x - b.x) ** 2 + (a.y + a.cy - (b.y + b.cy)) ** 2 + (a.z - b.z) ** 2;
 
-export function spawnEnemy(g: Game, type: EnemyType, d = 0, path = 0): Enemy {
+export function spawnEnemy(g: Game, type: EnemyType, d = 0, path = 0, lane?: number): Enemy {
   const def = ED[type], big = type === 'boss' || type === 'gruk';
   const hp = def.hp * hpMul(g.def, g.wave, g.diff, g.mode === 'watch');
   const e: Enemy = {
     id: g.nextId++, type, def, path, d, lat: range(g.rng, -0.55, 0.55) * (big ? 0.2 : 1), seed: range(g.rng, 0, 100),
-    x: 0, y: 0, z: 0, cy: ENEMY_CY[type], heading: 0,
+    x: 0, y: 0, z: 0, cy: ENEMY_CY[type], heading: 0, walked: 0,
     hp, maxHp: hp, alive: true,
     slow: 0, slowF: 1, freeze: 0, stun: 0, burn: 0, sunder: 0, brittle: 0, iceBrittle: false, shockT: 0, shockDmg: 0, hex: 0, markT: 0, bleedT: 0,
     healT: range(g.rng, 0.5, 2), roared: false, shrug: false, lastSlow: 0,
     planted: false, plantT: 0, plantOn: null, stompT: 8, stompW: 0,
     fighting: false, faceT: null, blocker: null, shooting: null, atkT: undefined, charged: false, fan: null,
   };
+  if (lane !== undefined) e.lat = lane + e.lat * 0.12;
   place(g, e, 0, true);
   g.enemies.push(e); g.events.push({ t: 'spawn', e });
   return e;
 }
 
 /** Damage after armour (phys) or magic resist (magic); true damage ignores both. pierce: share of the block ignored. */
-export function hurt(g: Game, e: Enemy, amt: number, kind: DamageKind = 'true', pierce = 0, tower?: Tower | null) {
+export function hurt(g: Game, e: Enemy, amt: number, kind: DamageKind = 'true', pierce = 0, tower?: Tower | null, by: By = tower) {
   if (!e.alive) return;
+  if (tower?.type === 'flame') e.burnBy = tower; // its burn counts for it
   burnFromWard(g, e, tower);
   if (kind === 'phys' && e.iceBrittle && e.freeze > 0) { pierce = Math.max(pierce, 0.5); e.iceBrittle = false; g.events.push({ t: 'shield', e }); }
   let block = (kind === 'phys' ? e.def.armor : kind === 'magic' ? e.def.mr : 0) * (e.sunder > 0 ? 0.5 : 1) * (1 - pierce);
   if (kind === 'magic' && lanternLight(g, e)) block = Math.max(0, block - HEROES.corwin.resistLoss);
   if (block > 0 && isBurning(g, e) && has(g, 'flame.scorch')) block *= 0.85;
   if (block > 0 && e.hex > 0 && has(g, 'drum.wither')) block = Math.max(0, block - 0.1);
+  const before = e.hp;
   e.hp -= amt * (1 - block) * (e.brittle > 0 && e.slow > 0 ? 2 : 1) * (1 + (e.hex || 0)) * (e.markT > 0 ? 1.1 : 1);
-  if (e.hp <= 0) killEnemy(g, e);
+  noteHit(g, before - Math.max(0, e.hp), Math.max(0, -e.hp), kind, by);
+  if (e.hp <= 0) killEnemy(g, e, by);
 }
 
 /** Gold for a kill: base reward × 1.6, +5% per wave after the first, +6% with the Tax skill. */
 export const killReward = (g: Game, e: Enemy) => Math.round(e.def.reward * 1.6 * (1 + 0.05 * (g.wave - 1)) * (has(g, 'kingdom.tax') ? 1.06 : 1));
 
-export function killEnemy(g: Game, e: Enemy) {
+export function killEnemy(g: Game, e: Enemy, by?: By) {
   e.alive = false;
   if (e.shockT > 0 && e.shockDmg) { // Static Charge: the stored shock jumps to everything within 1.8
     const dmg = e.shockDmg; e.shockDmg = 0; g.events.push({ t: 'staticCharge', e });
@@ -98,6 +105,7 @@ export function killEnemy(g: Game, e: Enemy) {
   if (isBurning(g, e) && has(g, 'flame.ash')) reward += 1;
   if (e.hex > 0 && has(g, 'drum.soul')) { reward += 2; if (g.soulHeal < 10 && g.hp > 0) { g.soulHeal++; g.hp = Math.min(g.maxHp, g.hp + 1); } }
   g.gold += reward; g.earned += reward; g.defeated++;
+  noteKill(g, e, by, reward, embers);
   g.events.push({ t: 'kill', e, reward, ...(embers ? { embers } : {}) });
 }
 
@@ -105,7 +113,7 @@ export function reachCastle(g: Game, e: Enemy) {
   e.alive = false;
   if (g.state !== 'play') return;
   const dmg = Math.round(e.def.dmg * g.dmgMul);
-  g.hp = Math.max(0, g.hp - dmg); g.events.push({ t: 'gate', e, dmg });
+  g.hp = Math.max(0, g.hp - dmg); noteLeak(g, e, dmg); g.events.push({ t: 'gate', e, dmg });
   if (has(g, 'kingdom.stand') && !g.standUsed && g.hp > 0 && g.hp <= 25) { g.standUsed = true; g.standT = 10; g.events.push({ t: 'lastStand' }); }
   if (g.hp <= 0) { g.state = 'fallen'; g.events.push({ t: 'castleFalls' }); }
 }
@@ -164,7 +172,7 @@ export function updateEnemy(g: Game, e: Enemy, dt: number) {
       if (healed.length) g.events.push({ t: 'heal', e, healed });
     }
   }
-  if (e.burn > 0) { e.burn -= dt; hurt(g, e, 7 * dt * g.dotMul, 'true'); }
+  if (e.burn > 0) { e.burn -= dt; hurt(g, e, 7 * dt * g.dotMul, 'true', 0, null, e.burnBy); }
   const heroBurn = heroBurnDamage(g, e);
-  if (heroBurn) hurt(g, e, heroBurn * dt * g.dotMul, 'true');
+  if (heroBurn) hurt(g, e, heroBurn * dt * g.dotMul, 'true', 0, null, e.heroBurns?.length ? 'kindle' : 'ward'); // ponytail: a burn from both counts as Kindle
 }

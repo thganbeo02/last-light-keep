@@ -21,6 +21,8 @@ export type Projectile = (
 
 export interface FirePatch { x: number; z: number; t: number; tick: number; sourceTower?: Tower }
 export interface IcePatch { x: number; z: number; t: number; tw: Tower }
+export type ArrowProjectile = Extract<Projectile, { k: 'arrow' }>;
+export type BallProjectile = Extract<Projectile, { k: 'ball' }>;
 
 const centre = (e: Enemy): P3 => ({ x: e.x, y: e.y + e.cy, z: e.z });
 const muzzle = (t: Tower, off?: { dx: number; dy: number; dz: number }): P3 => ({ x: t.x + (off?.dx ?? 0), y: muzzleY(t) + (off?.dy ?? 0), z: t.z + (off?.dz ?? 0) });
@@ -35,18 +37,26 @@ export function freezeEnemy(g: Game, o: Enemy, dur: number, tw: Tower | null) {
 /** An arrow homes on its target and lands after distance / speed (26 for a Longbow's, 17 otherwise) + .05 s. */
 export function fireArrow(g: Game, t: Tower | { x: number; z: number; y: number }, e: Enemy, dmg: number, big: boolean, o: ArrowOpts, off?: { dx: number; dy: number; dz: number }, sourceTower = 'type' in t ? t : undefined) {
   const s = 'type' in t ? muzzle(t, off) : { x: t.x, y: t.y, z: t.z }, last = centre(e), d = dist3(s, last);
-  g.projs.push({ k: 'arrow', sourceTower, s, e, last, dmg, big, o, T: d / (big ? 26 : 17) + 0.05, t: 0, arc: d * (big ? 0.03 : 0.07) });
+  const arrow: ArrowProjectile = { k: 'arrow', sourceTower, s, e, last, dmg, big, o, T: d / (big ? 26 : 17) + 0.05, t: 0, arc: d * (big ? 0.03 : 0.07) };
+  g.projs.push(arrow);
+  return arrow;
 }
 
 /** A cannonball flies at where the target will be when it lands (its speed and slow at firing), then splashes. */
 export function fireBall(g: Game, t: Tower, e: Enemy, dmg: number, splash: number, cluster: boolean, arcMul: number, o: BallOpts) {
   const s = muzzle(t), d = Math.hypot(e.x - s.x, e.z - s.z), P = g.map.paths[e.path];
   let T = 0.75 + d * 0.06;
-  const fd = e.d + e.def.speed * (e.slow > 0 ? e.slowF : 1) * T, on = smoothPath(P, e.d), ahead = smoothPath(P, Math.min(fd, P.len - 0.5));
-  const aim = { x: ahead.x + (e.x - on.x), y: 0, z: ahead.z + (e.z - on.z) }; // keep its place across the road
+  const fd = e.d + e.def.speed * (e.slow > 0 ? e.slowF : 1) * T, dir = { x: 0, z: 0 };
+  const ahead = smoothPath(P, Math.min(fd, P.len - 0.5), undefined, dir);
+  const on = smoothPath(P, e.d);
+  const aim = g.wideRoad
+    ? { x: ahead.x + dir.z * e.lat, y: 0, z: ahead.z - dir.x * e.lat }
+    : { x: ahead.x + (e.x - on.x), y: 0, z: ahead.z + (e.z - on.z) };
   aim.y = groundY(g, aim.x, aim.z) + 0.2;
   if (arcMul > 1) T *= 1.25;
-  g.projs.push({ k: 'ball', sourceTower: t, s, aim, dmg, splash, cluster, o, T, t: 0, arc: (1.6 + d * 0.35) * arcMul });
+  const ball: BallProjectile = { k: 'ball', sourceTower: t, s, aim, dmg, splash, cluster, o, T, t: 0, arc: (1.6 + d * 0.35) * arcMul };
+  g.projs.push(ball);
+  return ball;
 }
 
 export function fireShard(g: Game, t: Tower, e: Enemy, dmg: number) {
@@ -92,7 +102,7 @@ function step(g: Game, p: Projectile, dt: number): boolean {
   }
   if (p.k === 'boulder') { // Catapult Barrage: 60 and a .5 s stun to ground enemies within 1.1
     p.t += dt; if (p.t < p.T) return true;
-    for (const e of g.enemies) if (e.alive && !e.def.air && (e.x - p.aim.x) ** 2 + (e.z - p.aim.z) ** 2 < 1.2) { hurt(g, e, p.dmg, 'phys'); if (e.alive) e.stun = Math.max(e.stun, 0.5); }
+    for (const e of g.enemies) if (e.alive && !e.def.air && (e.x - p.aim.x) ** 2 + (e.z - p.aim.z) ** 2 < 1.2) { hurt(g, e, p.dmg, 'phys', 0, null, 'catapult'); if (e.alive) e.stun = Math.max(e.stun, 0.5); }
     g.events.push({ t: 'blast', at: p.aim, r: 1.1 });
     return false;
   }

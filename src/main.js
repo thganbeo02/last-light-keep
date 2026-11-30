@@ -6,9 +6,11 @@ import { buildRevisedHero, rbox } from './hero-render-model.js';
 import { poseHero, HERO_CLIPS, ALDRIC_V2_CLIPS } from './hero-animation.js';
 import { V3, rand, randi, pick, clamp, lerp, smooth, ease, lerpAngle, hash, vnoise, fbm, tmpC, vary } from './utils.js';
 import PATCHES from './patches.json';
+import { mergeSave as mergeSaves } from './save.ts';
 import aldricAsset from '../hero-viewer/assets/aldric.glb?url';
 import corwinAsset from '../hero-viewer/assets/corwin.glb?url';
 import { loadHeroModel } from './hero-model.js';
+import { makeFlat } from './flat.js';
 import { makeGame as eMakeGame, has as hasSkill } from './engine/state.ts';
 import { barrAsStat, barrStat as eBarrStat } from './engine/soldiers.ts';
 import { drumAsStat, drumStat as eDrumStat } from './engine/drum.ts';
@@ -16,7 +18,7 @@ import { spellsFor } from './engine/spells.ts';
 import { rankCost, upCost, mortarPierce, overloadCap, tStat as eTStat, specStat as eSpecStat, skMod as eSkMod, mortarDead as eMortarDead, sellRate as eSellRate } from './engine/towers.ts';
 import { tick as eTick, DT as EDT } from './engine/game.ts';
 import { makeWatchGame } from './engine/ai.ts';
-import { heroMoveSpot, heroRoadSpot, isBurning } from './engine/heroes.ts';
+import { bannerHaste, heroMoveSpot, heroRoadSpot, isBurning } from './engine/heroes.ts';
 import { MAPS, LIQ } from './content/maps.ts';
 import { ED, ATK, ATKX } from './content/enemies.ts';
 import { TT, DTYPE, DNAME, SPEC, UPC } from './content/towers.ts';
@@ -37,6 +39,10 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = .95;
 document.body.appendChild(renderer.domElement);
+// Millbrook's painted Play pilot. ?3d restores the original view, and ?flat keeps the earlier prototypes available.
+const viewParams = new URLSearchParams(location.search);
+const FLAT = makeFlat(renderer.domElement);
+const flatActive = () => G?.wideRoad || viewParams.has('flat');
 
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0xbfe0ff, 80, 230);
@@ -3408,8 +3414,7 @@ function resetGame(mode, idx) {
   for (const e of enemies) e.remove(); enemies = [];
   for (const b of boltSegs) scene.remove(b.m); boltSegs.length = 0; rockets = [];
   for (const t of towers) t.remove(); towers = []; for (const so of soldiers) so.remove(); soldiers = []; for (const f of fallenSol) scene.remove(f.s.g); fallenSol = []; for (const f of spellFx || []) scene.remove(f.ring, f.disc); spellFx = []; ui.spell = null; if (spellRing) spellRing.visible = false; for (const w of swooshes) scene.remove(w.m); swooshes = []; clearDrumRings();
-  if (idx !== undefined && idx !== mapIdx) { buildMap(idx); decorateBog(); spots = PLOTS.map(p => ({ ...p, used: false, block: 0, cov: {} })); }
-  for (const s of spots) { s.used = false; s.block = 0; }
+  if (idx !== undefined && idx !== mapIdx) { buildMap(idx); decorateBog(); }
   for (const p of pools) p.clear();
   castleBlocks.forEach((b, i) => setBlock(i, true)); castleRemoved = 0; castleFires.length = 0;
   game.gate = gateFor(mode);
@@ -3435,10 +3440,11 @@ let G = null, eAcc = 0;
 const eIn = [], eView = new Map(); // inputs for the next step; engine record → view
 function engineStart() {
   const ids = SKILL_ACTIVE?.skills, seed = (Math.random() * 2 ** 32) >>> 0;
-  G = game.mode === 'play' ? eMakeGame({ map: mapIdx, mode: 'play', seed, diff: playDiff, dmgMul: playDmg, skills: ids, gate: UNLOCKS.indexOf(game.gate), spells: game.spells, hero: heroChoice })
+  G = game.mode === 'play' ? eMakeGame({ map: mapIdx, mode: 'play', seed, diff: playDiff, dmgMul: playDmg, skills: ids, gate: UNLOCKS.indexOf(game.gate), spells: game.spells, hero: heroChoice, wideRoad: !viewParams.has('3d') })
     : makeWatchGame({ map: mapIdx, seed }); // Watch mode: the engine builds the opening and plays 3 s of it
   game.diff = G.diff;
-  eAcc = 0; eIn.length = 0; eView.clear();
+  eAcc = 0; eIn.length = 0; eView.clear(); FLAT.reset();
+  spots = G.spots.map(s => ({ ...s, used: false, block: 0 }));
   for (const m of pView.values()) scene.remove(m); for (const m of iView.values()) scene.remove(m); pView.clear(); iView.clear();
   for (const r of G.towers) { const t = Tower.of(r); eView.set(r, t); towers.push(t); } // already standing (Watch mode's opening)
   for (const r of G.enemies) { const e = Enemy.of(r); eView.set(r, e); enemies.push(e); }
@@ -3517,6 +3523,7 @@ function engineLooks(dt) {
   spellFx = spellFx.filter(f => { f.t += dt; f.disc.scale.setScalar(SPELLS.catapult.r * Math.min(1, f.t / 3)); f.ring.material.opacity = .5 + .4 * Math.abs(Math.sin(f.t * 6)); if (f.t < 3.4) return true; scene.remove(f.ring, f.disc); f.ring.material.dispose(); f.disc.material.dispose(); return false; });
 }
 function engineEvent(ev) {
+  if (flatActive()) FLAT.event(ev, G.time);
   const v = ev.e && eView.get(ev.e);
   switch (ev.t) {
     case 'spawn': { const e = Enemy.of(ev.e); eView.set(ev.e, e); enemies.push(e); spawnFx(e, ev.e.d, PATHS[ev.e.path]); break; }
@@ -3657,12 +3664,17 @@ function rebuildSpots() {
 
 // --- player camera
 const pc = { t: new V3(0, 1, 1), tt: new V3(0, 1, 1), yaw: 0, yy: 0, pitch: 1, pp: 1, dist: 36, dd: 36 };
+const flatView = { x: 0, z: 0, zoom: 1 };
 // the farthest zoom is the view that just fits the whole island
 function homeDist() {
   const tv = Math.tan(camera.fov * Math.PI / 360), th = tv * camera.aspect;
   return 1.05 * (camera.aspect < 1 ? Math.max(26 / tv, 18 / th) : Math.max(18 / tv, 25 / th));
 }
 function camHome(snap) {
+  if (flatActive()) {
+    Object.assign(flatView, { x: 0, z: 0, zoom: 1 });
+    flatCam(); return;
+  }
   pc.tt.set(0, 1, 0); pc.yy = camera.aspect < 1 ? Math.PI / 2 : 0; pc.pp = 1.0; pc.dd = homeDist();
   if (snap) { pc.t.copy(pc.tt); pc.yaw = pc.yy; pc.pitch = pc.pp; pc.dist = pc.dd; }
 }
@@ -3703,8 +3715,17 @@ function grabPan(x0, y0, x1, y1) {
   if (!groundAt(x0, y0, _ga) || !groundAt(x1, y1, _gb)) return;
   _ga.sub(_gb); _ga.y = 0;
   if (_ga.length() > 20) return;
+  if (flatActive()) { flatView.x += _ga.x; flatView.z += _ga.z; flatCam(); return; }
   pc.tt.add(_ga); pc.t.add(_ga);
   updatePlayerCam(0);
+}
+function zoomFlat(factor, x, y) {
+  const before = flatView.zoom;
+  flatView.zoom = clamp(before * factor, 1, 1.8);
+  const shift = 1.02 * Math.max(W / innerWidth, H / innerHeight) * (1 / before - 1 / flatView.zoom);
+  flatView.x += (x - innerWidth / 2) * shift;
+  flatView.z += (y - innerHeight / 2) * shift;
+  flatCam();
 }
 
 // --- pointer input
@@ -3722,15 +3743,19 @@ cvs.addEventListener('pointermove', e => {
   const p = ptrs.get(e.pointerId); if (!p) return;
   const px = p.x, py = p.y, dx = e.clientX - px, dy = e.clientY - py; p.x = e.clientX; p.y = e.clientY;
   if (game.mode !== 'play' || !gest) return;
+  const flat = flatActive();
   if (ptrs.size === 1) {
-    if (gest.tap && Math.hypot(e.clientX - p.sx, e.clientY - p.sy) > 8) { gest.tap = false; if (!(p.btn === 2 || p.shift)) grabPan(p.sx, p.sy, e.clientX, e.clientY); return; }
+    if (gest.tap && Math.hypot(e.clientX - p.sx, e.clientY - p.sy) > 8) { gest.tap = false; if (flat || !(p.btn === 2 || p.shift)) grabPan(p.sx, p.sy, e.clientX, e.clientY); return; }
     if (gest.tap) return;
-    if (p.btn === 2 || p.shift) { pc.yy -= dx * .006; pc.pp += dy * .004; }
+    if (!flat && (p.btn === 2 || p.shift)) { pc.yy -= dx * .006; pc.pp += dy * .004; }
     else grabPan(px, py, e.clientX, e.clientY);
   } else if (ptrs.size === 2 && gest.pinch) {
     const n = pinchInfo(), o = gest.pinch;
-    pc.dd *= o.d / n.d;
-    let da = n.a - o.a; da = Math.atan2(Math.sin(da), Math.cos(da)); pc.yy -= da;
+    if (flat) zoomFlat(n.d / o.d, o.mx, o.my);
+    else {
+      pc.dd *= o.d / n.d;
+      let da = n.a - o.a; da = Math.atan2(Math.sin(da), Math.cos(da)); pc.yy -= da;
+    }
     grabPan(o.mx, o.my, n.mx, n.my);
     gest.pinch = n;
   }
@@ -3746,6 +3771,7 @@ cvs.addEventListener('pointerup', endPtr); cvs.addEventListener('pointercancel',
 // scroll zooms toward the point under the cursor
 cvs.addEventListener('wheel', e => {
   if (game.mode !== 'play') return; e.preventDefault();
+  if (flatActive()) { zoomFlat(Math.exp(-e.deltaY * .0012), e.clientX, e.clientY); return; }
   const before = pc.dd;
   pc.dd = clamp(pc.dd * Math.exp(e.deltaY * .0012), 9, homeDist() * 1.05);
   const f = pc.dd / before;
@@ -3757,7 +3783,7 @@ addEventListener('keydown', e => {
   if (!$('book').hidden) { if (e.code === 'Escape') closeBook(); return; }
   if (!$('brief').hidden) { if (e.code === 'Escape') $('brief').hidden = true; return; }
   if (game.mode !== 'play') return;
-  if (CAM_KEYS.includes(e.code) && !(G?.hero && HERO_KEYS.includes(e.code))) { keys.add(e.code); e.preventDefault(); }
+  if (!flatActive() && CAM_KEYS.includes(e.code) && !(G?.hero && HERO_KEYS.includes(e.code))) { keys.add(e.code); e.preventDefault(); }
   if (e.code === 'Space' && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); togglePause(); }
   if (e.code === 'Escape') { if (game.paused && !pauseEl.hidden) togglePause(); else closeMenus(); }
 });
@@ -3867,19 +3893,28 @@ function handleTap(x, y, type) {
     else msg('Pick a spot on the road within 3 tiles of the barracks');
     return;
   }
-  const en = pickEnemy(x, y), sp = pickSoldier(x, y);
-  if (sp && G.hero && sp.so.src === G.hero.unit) { pickHeroAction('move'); return; } // tap the hero, then the ground, to move
-  if (sp && en) { _sp.copy(en.center).project(camera); const de = Math.hypot((_sp.x + 1) / 2 * innerWidth - x, (1 - _sp.y) / 2 * innerHeight - y); if (sp.d < de) { selectSoldier(sp.so); return; } }
-  else if (sp) { selectSoldier(sp.so); return; }
-  if (en) { selectEnemy(en); return; }
+  const flat = flatActive(), sprite = flat ? eView.get(FLAT.pick(x, y)) : null;
+  if (G.hero && sprite?.src === G.hero.unit) { pickHeroAction('move'); return; }
+  if (sprite instanceof Tower) { selectTower(sprite); return; }
+  if (sprite instanceof Soldier) { selectSoldier(sprite); return; }
+  if (sprite instanceof Enemy) { selectEnemy(sprite); return; }
+  if (!flat) {
+    const en = pickEnemy(x, y), sp = pickSoldier(x, y);
+    if (sp && G.hero && sp.so.src === G.hero.unit) { pickHeroAction('move'); return; } // tap the hero, then the ground, to move
+    if (sp && en) { _sp.copy(en.center).project(camera); const de = Math.hypot((_sp.x + 1) / 2 * innerWidth - x, (1 - _sp.y) / 2 * innerHeight - y); if (sp.d < de) { selectSoldier(sp.so); return; } }
+    else if (sp) { selectSoldier(sp.so); return; }
+    if (en) { selectEnemy(en); return; }
+  }
   ndc.set(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera);
-  const hit = ray.intersectObjects(towers.map(t => t.g), true)[0];
+  const hit = !flat && ray.intersectObjects(towers.map(t => t.g), true)[0];
   const ht = hit && towerOf(hit.object);
   if (ht) { selectTower(ht); return; }
   const p = ray.ray.intersectPlane(groundPlane, new V3());
   if (!p) { closeMenus(); return; }
   const gx = Math.floor(p.x + W / 2), gz = Math.floor(p.z + H / 2);
-  const s = spots.find(s => gx >= s.gx && gx <= s.gx + 1 && gz >= s.gz && gz <= s.gz + 1);
+  const s = flat
+    ? spots.find(s => Math.abs(p.x - s.x) <= 1 && Math.abs(p.z - s.z) <= .9)
+    : spots.find(s => gx >= s.gx && gx <= s.gx + 1 && gz >= s.gz && gz <= s.gz + 1);
   if (s) {
     const t2 = towers.find(t => t.spot === s);
     if (t2) { selectTower(t2); return; }
@@ -3933,12 +3968,15 @@ const MODED = { first: 'the enemy furthest along the road', last: 'the enemy fur
 const starRow = (n, c) => [0, 1, 2].map(i => `<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="${IC.max.match(/d="([^"]+)"/)[1]}" fill="${i < n ? c : '#4a3a2a'}" stroke="#2e1b0d" stroke-width="1.8"/></svg>`).join('');
 const tipEl = $('ttip');
 // stats as three parchment tiles: current value, and the next value in green when an upgrade is hovered
+/** Rally the Line's banner speeds up an attacking tower within its radius: the share it adds, or 0. */
+const rallyBoost = t => t && G?.hero && t.type !== 'barracks' && t.type !== 'drum' ? bannerHaste(G, t, HERO_ABILITIES['rally-the-line'].boost) - 1 : 0;
 function statTiles(type, a, b, bo) {
   const hs = !b && bo && type !== 'drum' ? bo.haste || 0 : 0, rb = !b && bo && type !== 'barracks' && type !== 'drum' ? bo.rngB || 0 : 0;
-  if (hs) a = Object.assign({}, a, { rate: a.rate / (1 + hs) });
+  const ry = !b ? rallyBoost(bo) : 0; // the War Drum speeds the tower's clock and Rally its cooldown, so they multiply
+  if (hs || ry) a = Object.assign({}, a, { rate: a.rate / (1 + hs) / (1 + ry) });
   const x = b || a, f = type === 'drum' ? [['Fire rate', 'spd', v => '+' + dpct(v.haste)], ['Radius', 'rng', v => v.range.toFixed(1)], ...(x.rngB ? [['Tower range', 'rng', v => '+' + dpct(v.rngB || 0)]] : x.hex ? [['Damage taken', 'dmg', v => '+' + dpct(v.hex || 0)]] : [])] : type === 'barracks' ? [['Health', 'max', v => Math.round(v.hp)], ['Damage', 'dmg', v => r1(v.dmg)], ['Radius', 'rng', v => v.range.toFixed(1)]] : [[type === 'flame' ? 'Dmg / tick' : 'Damage', 'dmg', v => r1(v.dmg)], ['Range', 'rng', v => v.range.toFixed(1)], ['Fires every', 'spd', v => v.rate.toFixed(2) + 's']];
   const worse = (ic, x, y) => { const p = v => parseFloat(String(v).replace('+', '')), d = p(y) - p(x); return ic === 'spd' && type !== 'drum' ? d > 0 : d < 0; }; // fire interval: lower is better
-  return `<div class="tst">${f.map(([lab, ic, fn]) => `<div${(ic === 'spd' && hs) || (ic === 'rng' && rb) ? ' class="bst" title="Boosted by a War Drum"' : ''}><span class="ti">${svg(ic, 20)}</span><b>${fn(a)}</b>${b ? `<em${worse(ic, fn(a), fn(b)) ? ' class="dn"' : ''}>&rarr; ${fn(b)}</em>` : ''}<small>${lab}</small></div>`).join('')}</div>`;
+  return `<div class="tst">${f.map(([lab, ic, fn]) => `<div${(ic === 'spd' && (hs || ry)) || (ic === 'rng' && rb) ? ` class="bst" title="Boosted by ${ic === 'spd' && ry ? (hs ? 'a War Drum and Rally the Line' : 'Rally the Line') : 'a War Drum'}"` : ''}><span class="ti">${svg(ic, 20)}</span><b>${fn(a)}</b>${b ? `<em${worse(ic, fn(a), fn(b)) ? ' class="dn"' : ''}>&rarr; ${fn(b)}</em>` : ''}<small>${lab}</small></div>`).join('')}</div>`;
 }
 function tipHTML({ title, col = '#3b2412', price, poor, sub, body, stats, foot }) {
   return `<div class="th"><b style="color:${col}">${title}</b>${price != null ? `<span class="tag${poor ? ' poor' : ''}">${price}</span>` : ''}</div>${sub ? `<div class="tsub">${sub}</div>` : ''}${stats || ''}${body ? `<p>${body}</p>` : ''}${foot ? `<div class="tft">${foot}</div>` : ''}`;
@@ -4016,7 +4054,7 @@ function selectTower(t) {
 function renderRing(force) {
   const t = ui.sel; if (!t) return;
   const A = towerActs(t), focus = TR.armed || TR.hover;
-  const key = `${t.haste}|${t.rngB}|${t.lvl}|${t.spec}|${t.rank}|${t.mode}|${focus}|${TR.armed}|${game.gold >= A.upCostNow}|${game.gold >= SPEC[t.type].a.cost}|${A.refund}`;
+  const key = `${t.haste}|${rallyBoost(t)}|${t.rngB}|${t.lvl}|${t.spec}|${t.rank}|${t.mode}|${focus}|${TR.armed}|${game.gold >= A.upCostNow}|${game.gold >= SPEC[t.type].a.cost}|${A.refund}`;
   // range ring previews the next range while an upgrade is focused
   let nextSt = null;
   if (focus === 'up' && !A.max) nextSt = t.spec ? specStat(t.type, t.spec, t.rank + 1) : tStat(t.type, t.lvl + 1);
@@ -4052,7 +4090,7 @@ function renderRing(force) {
   else if (focus === 'sell') o = { title: 'Sell', col: '#8a2a22', price: '+' + A.refund, body: `Get back ${A.refund} gold, 70% of what you spent on it.` };
   else if (focus === 'aim' && t.type === 'barracks') o = t.spec === 'b' ? { title: 'Rally point', body: `Click, then tap within 3 tiles. On the road (green flag) the Rangers block; off the road (blue flag) they take Overwatch: shoot only, never block. Now: ${t.rally && t.rally.over ? 'Overwatch' : 'Blocking'}.` } : { title: 'Rally point', body: 'Click, then tap the road within 3 tiles of the barracks to move where your soldiers stand.' };
   else if (focus === 'aim') o = { title: `Aim: ${MODEN[t.mode]}`, body: `Shoots ${MODED[t.mode]} in range. Click to switch.` };
-  else o = { title: sname, col, sub: t.spec ? `${TT[t.type].name} · rank ${t.rank} of 3` : `Level ${t.lvl} of 3`, stats: statTiles(t.type, t.st, null, t), body: (t.spec ? `${SPEC[t.type][t.spec].now} ${RANKX[t.type][t.spec](t.rank)}`.trim() : NOTE[t.type](t.lvl)) + (t.haste ? ` <b style="color:#2f7a2a">War Drum: ${t.type === 'barracks' ? 'soldiers return' : 'fires'} ${dpct(t.haste)} faster${t.rngB && t.type !== 'barracks' ? `, ${dpct(t.rngB)} more range` : ''}.</b>` : '') + (A.max && t.lvl < 3 || (t.lvl === 3 && !A.choose && !t.spec) ? ' <b>Further upgrades unlock as the campaign goes on.</b>' : ''), foot: dtFoot(t.type) };
+  else o = { title: sname, col, sub: t.spec ? `${TT[t.type].name} · rank ${t.rank} of 3` : `Level ${t.lvl} of 3`, stats: statTiles(t.type, t.st, null, t), body: (t.spec ? `${SPEC[t.type][t.spec].now} ${RANKX[t.type][t.spec](t.rank)}`.trim() : NOTE[t.type](t.lvl)) + (t.haste ? ` <b style="color:#2f7a2a">War Drum: ${t.type === 'barracks' ? 'soldiers return' : 'fires'} ${dpct(t.haste)} faster${t.rngB && t.type !== 'barracks' ? `, ${dpct(t.rngB)} more range` : ''}.</b>` : '') + (rallyBoost(t) ? ` <b style="color:#2f7a2a">Rally the Line: fires ${dpct(rallyBoost(t))} faster.</b>` : '') + (A.max && t.lvl < 3 || (t.lvl === 3 && !A.choose && !t.spec) ? ' <b>Further upgrades unlock as the campaign goes on.</b>' : ''), foot: dtFoot(t.type) };
   if (TR.armed && TR.armed !== 'aim' && ui.ptrType !== 'mouse') o.body = (o.body || '') + ' <b>Tap again to confirm.</b>';
   tipEl.innerHTML = tipHTML(o); tipEl.hidden = false;
 }
@@ -4179,7 +4217,7 @@ function showEnd() {
   $('bretry').classList.toggle('primary', !won);
   const st = [['Waves reached', `${game.wave} / ${MAP.waves}`], ['Enemies defeated', game.defeated], ['Towers built', game.built], ['Gold earned', game.earned]];
   $('estats').innerHTML = st.map(([a, b]) => `<span>${a}</span><b>${b}</b>`).join('');
-  renderHeroPicker('retryHeroes');
+  renderHeroPicker('retryHeroes'); $('retryHeroes').hidden = won; // swap heroes for a retry; after a win the next briefing has its own picker
   $('end').hidden = false; $('ctrl').hidden = true;
 }
 function recordWin(key, dI, stars) {
@@ -4189,7 +4227,90 @@ function recordWin(key, dI, stars) {
   writeSave(s);
   return { gained: Math.max(0, stars - prev), best: t[dI], bounty };
 }
-function hideEnd() { ui.endShown = false; $('end').hidden = true; }
+function hideEnd() { ui.endShown = false; $('end').hidden = true; $('report').hidden = true; }
+// ---------------------------------------------------------------- battle details: the engine's report (src/engine/report.ts)
+const rN = n => Math.round(n).toLocaleString('en-US');
+const rT = s => { s = Math.round(s); return s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : `${s} s`; };
+const rTile = (v, l, c = '') => `<div class="${c}"><b>${v}</b><small>${l}</small></div>`;
+const rBars = (rows, col) => { const top = Math.max(1, ...rows.map(r => r[1])); return `<div class="rp-rows">${rows.map(([n, v, c]) => `<b>${n}</b><div class="rp-bar"><i style="width:${v / top * 100}%;background:${c || col}"></i></div><b>${rN(v)}</b>`).join('')}</div>`; };
+const rCols = (vals, colOf) => { const top = Math.max(1e-9, ...vals); return `<div class="rp-cols">${vals.map((v, i) => `<i style="height:${v / top * 100}%;background:${colOf(i, v)}" title="Wave ${i + 1}"></i>`).join('')}</div>`; };
+function reportHTML(g) {
+  const r = g.report, h = r.hero, won = g.state === 'victory', st = won ? (g.hp / g.maxHp > .8 ? 3 : g.hp / g.maxHp > .4 ? 2 : 1) : 0;
+  const waves = r.waves, early = waves.filter(w => w.early).length, end = g.time;
+  const P = [];
+  // hero
+  if (h) {
+    const def = HEROES[h.key], pv = h.prevented, ald = h.key === 'aldric', prev = pv.armor + pv.shield + pv.gate;
+    const res = {
+      'rally-the-line': `${h.revived} soldier${h.revived === 1 ? '' : 's'} back · +${rN(r.extraAttacks)} attacks`,
+      'shield-wall': `${rN(pv.shield)} prevented`, 'the-gate-holds': `${rN(h.parts.gate)} reflected`,
+      kindle: `${rN(h.parts.kindle)} burn damage`, 'ashen-ward': `${h.pushes} pushed back · ${rN(h.parts.ward)} burn`,
+      'undying-coal': `${rN(h.parts.coal)} damage · +${h.coalGold} gold`,
+    };
+    const fw = {}; for (const w of h.fallWaves) fw[w] = (fw[w] || 0) + 1;
+    const kv = [['Time spent holding', rT(h.holdT)], ...(ald ? [['Enemies held', h.held]] : []), ['Healed', rN(h.healed)], ['Distance walked', `${rN(h.walked)} tiles`], ['Move orders', h.moves],
+      ['Prevented by armor', rN(pv.armor)], ...(ald ? [['Prevented by Shield Wall', rN(pv.shield)], ['Prevented by The Gate Holds', rN(pv.gate)], ['Soldiers spared by his guard', rN(pv.aura)]] : [])];
+    P.push(`<div class="rp-p w2"><h3>${def.name}</h3><div class="sub">Hero · fought for ${rT(end - h.down)}, down for ${rT(h.down)}</div>
+      <div class="rp-t">${rTile(h.falls, 'Falls', h.falls ? 'bad' : '')}${rTile(rT(h.down), 'Time down', h.down ? 'bad' : '')}${rTile(rN(h.dealt), 'Damage dealt')}${rTile(rN(h.taken), 'Damage taken')}${rTile(rN(prev), 'Damage prevented', prev ? 'good' : '')}${rTile(h.kills, 'Kills')}</div>
+      <div class="rp-2"><div class="rp-kv">${kv.map(([a, b]) => `<span>${a}</span><b>${b}</b>`).join('')}</div>
+      <div class="rp-sk"><span class="rp-h">Skill</span><span class="rp-h">Casts</span><span class="rp-h">Result</span>${abilitiesFor(h.key).map(([k, a]) => `<span>${a.name}</span><b>${h.casts[k] || 0}</b><b>${res[k]}</b>`).join('')}</div></div>
+      <div class="rp-note">${h.falls ? 'Falls by wave: ' + Object.entries(fw).map(([w, n]) => `${n} on wave ${w}`).join(', ') + '.' : `${def.name} never fell.`}</div></div>`);
+  }
+  // the Keep
+  const lost = Object.entries(r.castle.byType).sort((a, b) => b[1] - a[1]), lostAll = lost.reduce((a, b) => a + b[1], 0);
+  const worst = waves.reduce((b, w, i) => w.castle > (waves[b]?.castle ?? 0) ? i : b, 0);
+  P.push(`<div class="rp-p"><h3>The Keep</h3><div class="sub">Damage to the castle, by wave</div>
+    ${lostAll ? rCols(waves.map(w => w.castle), i => i === worst ? '#b8552e' : '#c98a3a') + `<div class="rp-ax"><span>Wave 1</span><span>Wave ${worst + 1}: −${waves[worst].castle}</span><span>${waves.length}</span></div>` + rBars(lost.map(([k, v]) => [ED[k]?.name || k, v]), '#b8552e') + `<div class="rp-note">Castle damage by enemy type. ${r.castle.leaked} enem${r.castle.leaked === 1 ? 'y' : 'ies'} got through; health bottomed out at ${Math.ceil(r.castle.low)} on wave ${r.castle.lowWave}.</div>` : '<div class="rp-note">Nothing reached the Keep.</div>'}</div>`);
+  // towers
+  const lines = Object.values(r.towers).filter(t => t.type !== 'barracks' && t.type !== 'drum').sort((a, b) => b.dmg - a.dmg), top = Math.max(1, ...lines.map(t => t.dmg));
+  const kinds = r.kinds, kAll = kinds.phys + kinds.magic + kinds.true || 1, shots = lines.reduce((a, t) => a + t.shots, 0);
+  const tname = t => t.spec ? SPEC[t.type][t.spec].name : `${TT[t.type].name} <span class="dim">Lv ${t.lvl}</span>`;
+  P.push(`<div class="rp-p w2"><h3>Towers</h3><div class="sub">Damage by tower, with kills, damage per gold and time spent idle</div>
+    ${lines.length ? `<div class="rp-tw"><table><tr><th>Tower</th><th>Damage</th><th></th><th>Kills</th><th>Per gold</th><th>Idle</th><th>Boosted</th></tr>${lines.map(t => {
+      const life = Math.max(1e-9, (t.gone ?? end) - t.born), bst = [t.drum > 0.5 && `Drum ${rT(t.drum)}`, t.rally > 0.5 && `Rally ${rT(t.rally)}`].filter(Boolean).join(' · ');
+      return `<tr><td>${tname(t)}${t.sold ? ' <span class="dim">(sold)</span>' : ''}</td><td class="bc"><div class="rp-bar"><i style="width:${t.dmg / top * 100}%;background:${TCOL[t.type]}"></i></div></td><td>${rN(t.dmg)}</td><td>${t.kills}</td><td>${(t.dmg / Math.max(1, t.spend)).toFixed(1)}</td><td class="dim">${Math.round(t.idle / life * 100)}%</td><td class="${bst ? 'bst' : 'dim'}">${bst || '—'}</td></tr>`;
+    }).join('')}</table></div>` : '<div class="rp-note">No attacking towers this battle.</div>'}
+    <div class="rp-2"><div class="rp-kv"><span>Shots fired</span><b>${rN(shots)}</b><span>Overkill (damage past a kill)</span><b>${rN(r.overkill)} · ${Math.round(r.overkill / kAll * 100)}%</b></div>
+    <div><div class="rp-h" style="margin-bottom:5px">All damage by type</div><div class="rp-kind"><i style="width:${kinds.phys / kAll * 100}%;background:#8a5a2a"></i><i style="width:${kinds.magic / kAll * 100}%;background:#5a3a9a"></i><i style="width:${kinds.true / kAll * 100}%;background:#c9a227"></i></div>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;font-size:11.5px;margin-top:5px"><span><b style="color:#8a5a2a">■</b> Physical ${Math.round(kinds.phys / kAll * 100)}%</span><span><b style="color:#5a3a9a">■</b> Magic ${Math.round(kinds.magic / kAll * 100)}%</span><span><b style="color:#c9a227">■</b> True ${Math.round(kinds.true / kAll * 100)}%</span></div></div></div></div>`);
+  // gold
+  const G0 = r.gold;
+  P.push(`<div class="rp-p"><h3>Gold</h3><div class="sub">Where it came from and where it went</div>
+    ${rBars([['Kills', G0.kills], ['Wave clears', G0.clear], ['Starting gold', G0.start], ['Early calls', G0.early], ...(G0.coal ? [['Undying Coal', G0.coal]] : [])].filter(r => r[1] > 0), '#c9a227')}
+    <div class="rp-kv" style="border-top:1px dashed #b89a68;padding-top:8px"><span>Built</span><b>${rN(G0.built)}</b><span>Upgraded</span><b>${rN(G0.upgraded)}</b>${G0.refunds ? `<span>Sold for</span><b style="color:#2f7a2a">+${rN(G0.refunds)}</b>` : ''}<span>Left unspent</span><b>${rN(g.gold)}</b></div>
+    <div class="rp-note">${early ? `${early} wave${early === 1 ? '' : 's'} called early, ${Math.round(r.skipped)} s skipped.` : 'No waves called early.'}</div></div>`);
+  // soldiers
+  const so = r.soldiers, taken = Object.entries(so.taken).filter(([k]) => k !== 'militia');
+  if (so.deaths || so.kills || so.holdT || taken.length) P.push(`<div class="rp-p"><h3>Soldiers</h3><div class="sub">Barracks units</div>
+    <div class="rp-t">${rTile(so.deaths, 'Deaths', so.deaths ? 'bad' : '')}${rTile(so.kills, 'Kills')}${rTile(rT(so.holdT), 'Time holding')}</div>
+    <div class="rp-kv"><span>Damage dealt</span><b>${rN(so.dmg)}</b>${taken.map(([k, v]) => `<span>${SOL_INFO[k]?.[0] || k}: damage taken</span><b>${rN(v)}</b>`).join('')}</div></div>`);
+  // spells
+  const sp = Object.entries(r.spells);
+  if (sp.length) {
+    const res = (k, l) => k === 'militia' ? `${l.kills} kills · ${rT(l.holdT)} held` : k === 'nova' ? `${l.hit} frozen · ${l.kills} kills` : `${rN(l.dmg)} dmg · ${l.kills} kills`;
+    P.push(`<div class="rp-p"><h3>Spells</h3><div class="rp-sk"><span class="rp-h">Spell</span><span class="rp-h">Casts</span><span class="rp-h">Result</span>${sp.map(([k, l]) => `<span>${SPELLS[k].name}</span><b>${l.casts}</b><b>${res(k, l)}</b>`).join('')}</div></div>`);
+  }
+  // pacing
+  const dur = waves.map((w, i) => (w.end ?? waves[i + 1]?.start ?? end) - w.start), slow = dur.indexOf(Math.max(...dur));
+  if (waves.length) P.push(`<div class="rp-p"><h3>Pacing</h3><div class="sub">Time to clear each wave</div>
+    ${rCols(dur, i => i === slow ? '#b8552e' : waves[i].early ? '#6aa83a' : '#8a6a3a')}<div class="rp-ax"><span>Wave 1</span><span>Wave ${slow + 1}: ${rT(dur[slow])}</span><span>${waves.length}</span></div>
+    <div class="rp-note"><b style="color:#2f7a2a">Green</b>: called early. <b style="color:#9a3214">Red</b>: the longest wave.</div></div>`);
+  const dI = game.diffI ?? 1;
+  return `<div class="rp-top"><div><button id="rpback" type="button">&lsaquo; Back</button>
+      <div class="k" style="margin-top:12px">Battle details · ${MAP.name} · ${DIFFS[dI].name}</div><h2 class="${won ? '' : 'lost'}">${won ? 'Victory' : 'Defeat'}</h2>
+      <div class="s">${won ? `${g.def.waves} waves held` : `Fell on wave ${g.wave} of ${g.def.waves}`} in ${rT(end)}${h ? ` · ${HEROES[h.key].name} led the defence` : ''}</div></div>
+    ${won ? `<div class="rp-stars">${'★'.repeat(st)}<i>${'★'.repeat(3 - st)}</i></div>` : ''}</div>
+    <div class="rp-t">${rTile(`${Math.ceil(g.hp)} / ${g.maxHp}`, 'Castle health left')}${rTile(Math.ceil(r.castle.low), `Lowest health${r.castle.lowWave ? ` (wave ${r.castle.lowWave})` : ''}`, r.castle.low < g.maxHp ? 'bad' : '')}${rTile(rN(g.defeated), 'Enemies slain')}${rTile(r.castle.leaked, 'Leaked through')}${rTile(early, 'Waves called early', early ? 'good' : '')}${rTile(rN(g.earned), 'Gold earned')}</div>
+    <div class="rp-grid">${P.join('')}</div>`;
+}
+function showReport() {
+  if (!G?.report) return;
+  $('rpbody').innerHTML = reportHTML(G);
+  $('report').hidden = false; $('report').scrollTop = 0; $('end').hidden = true;
+  $('rpback').addEventListener('click', () => { $('report').hidden = true; $('end').hidden = false; $('bdetails').focus(); });
+  $('rpback').focus();
+}
+$('bdetails').addEventListener('click', showReport);
 // ================================================================ campaign: world map, briefing, unlocks (Phase 4)
 function gateTier(s = loadSave()) {
   return LEVELS.reduce((tier, _, i) => {
@@ -4217,20 +4338,9 @@ function loadSave() {
 function writeSave(s) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); } catch (_) {} SAVE_MEM = JSON.parse(JSON.stringify(s)); cloudPush(); }
 // ---- cloud save: each player's progress is kept in the artifact's own database, so it survives new versions of the page.
 // The browser copy above is only a fast local cache; on load the two are merged (best stars win) and written back to both.
-function mergeSave(s, o) {
-  if ((o.epoch || 0) > (s.epoch || 0)) { // progress was reset: drop the older copy entirely
-    try { localStorage.removeItem(PROG_KEY); localStorage.removeItem(SAVE_KEY); } catch (_) {}
-    for (const k of Object.keys(s)) delete s[k]; return Object.assign(s, JSON.parse(JSON.stringify(o)));
-  }
-  if ((s.epoch || 0) > (o.epoch || 0)) return s;
-  s.stars = s.stars || {}; for (const k in o.stars || {}) s.stars[k] = Math.max(s.stars[k] || 0, o.stars[k] || 0);
-  s.seen = Object.assign({}, o.seen || {}, s.seen || {});
-  s.sd = s.sd || {}; for (const k in o.sd || {}) { const a = s.sd[k] || [0, 0, 0]; s.sd[k] = a.map((v, i) => Math.max(v, o.sd[k][i] || 0)); }
-  if ((o.treeT || 0) > (s.treeT || 0)) { s.tree = JSON.parse(JSON.stringify(o.tree || {})); s.treeT = o.treeT; } // the newer set of skill picks wins
-  s.claims = s.claims || {}; for (const k in o.claims || {}) { const a = s.claims[k] || [0, 0, 0]; s.claims[k] = a.map((v, i) => v || o.claims[k][i] ? 1 : 0); }
-  if (s.diff == null && o.diff) s.diff = o.diff; if (s.dev == null && o.dev != null) s.dev = o.dev;
-  if (o.tierSeen != null) s.tierSeen = Math.max(s.tierSeen ?? 0, o.tierSeen);
-  return s;
+function mergeSave(s, o) { // a newer epoch means progress was reset: drop this browser's copy too
+  if ((o.epoch || 0) > (s.epoch || 0)) try { localStorage.removeItem(PROG_KEY); localStorage.removeItem(SAVE_KEY); } catch (_) {}
+  return mergeSaves(s, o);
 }
 const cloud = { ref: null, t: 0, last: '' };
 function cloudPush() {
@@ -4665,14 +4775,15 @@ function updateSoldierCard(dt, force) {
   }
   eRing.visible = true; eRing.position.set(so.g.position.x, groundY(so.g.position.x, so.g.position.z) + .06, so.g.position.z); eRing.scale.setScalar(.75);
   const st = so.st, f = Math.max(0, so.hp / so.maxHp), e = so.target && so.target.alive ? so.target : null;
-  const hero = HEROES[so.type];
+  const hero = HEROES[so.type], RL = HERO_ABILITIES['rally-the-line'];
+  const ry = G?.hero ? bannerHaste(G, { x: so.g.position.x, z: so.g.position.z }, hero ? RL.boost : RL.haste) - 1 : 0; // Rally: soldiers 30%, Aldric 20%
   const doing = e ? ((so.type === 'corwin' || st.ranged && (e.def.air || so.center.distanceTo(e.center) > 1.2)) ? 'Attacking ' : 'Fighting ') + e.def.title : hero ? 'Ready' : 'Guarding the rally point';
-  const key = `${Math.ceil(so.hp)}|${doing}`; if (!force && key === scache) return; scache = key;
+  const key = `${Math.ceil(so.hp)}|${doing}|${ry}`; if (!force && key === scache) return; scache = key;
   $('ehp').style.width = f * 100 + '%'; $('ehp').style.background = f > .6 ? 'var(--go)' : f > .3 ? '#f2c94c' : 'var(--bad)';
   $('ekv').innerHTML = [
     ['Unit', hero?.title || SOL_INFO[so.type][0]],
     ['Health', `${Math.ceil(so.hp)} / ${so.maxHp}`],
-    ['Damage', `${+st.dmg.toFixed(1)} per hit, every ${st.rate}s`],
+    ['Damage', `${+st.dmg.toFixed(1)} per hit, every ${ry ? `<b class="rly">${+(st.rate / (1 + ry)).toFixed(2)}s</b>` : st.rate + 's'}`],
     ...(st.ranged ? [['Range', `Arrows up to ${st.ranged} tiles, ground and air`]] : []),
     ...(st.holy ? [['Holy strike', `${st.holy} true damage every ${st.holyN === 3 ? '3rd' : '4th'} hit`]] : []),
     ['Armor', pct(st.armor) + (st.armor ? ' less physical damage' : '')],
@@ -4680,7 +4791,7 @@ function updateSoldierCard(dt, force) {
     ...(hero ? [] : [['Heals', `${Math.round((st.heal || st.regen || SOL_REGEN) * 100)}% health per second out of combat`]]),
     tw0(so) ? ['Leaves in', `${Math.ceil(so.ttl || 0)} s`] : ['Respawn', `${st.resp}s after falling`],
     ['Now', doing],
-  ].map(([a, b]) => `<span>${a}</span><div>${b}</div>`).join('');
+  ].map(([a, b]) => `<span>${a}</span><div>${b}</div>`).join('') + (ry ? `<div class="rly kv-wide">Rally the Line: attacks ${dpct(ry)} faster.</div>` : '');
 }
 
 // --- almanac: towers and enemies, with a turning 3D preview
@@ -5229,7 +5340,7 @@ function updatePlayUI(dt) {
   if (!playing && (ui.spot || ui.sel || ui.enemy || ui.soldier)) closeMenus();
   updateEnemyCard(dt); updateSoldierCard(dt);
   if (ui.spot) {
-    _sp.set(ui.spot.x, 1.3, ui.spot.z).project(camera);
+    _sp.set(ui.spot.x, flatActive() ? 1 : 1.3, ui.spot.z).project(camera);
     const x = clamp((_sp.x + 1) / 2 * innerWidth, 140, innerWidth - 140), y = clamp((1 - _sp.y) / 2 * innerHeight, 140, innerHeight - 140);
     ringEl.style.transform = `translate(${x}px,${y}px)`; if (!tipEl.hidden) placeTip(x, y, 140, 158);
     ringBtns.forEach(b => { const poor = game.gold < TT[b.dataset.t].cost; b.classList.toggle('poor', poor); ringEl.querySelector(`[data-tag="${b.dataset.t}"]`).classList.toggle('poor', poor); });
@@ -5237,7 +5348,7 @@ function updatePlayUI(dt) {
   if (ui.sel) {
     if (!towers.includes(ui.sel)) closeMenus();
     else {
-      const t = ui.sel; _sp.set(t.x, 1 + t.top * TS * .45, t.z).project(camera);
+      const t = ui.sel; _sp.set(t.x, flatActive() ? 1 : 1 + t.top * TS * .45, t.z).project(camera);
       const x = clamp((_sp.x + 1) / 2 * innerWidth, 150, innerWidth - 150), y = clamp((1 - _sp.y) / 2 * innerHeight, 160, innerHeight - 120);
       tringEl.style.transform = `translate(${x}px,${y}px)`; renderRing(false); placeTip(x, y, 160, 104);
     }
@@ -5332,7 +5443,7 @@ function makeHeroHUD(key) {
   if (!key) { heroHud.replaceChildren(); return; }
   const h = HEROES[key];
   heroHud.dataset.hero = key;
-  heroHud.innerHTML = `<div class="hh-top"><button type="button" data-action="move" class="hh-por" aria-label="Move ${h.name}" title="Move ${h.name}: tap, then tap walkable ground"><img alt="" src="${heroPortrait(key)}" draggable="false"><span class="hh-t"></span></button>
+  heroHud.innerHTML = `<div class="hh-top"><button type="button" data-action="move" class="hh-por" aria-label="Move ${h.name}"><img alt="" src="${heroPortrait(key)}" draggable="false"><span class="hh-t"></span></button>
     <div class="hh-id"><div class="hh-nm"><b>${h.name}</b><small>${h.title.replace(/^The /, '')}</small></div>
     <div class="hh-hp"><i role="img"><i></i></i><span></span></div></div></div>
     <div class="hh-ab">${abilitiesFor(key).map(([k, a], i) => `<div><button type="button" class="hab" data-action="${k}"><img alt="" src="${HERO_ART['ab-' + k]}" draggable="false"><span class="hab-t"></span></button><small>${HERO_ACTION_LABEL[k]}</small></div>`).join('')}</div>
@@ -5372,7 +5483,7 @@ function updateHeroHUD() {
   move.classList.toggle('down', !unit.alive);
   move.querySelector('.hh-t').textContent = unit.alive ? '' : recovery;
   move.setAttribute('aria-pressed', ui.heroAim === 'move');
-  move.title = !unit.alive ? `Back at the Keep in ${recovery} s` : shield ? 'Holding still behind Shield Wall' : `Move ${HEROES[h.key].name}: tap, then tap walkable ground`;
+  move.dataset.tip = !unit.alive ? `Back on their feet in ${recovery} s` : shield ? 'Holding still behind Shield Wall' : `Move ${HEROES[h.key].name}: tap, then tap walkable ground`;
   const bar = heroHud.querySelector('.hh-hp > i'), share = hp / unit.maxHp;
   bar.firstElementChild.style.width = (share * 100).toFixed(1) + '%';
   bar.classList.toggle('low', unit.alive && share <= .35);
@@ -5412,14 +5523,20 @@ heroHud.addEventListener('click', e => {
 });
 // hovering an ability shows what it does (mouse only), like the spell bar
 function heroTip(b) {
-  const h = G?.hero, k = b.dataset.action; if (!h || !HERO_ABILITIES[k]) return;
+  const h = G?.hero, k = b.dataset.action; if (!h) return;
+  if (k === 'move') { // the portrait: the hero's passive, and how to move them
+    const d = HEROES[h.key];
+    tipEl.innerHTML = tipHTML({ title: d.name, col: h.key === 'aldric' ? '#24365a' : '#8a3a08', sub: `Passive: ${d.passive}`, body: heroPassiveText(h.key), foot: b.dataset.tip || '' }); tipEl.hidden = false;
+    const r = b.getBoundingClientRect(); placeTip(r.left + r.width / 2, r.top, 10); return;
+  }
+  if (!HERO_ABILITIES[k]) return;
   const a = HERO_ABILITIES[k], s = heroAbilityStatus(h, k);
   const foot = (a.cd ? `Recharges in ${a.cd} s` : k === 'the-gate-holds' ? `Charges from ${a.hits} hits taken` : 'Once per battle') + ' · casts on its own';
   tipEl.innerHTML = tipHTML({ title: a.name, col: a.hero === 'aldric' ? '#24365a' : '#8a3a08', sub: s.why || 'Ready', body: HERO_ABILITY_TEXT[k], foot }); tipEl.hidden = false;
   const r = b.getBoundingClientRect(); placeTip(r.left + r.width / 2, r.top, 10);
 }
-heroHud.addEventListener('pointerover', e => { const b = e.target.closest('.hab'); if (b && e.pointerType === 'mouse' && !ui.spot && !ui.sel) heroTip(b); });
-heroHud.addEventListener('pointerout', e => { if (!e.relatedTarget?.closest?.('.hab') && !ui.spot && !ui.sel) tipEl.hidden = true; });
+heroHud.addEventListener('pointerover', e => { const b = e.target.closest('.hab, .hh-por'); if (b && e.pointerType === 'mouse' && !ui.spot && !ui.sel) heroTip(b); });
+heroHud.addEventListener('pointerout', e => { if (!e.relatedTarget?.closest?.('.hab, .hh-por') && !ui.spot && !ui.sel) tipEl.hidden = true; });
 function heroAimPoint(k, x, y) {
   const p = groundAt(x, y, new V3());
   return p && heroMoveSpot(G, p);
@@ -5574,18 +5691,39 @@ function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(.05, (now - last) / 1000); last = now;
   renderPreview(dt);
+  const flat = flatActive() && wmapEl.hidden;
+  FLAT.canvas.hidden = !flat;
   if (!wmapEl.hidden) return; // world map open: the battle waits
   const sub = game.paused ? 0 : game.mode === 'play' ? game.speed : 1;
   for (let k = 0; k < sub; k++) updateGame(dt);
   updateSky(dt * Math.min(sub, 1));
-  if (game.mode === 'play') updatePlayerCam(dt); else updateDirector(dt);
+  if (flat) flatCam(); else if (game.mode === 'play') updatePlayerCam(dt); else updateDirector(dt);
   updateHUD(dt);
   updatePlayUI(dt);
   if (bogBubbles.length && Math.random() < dt * 4) { const b = pick(bogBubbles); glow.spawn(b.x + rand(-.3, .3), b.y, b.z + rand(-.3, .3), 0, .5, 0, .8, .07, 0x9ac05a, 0, F_SPIN, 1, 0x203010); }
   tutTick(dt);
   sky.position.copy(camera.position); stars.position.copy(camera.position);
-  renderer.render(scene, camera);
+  if (flat) {
+    const rings = [rangeG, deadG, spellRing, eRing, rallyGhost].filter(o => o.visible).map(o => ({
+      x: o.position.x, z: o.position.z, r: o === rallyGhost ? .42 : o.scale.x,
+      color: o === rangeG ? '#fff6c8' : o === deadG ? '#ff785b' : '#' + (o === rallyGhost ? rgMat : o.material).color.getHexString(),
+    }));
+    FLAT.draw(G, dt * sub, flatXY, rings, ui.spot || ui.sel);
+  } else renderer.render(scene, camera);
 }
+// The overhead camera uses the same projection for the art, taps and menus.
+function flatCam() {
+  const tv = Math.tan(camera.fov * Math.PI / 360);
+  const halfHeight = 1.02 * Math.max(H / 2, W / (2 * camera.aspect)) / flatView.zoom;
+  const limitX = Math.max(4, W / 2 - halfHeight * camera.aspect * .65);
+  const limitZ = Math.max(4, H / 2 - halfHeight * .65);
+  flatView.x = clamp(flatView.x, -limitX, limitX);
+  flatView.z = clamp(flatView.z, -limitZ, limitZ);
+  camera.position.set(flatView.x, 1 + halfHeight / tv, flatView.z);
+  camera.up.set(0, 0, -1); camera.lookAt(flatView.x, 1, flatView.z); camera.up.set(0, 1, 0); camera.updateMatrixWorld();
+}
+const _fxy = new V3();
+const flatXY = (x, z) => { _fxy.set(x, 1, z).project(camera); return [(_fxy.x + 1) / 2 * innerWidth, (1 - _fxy.y) / 2 * innerHeight]; };
 requestAnimationFrame(t => { last = t; frame(t); });
 
 // headless balance probe (no effect on normal play)
