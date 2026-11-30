@@ -3,13 +3,10 @@ import millbrookBriefingArt from './art/millbrook-lane-briefing.jpg';
 import aldricSelectArt from './art/heroes/aldric-select.jpg';
 import * as THREE from 'three';
 import { buildRevisedHero, rbox } from './hero-render-model.js';
-import { poseHero, HERO_CLIPS, ALDRIC_V2_CLIPS } from './hero-animation.js';
+import { poseHero, HERO_CLIPS } from './hero-animation.js';
 import { V3, rand, randi, pick, clamp, lerp, smooth, ease, lerpAngle, hash, vnoise, fbm, tmpC, vary } from './utils.js';
 import PATCHES from './patches.json';
 import { mergeSave as mergeSaves } from './save.ts';
-import aldricAsset from '../hero-viewer/assets/aldric.glb?url';
-import corwinAsset from '../hero-viewer/assets/corwin.glb?url';
-import { loadHeroModel } from './hero-model.js';
 import { makeFlat } from './flat.js';
 import { makeGame as eMakeGame, has as hasSkill } from './engine/state.ts';
 import { barrAsStat, barrStat as eBarrStat } from './engine/soldiers.ts';
@@ -2664,11 +2661,10 @@ function updateSoldierFx(dt) {
   swooshes = swooshes.filter(w => { w.t += dt; w.m.material.opacity = .85 * (1 - w.t / .22); w.m.scale.setScalar(1 + w.t * 1.5); if (w.t < .22) return true; scene.remove(w.m); w.m.material.dispose(); return false; });
   fallenSol = fallenSol.filter(f => { f.t += dt; const g = f.s.g;
     if (Object.hasOwn(HEROES, f.s.type)) {
-      if (f.s.authoredRig) poseAuthoredHero(f.s.authoredRig,'fall',f.t);
-      else poseHero(f.s, f.s.type, 'fall', f.t);
+      poseHero(f.s, f.s.type, 'fall', f.t);
     } else { g.rotation.x = -Math.min(1, f.t / .35) * Math.PI / 2 * .95; g.rotation.z = f.side * Math.min(1, f.t / .35) * .2; }
     if (f.t > .35 && !f.dust) { f.dust = true; fxDust(g.position, 4, .25); }
-    const sinkAt = f.s.type === 'corwin' && f.s.authoredRig ? f.s.authoredRig.actions.fall.getClip().duration : 1;
+    const sinkAt = 1;
     if (f.t > sinkAt) g.position.y -= dt * 1.2;
     if (f.t < sinkAt + .7) return true; scene.remove(g); return false; });
 }
@@ -2691,7 +2687,6 @@ class Soldier {
     this.bar.children[0].renderOrder = 5; this.fg.renderOrder = 6;
     scene.add(this.g, this.bar); soldiers.push(this);
     this.target = null; this.cd = rand(0, .4); this.anim = rand(0, 6); this.flash = 0; this.flashing = false; this.hits = 0; this.swing = 0; this.heading = 0; this.center = new V3();
-    if (Object.hasOwn(HEROES, this.type)) void attachAuthoredBattleHero(this);
   }
   // where to stand around an enemy, so several soldiers on one enemy fan out instead of stacking
   slot() { const r = this.tw.rally, n = this.tw.bs.n, a = this.i / n * Math.PI * 2 + .6, d = n > 1 ? .55 : 0; return { x: r.x + Math.cos(a) * d, z: r.z + Math.sin(a) * d }; }
@@ -2736,11 +2731,6 @@ class Soldier {
   }
   animateHero(dt, moving) {
     const hero = this.type, cast = this.heroCast, time = G.time;
-    if (this.authoredRig) {
-      if (hero === 'aldric') animateBattleAldricV2(this,dt,moving,time,cast);
-      else animateBattleCorwin(this,dt,moving,time,cast);
-      return;
-    }
     const pose = (clip, t, strideWeight) => poseHero(this, hero, clip, t, strideWeight);
     const attackClip = hero === 'corwin' && this.atk ? this.corwinAttackClip(this.atk) : 'slash';
     if (hero === 'aldric' && G.hero?.shieldUntil > time) {
@@ -3557,13 +3547,8 @@ function engineEvent(ev) {
       if (ev.s.type === 'corwin') {
         const so = eView.get(ev.s);
         const clip = so && ev.s.atk ? so.corwinAttackClip(ev.s.atk) : 'ember-bolt';
-        const rig = so?.authoredRig;
-        const fist = rig?.model.getObjectByName('Resting_fist');
         let palm = new V3(ev.s.x, ev.s.y + .8, ev.s.z);
-        if (fist) {
-          poseAuthoredHero(rig, clip, corwinStrikeTime(clip, .15));
-          palm = new THREE.Box3().setFromObject(fist).getCenter(palm);
-        } else if (clip === 'close-attack') {
+        if (clip === 'close-attack') {
           poseHero(so, 'corwin', clip, .15);
           palm = so.arms[0].localToWorld(new V3(0, -.32, .08));
         }
@@ -3779,7 +3764,6 @@ cvs.addEventListener('wheel', e => {
 }, { passive: false });
 const CAM_KEYS = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyQ', 'KeyE', 'KeyZ', 'KeyX', 'Equal', 'Minus', 'NumpadAdd', 'NumpadSubtract'];
 addEventListener('keydown', e => {
-  if (import.meta.env.DEV && workshop?.open) return;
   if (!$('book').hidden) { if (e.code === 'Escape') closeBook(); return; }
   if (!$('brief').hidden) { if (e.code === 'Escape') $('brief').hidden = true; return; }
   if (game.mode !== 'play') return;
@@ -4811,200 +4795,7 @@ pr.setPixelRatio(Math.min(devicePixelRatio, 2)); pr.toneMapping = THREE.ACESFilm
 const litScene = () => { const s = new THREE.Scene(); s.add(new THREE.HemisphereLight(0xeaf4ff, 0x4a5a3a, 1.6)); const l = new THREE.DirectionalLight(0xffffff, 2.4); l.position.set(3, 6, 5); s.add(l); return s; };
 const pScene = litScene();
 const pCam = new THREE.PerspectiveCamera(32, 1, .1, 100);
-const pv = { rigs: {}, versions: {}, hero: null, clip: 'idle', time: 0, spinning: false, dragX: 0, playing: !matchMedia('(prefers-reduced-motion: reduce)').matches };
-
-const authoredAssets = { aldric: aldricAsset, corwin: corwinAsset };
-const authoredClips = { aldric: ALDRIC_V2_CLIPS, corwin: Object.fromEntries(Object.keys(HERO_CLIPS.corwin).map(key => [key, key])) };
-const authoredLoads = {};
-
-function loadAuthoredHero(hero) {
-  authoredLoads[hero] ??= loadHeroModel(authoredAssets[hero]).then(({scene,animations})=>{
-    const clips=new Map(animations.map(clip=>[clip.name,clip]));
-    for (const name of Object.values(authoredClips[hero])) {
-      if (!clips.has(name)) throw new Error(hero+' v2 is missing '+name);
-    }
-    return {scene,clips};
-  }).catch(err=>{
-    delete authoredLoads[hero];
-    throw err;
-  });
-  return authoredLoads[hero];
-}
-
-function makeAuthoredHero(hero,asset) {
-  const model=asset.scene.clone(true);
-  model.scale.setScalar(.9);
-  const mixer=new THREE.AnimationMixer(model);
-  const actions=Object.fromEntries(Object.entries(authoredClips[hero]).map(([key,name])=>
-    [key,mixer.clipAction(asset.clips.get(name))]
-  ));
-  return {model,mixer,actions};
-}
-
-function poseAuthoredHero(rig,clip,time) {
-  const action=rig.actions[clip];
-  if (rig.active!==action) {
-    rig.mixer.stopAllAction();
-    action.reset().play();
-    action.paused=true;
-    rig.active=action;
-  }
-  const duration=action.getClip().duration;
-  action.time=clip==='idle' || clip==='walk' ? time%duration : Math.min(time,duration);
-  rig.mixer.update(0);
-}
-
-async function attachAuthoredBattleHero(soldier) {
-  const hero = soldier.type;
-  try {
-    const asset=await loadAuthoredHero(hero);
-    if (!soldier.alive || soldier.g.parent!==scene) return;
-    const rig=makeAuthoredHero(hero,asset);
-    const previewProp = hero === 'aldric' ? /^(GatePosts|GateLintel|Portcullis|GroundLight)$/
-      : /^(Bolt|Kindle_seed|Ward_marker|Ward_seal|Coal_\d+|Spark_\d+)$/;
-    soldier.meshes=[];
-    rig.model.traverse(o=>{
-      // Battle effects use the engine's targets and positions.
-      if (previewProp.test(o.name)) o.visible=false;
-      if (!o.isMesh) return;
-      o.userData.m=o.material;
-      if (soldier.flashing) o.material=flashMat;
-      soldier.meshes.push(o);
-    });
-    soldier.g.add(rig.model);
-    soldier.b.visible=false;
-    soldier.authoredRig=rig;
-  } catch (err) {
-    console.warn(hero+' v2 could not load. Using the fallback model.',err);
-  }
-}
-
-function corwinStrikeTime(clip, age) {
-  if (clip === 'close-attack') return age;
-  return age < .15 ? age * .20 / .15 : .20 + (age - .15) * .50 / .21;
-}
-
-const corwinCastCue = { kindle: .55, 'ashen-ward': .53, 'undying-coal': .94 };
-function animateBattleCorwin(soldier,dt,moving,time,cast) {
-  const rig = soldier.authoredRig;
-  const castTime = cast && corwinCastCue[cast.clip] + time - cast.at;
-  if (cast && castTime < rig.actions[cast.clip].getClip().duration) {
-    poseAuthoredHero(rig,cast.clip,castTime);
-  } else if (soldier.atk) {
-    const clip = soldier.corwinAttackClip(soldier.atk);
-    poseAuthoredHero(rig,clip,corwinStrikeTime(clip,soldier.atk.t));
-  } else if (time-soldier.hurtAt < .24) {
-    poseAuthoredHero(rig,'hurt',(time-soldier.hurtAt)*.47/.24);
-  } else if (moving) {
-    soldier.anim+=dt;
-    poseAuthoredHero(rig,'walk',soldier.anim);
-  } else {
-    poseAuthoredHero(rig,'idle',game.time);
-  }
-}
-
-function animateBattleAldricV2(soldier,dt,moving,time,cast) {
-  const rig=soldier.authoredRig;
-  if (soldier.atk) soldier.aldricSlashAt=time-soldier.atk.t;
-  const swingAge=time-soldier.aldricSlashAt;
-  const shieldUntil=G.hero?.shieldUntil ?? 0;
-  if (shieldUntil>time) {
-    const elapsed=cast?.clip==='shield-wall' ? time-cast.at : 1;
-    const poseTime=shieldUntil-time<.54 ? 2.2-(shieldUntil-time) : Math.min(elapsed,1);
-    poseAuthoredHero(rig,'shield-wall',poseTime);
-  } else if (cast && cast.clip!=='shield-wall' && time-cast.at<rig.actions[cast.clip].getClip().duration) {
-    poseAuthoredHero(rig,cast.clip,time-cast.at);
-  } else if (swingAge<.55) {
-    // Keep the visible 0.20 s cut around the engine's 0.15 s hit.
-    const t=swingAge<.05 ? swingAge*.23/.05
-      : swingAge<.25 ? .23+(swingAge-.05)
-      : .43+(swingAge-.25)*.29/.30;
-    poseAuthoredHero(rig,'slash',t);
-  } else if (time-soldier.hurtAt<rig.actions.hurt.getClip().duration) {
-    poseAuthoredHero(rig,'hurt',time-soldier.hurtAt);
-  } else if (moving) {
-    soldier.anim+=dt;
-    poseAuthoredHero(rig,'walk',soldier.anim);
-  } else {
-    poseAuthoredHero(rig,'idle',game.time);
-  }
-}
-
-async function loadAldricPreview() {
-  try {
-    const asset = await loadAuthoredHero('aldric');
-    if (!pv.aldricV2) {
-      pv.aldricV2 = makeAuthoredHero('aldric',asset);
-      pv.aldricV2.model.visible = false;
-      pv.rigs.aldric.facing.add(pv.aldricV2.model);
-    }
-    renderPreview(0);
-  } catch (err) {
-    const status = pv.hero === 'aldric' && bkB.querySelector('[data-model-status]');
-    if (status) status.textContent = 'The artwork could not load.';
-    console.warn(err);
-  }
-}
-
-async function loadCorwinPreview(rig) {
-  if (rig.loadingRemodel) return;
-  rig.loadingRemodel = true;
-  try {
-    const asset = await loadAuthoredHero('corwin');
-    rig.remodel = makeAuthoredHero('corwin',asset);
-    rig.remodel.model.visible = false;
-    rig.facing.add(rig.remodel.model);
-    renderPreview(0);
-  } catch (err) {
-    const status = pv.hero === 'corwin' && bkB.querySelector('[data-model-status]');
-    if (status) status.textContent = 'The revised model could not load.';
-    console.warn(err);
-  } finally {
-    rig.loadingRemodel = false;
-  }
-}
-
-const previewVersion = hero => import.meta.env.DEV && pv.versions[hero] === 'v1' ? 'v1' : 'v2';
-
-async function selectPreviewVersion(hero, version) {
-  pv.versions[hero] = version;
-  pv.time = 0;
-  for (const button of bkB.querySelectorAll('[data-model-version]')) {
-    button.setAttribute('aria-pressed', button.dataset.modelVersion === version);
-  }
-  const status = bkB.querySelector('[data-model-status]');
-  status.textContent = '';
-  const rig = pv.rigs[hero];
-  if (version === 'v1' && !rig.original) {
-    status.textContent = 'Loading model…';
-    try {
-      const { makeWorkshopRig } = await import('../hero-viewer/model-versions.js');
-      if (!rig.original) {
-        rig.original = makeWorkshopRig(hero, 'v1');
-        rig.original.model.visible = false;
-        rig.facing.add(rig.original.model);
-      }
-      status.textContent = '';
-    } catch (err) {
-      await selectPreviewVersion(hero, 'v2');
-      status.textContent = 'The original model could not load.';
-      console.warn(err);
-      return;
-    }
-  }
-  if (version === 'v2' && hero === 'aldric' && !pv.aldricV2) void loadAldricPreview();
-  if (version === 'v2' && hero === 'corwin' && !rig.remodel) void loadCorwinPreview(rig);
-  renderPreview(0);
-}
-
-function renderAuthoredHeroPreview(rig, dt) {
-  const duration=rig.actions[pv.clip].getClip().duration;
-  const loops=pv.clip==='idle' || pv.clip==='walk';
-  const period=loops ? duration : duration+.7;
-  if (pv.playing) pv.time=(pv.time+dt)%period;
-  if (pv.time<duration || pv.clip==='fall') poseAuthoredHero(rig,pv.clip,pv.time);
-  else poseAuthoredHero(rig,'idle',pv.time-duration);
-}
+const pv = { rigs: {}, hero: null, clip: 'idle', time: 0, spinning: false, dragX: 0, playing: !matchMedia('(prefers-reduced-motion: reduce)').matches };
 
 function setPreviewSpin(spinning) {
   pv.spinning = spinning;
@@ -5087,13 +4878,6 @@ function showHeroPreview(hero) {
   pv.rigs[hero].facing.visible = true;
   bkB.querySelector('.hero-stage').prepend(bkCv);
   bkCv.hidden = false;
-  if (import.meta.env.DEV && previewVersion(hero) === 'v1' && !pv.rigs[hero].original) {
-    void selectPreviewVersion(hero, 'v1');
-  } else if (hero === 'aldric' && previewVersion(hero) === 'v2' && !pv.aldricV2) {
-    void loadAldricPreview();
-  } else if (hero === 'corwin' && previewVersion(hero) === 'v2' && !pv.rigs[hero].remodel) {
-    void loadCorwinPreview(pv.rigs[hero]);
-  }
   renderPreview(0);
 }
 function renderPreview(dt) {
@@ -5105,25 +4889,11 @@ function renderPreview(dt) {
   }
   if (pv.spinning) pv.turntable.rotation.y = (pv.turntable.rotation.y + dt * .85) % (Math.PI * 2);
   const rig = pv.rigs[pv.hero];
-  const original = import.meta.env.DEV && previewVersion(pv.hero) === 'v1' && rig.original;
-  if (import.meta.env.DEV && rig.original) rig.original.model.visible = !!original;
-  const authored = pv.hero === 'aldric' ? pv.aldricV2 : rig.remodel;
-  const revised = authored && previewVersion(pv.hero) === 'v2';
-  rig.b.visible = !original && !revised;
-  if (authored) authored.model.visible = !!revised;
-  if (revised) {
-    pv.banner.visible = false;
-    pv.gate.visible = false;
-    if (pv.embers) renderCorwinPreviewFx(pv.embers, null, 0);
-    renderAuthoredHeroPreview(authored, dt);
-    pr.render(pScene, pCam);
-    return;
-  }
   const { motion, loop } = HERO_CLIPS[pv.hero][pv.clip];
   if (pv.playing) pv.time = (pv.time + dt) % loop;
   const t = pv.time;
   const active = t <= motion || pv.clip === 'fall';
-  poseHero(original || rig, pv.hero, active ? pv.clip : 'idle', active ? Math.min(t, motion) : t);
+  poseHero(rig, pv.hero, active ? pv.clip : 'idle', active ? Math.min(t, motion) : t);
   pv.banner.visible = pv.clip === 'rally-the-line' && t > .41;
   pv.banner.scale.y = smooth(t, .41, .64) * (1 - smooth(t, loop - .3, loop));
   pv.gate.visible = pv.clip === 'the-gate-holds' && t > .38;
@@ -5285,10 +5055,6 @@ function renderBook0() {
 bkB.addEventListener('click', ev => {
   const b = ev.target.closest('button'); if (!b || !bkB.contains(b)) return;
   const ds = b.dataset;
-  if (import.meta.env.DEV && ds.modelVersion) {
-    void selectPreviewVersion(bk.id, ds.modelVersion);
-    return;
-  }
   if (ds.clip) {
     pv.clip = ds.clip; pv.time = 0; pv.playing = true;
     for (const button of bkB.querySelectorAll('[data-clip]')) button.setAttribute('aria-pressed', button === b);
@@ -5302,10 +5068,6 @@ bkB.addEventListener('click', ev => {
   }
   if ('previewSpin' in ds) {
     setPreviewSpin(!pv.spinning);
-    return;
-  }
-  if (import.meta.env.DEV && 'heroWorkshop' in ds) {
-    void openHeroWorkshop(b, bk.id);
     return;
   }
   if (ds.rank) { bk.rank = +ds.rank; renderBook(); return; }
@@ -5379,58 +5141,12 @@ for (const id of ['briefHeroes', 'retryHeroes']) $(id).addEventListener('click',
 const heroPassiveText = key => key === 'aldric'
   ? `Blocks up to ${HEROES.aldric.blocks} enemies, and each swing also hits the others he holds for ${HEROES.aldric.cleave * 100}% damage. Nearby soldiers take ${HEROES.aldric.protection * 100}% less damage within ${HEROES.aldric.aura} tiles.`
   : `Enemies within ${HEROES.corwin.aura} tiles lose ${HEROES.corwin.resistLoss * 100} percentage points of magic resist and cannot be healed.`;
-let workshop, workshopView;
-async function openHeroWorkshop(button, hero) {
-  const version = previewVersion(hero);
-  button.disabled = true;
-  try {
-    if (!workshopView) {
-      const [{ mountHeroWorkshop }, { default: markup }, { default: css }] = await Promise.all([
-        import('../hero-viewer/viewer.js'),
-        import('../hero-viewer/index.html?raw'),
-        import('../hero-viewer/style.css?inline'),
-      ]);
-      if (!button.isConnected || bookEl.hidden) return;
-      const page = new DOMParser().parseFromString(markup, 'text/html');
-      workshop = document.createElement('dialog');
-      workshop.id = 'heroWorkshop';
-      workshop.setAttribute('aria-label', 'Hero Workshop');
-      workshop.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#223128';
-      const host = document.createElement('div');
-      host.style.height = '100%';
-      const root = host.attachShadow({ mode: 'open' });
-      const style = document.createElement('style');
-      style.textContent = css;
-      root.append(style, page.querySelector('header'), page.querySelector('main'));
-      workshop.append(host);
-      document.body.append(workshop);
-      workshop.addEventListener('close', () => workshopView.hide());
-      workshop.showModal();
-      workshopView = mountHeroWorkshop(root, { back: () => workshop.close() });
-    } else {
-      workshop.showModal();
-    }
-    workshopView.show(hero, version);
-  } catch (err) {
-    workshop?.close();
-    const status = bkB.querySelector('[data-model-status]');
-    if (status) status.textContent = 'The workshop could not open.';
-    console.warn(err);
-  } finally {
-    button.disabled = false;
-  }
-}
 function renderHeroBook(key) {
   const h = HEROES[key];
   if (pv.hero !== key) { pv.clip = 'idle'; pv.time = 0; }
-  const versions = import.meta.env.DEV ? `<div class="hero-clips hero-versions" role="group" aria-label="Model version">
-    <button type="button" data-model-version="v1" aria-pressed="${previewVersion(key)==='v1'}">v1 · Original</button>
-    <button type="button" data-model-version="v2" aria-pressed="${previewVersion(key)==='v2'}">v2 · Revised</button>
-  </div>` : '';
-  const workshopLink = import.meta.env.DEV ? `<button type="button" data-hero-workshop>Open Hero Workshop · v${PATCHES[0].v}</button>` : '';
   bkB.innerHTML = `<div class="al-l hero-choices"><div class="al-eg">${Object.entries(HEROES).map(([id, d]) => `<button class="ek${id === key ? ' on' : ''}" data-id="${id}" aria-pressed="${id === key}"><img alt="" src="${heroBadge(id)}"><span>${d.name}</span></button>`).join('')}</div></div>
     <section class="al-r" aria-live="polite"><div class="al-stage en hero-stage"><img alt="${h.name}" src="${ALM_ART['u:' + key]}"><div class="hero-view-controls"><button type="button" data-preview-spin aria-pressed="${pv.spinning}">Spin</button><small>Drag to rotate</small></div><div class="al-ban"><span>${h.name}</span><span class="al-tag">${h.title}</span></div></div>
-    <div class="al-body">${versions}<span data-model-status role="status"></span><div class="hero-clips" role="group" aria-label="${h.name} animations">${Object.entries(HERO_CLIPS[key]).map(([clip, a]) => `<button type="button" data-clip="${clip}" aria-pressed="${pv.clip === clip}">${a.name}</button>`).join('')}<button type="button" data-preview-toggle>${pv.playing ? 'Pause' : 'Play'}</button>${workshopLink}</div><p>${h.lore}</p><div class="al-st"><div><em>Health</em> ${h.hp}</div><div><em>Attack</em> ${h.dmg} ${key === 'aldric' ? 'physical' : 'magic'} every ${h.rate} s</div></div>
+    <div class="al-body"><div class="hero-clips" role="group" aria-label="${h.name} animations">${Object.entries(HERO_CLIPS[key]).map(([clip, a]) => `<button type="button" data-clip="${clip}" aria-pressed="${pv.clip === clip}">${a.name}</button>`).join('')}<button type="button" data-preview-toggle>${pv.playing ? 'Pause' : 'Play'}</button></div><p>${h.lore}</p><div class="al-st"><div><em>Health</em> ${h.hp}</div><div><em>Attack</em> ${h.dmg} ${key === 'aldric' ? 'physical' : 'magic'} every ${h.rate} s</div></div>
     <dl class="hero-book"><div><div><dt>${h.passive}</dt><dd>${heroPassiveText(key)}</dd></div></div>
     ${abilitiesFor(key).map(([k, a]) => `<div><img src="${HERO_ART['ab-' + k]}" alt=""><div><dt>${a.name}${a.cd ? ` <small>${a.cd} s recharge</small>` : ''}</dt><dd>${HERO_ABILITY_TEXT[k]}</dd></div></div>`).join('')}</dl></div></section>`;
   showHeroPreview(key);

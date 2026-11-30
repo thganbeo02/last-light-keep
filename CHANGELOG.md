@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11-30 — Hero models removed from the build
+
+- Removed the authored Aldric and Corwin `.glb` models and their loading, battle animation, Almanac version switch and Hero Workshop button. Heroes use the built-in voxel models everywhere.
+- The single-file build drops from 14.0 MB to 7.8 MB.
+- Verified with `npm test` (158 tests), `npm run typecheck`, `npm run build`, `git diff --check`, the Almanac hero preview and a River Crossing battle as Corwin in the dev build. `hero-viewer/` and its models stay in the repo but are no longer built in.
+
 ## 2026-11-30 — Development checkpoint
 
 - Saved the painted Millbrook battle pilot, tower animation studies, balance experiments, battle reporting, and save-merge work together with their tests and art references.
