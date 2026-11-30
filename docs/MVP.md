@@ -1,6 +1,6 @@
 # MVP exit criteria
 
-Keep the development build at 3.6. Assign a new version when the MVP passes these checks and we explicitly decide to release it.
+Development starts at 0.1. Use 0.x for pre-MVP versions. The first MVP release is 1.0, with later releases continuing from there. Assign 1.0 once the checks below pass and we explicitly decide to release it.
 
 ## Playable scope
 

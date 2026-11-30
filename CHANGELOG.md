@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-11-30 — 0.1 development baseline
+
+- Started the rebuild at 0.1 and reserved 1.0 for the first MVP release. This is a local version reset. Earlier patch notes and save identifiers are retained.
+- Verified package and in-game version agreement, tests, typecheck, and the single-file build.
+
 ## 2026-11-30 — Painted campaign and MVP scope
 
 - Reworked the Ashen March campaign order and story, added the painted world map, title, loading art, first briefing and Aldric selection portrait, and removed the superseded map picker.
