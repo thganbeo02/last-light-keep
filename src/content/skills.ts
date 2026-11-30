@@ -1215,8 +1215,8 @@ export const SK_WHEN = {
   arrow: "1-1",
   cannon: "1-1",
   frost: "1-1",
-  tesla: "1-2",
-  flame: "1-3",
-  barracks: "1-4",
+  tesla: "1-3",
+  flame: "1-4",
+  barracks: "1-5",
   drum: "3-1",
 };

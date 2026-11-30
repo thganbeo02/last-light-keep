@@ -89,7 +89,7 @@ describe('waves', () => {
 });
 
 describe('a whole battle', () => {
-  it('Millbrook Fields with six archers is won, and scored', () => {
+  it('Millbrook Lane with six archers is won, and scored', () => {
     const g = game(); playOut(g, 6);
     expect(g.state).toBe('victory'); expect(g.wave).toBe(MAPS[0].waves);
     expect(stars(g)).toBe(g.hp > 80 ? 3 : g.hp > 40 ? 2 : 1);

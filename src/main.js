@@ -1,3 +1,6 @@
+import worldMapArt from './art/ashen-march-switchbacks.jpg';
+import millbrookBriefingArt from './art/millbrook-lane-briefing.jpg';
+import aldricSelectArt from './art/heroes/aldric-select.jpg';
 import * as THREE from 'three';
 import { buildRevisedHero, rbox } from './hero-render-model.js';
 import { poseHero, HERO_CLIPS, ALDRIC_V2_CLIPS } from './hero-animation.js';
@@ -20,7 +23,7 @@ import { TT, DTYPE, DNAME, SPEC, UPC } from './content/towers.ts';
 import { HEROES, HERO_ABILITIES, HERO_ABILITY_TEXT } from './content/heroes.ts';
 import { BARR, SOL_INFO, SOL_REGEN, SOL_FIRST, SOL_LAST, DRUM } from './content/barracks.ts';
 import { SPELLS } from './content/spells.ts';
-import { AREAS, LEVELS, UNLOCKS, DIFFS, BOUNTY } from './content/campaign.ts';
+import { AREAS, LEVELS, UNLOCKS, DIFFS, BOUNTY, campaignLevelState, previousPlayableLevel } from './content/campaign.ts';
 import { SK as SK_DATA, SK_WHEN } from './content/skills.ts';
 
 // utils: see utils.js
@@ -4147,24 +4150,9 @@ let playDiff = 1, playDmg = 1;
 const PROG_KEY = 'voxelSiege.stars.v1';
 function loadStars() { try { return JSON.parse(localStorage.getItem(PROG_KEY) || '{}') || {}; } catch (_) { return {}; } }
 function saveStars(key, n) { try { const p = loadStars(); if ((p[key] || 0) < n) { p[key] = n; localStorage.setItem(PROG_KEY, JSON.stringify(p)); } } catch (_) {} if (SAVE_MEM && (SAVE_MEM.stars[key] || 0) < n) SAVE_MEM.stars[key] = n; cloudPush(); }
-const starStr = n => '★'.repeat(n) + '<i>' + '★'.repeat(3 - n) + '</i>';
-const SWATCH = { meadow: 'linear-gradient(135deg,#5aa84a,#3a7fd0)', alpine: 'linear-gradient(135deg,#7a8a6a,#c8ccd4)', snow: 'linear-gradient(135deg,#dfe9f2,#8ac8e8)', ember: 'linear-gradient(135deg,#3a2a26,#ff6a1a)', mire: 'linear-gradient(135deg,#4f6a34,#8ac04a)', forest: 'linear-gradient(135deg,#2f5a2a,#7ab04a)' };
-function showMaps() {
-  const p = loadStars();
-  $('mlist').innerHTML = MAPS.map((m, i) => {
-    const kinds = Object.keys(m.units).map(k => `<span style="color:${DOT[k]}">&#9632;</span>`).join('');
-    return `<button class="mcard" data-i="${i}"><div class="sw" style="background:${SWATCH[m.theme]}"><span>${i + 1}. ${m.name}</span><span class="st">${starStr(p[m.key] || 0)}</span></div>
-      <div class="mb"><p>${m.blurb}</p><div class="mm"><span>${m.waves} waves</span><span>${m.paths.length} ${m.paths.length > 1 ? 'portals' : 'portal'}</span><span>${m.gold} gold to start</span><span>${kinds}</span></div></div></button>`;
-  }).join('');
-  $('mlist').querySelectorAll('.mcard').forEach(b => b.addEventListener('click', () => { $('maps').hidden = true; startPlay(+b.dataset.i); }));
-  $('title').hidden = true; hideEnd(); $('maps').hidden = false;
-}
-$('mclose').addEventListener('click', () => { $('maps').hidden = true; if (game.mode !== 'play') $('title').hidden = false; else showEnd(); });
-function showTitle() { $('title').hidden = false; $('ctrl').hidden = true; $('bmenu').hidden = true; hideEnd(); }
-function startPlay(i = mapIdx) { fadeTo(() => { $('title').hidden = true; $('maps').hidden = true; $('bmenu').hidden = true; $('ctrl').hidden = false; resetGame('play', i); }); }
+function showTitle() { $('title').hidden = false; $('ctrl').hidden = true; hideEnd(); }
+function startPlay(i = mapIdx) { fadeTo(() => { $('title').hidden = true; $('ctrl').hidden = false; resetGame('play', i); }); }
 $('bplay').addEventListener('click', showWorld);
-$('bwatch').addEventListener('click', () => { $('title').hidden = true; $('bmenu').hidden = false; });
-$('bmenu').addEventListener('click', showTitle);
 $('bretry').addEventListener('click', () => startPlay(mapIdx));
 $('bnext').addEventListener('click', () => fadeTo(() => { resetGame('auto', mapIdx); showWorld(); }));
 $('btitle').addEventListener('click', () => fadeTo(() => { resetGame('auto', mapIdx); showWorld(); }));
@@ -4181,6 +4169,9 @@ function showEnd() {
   let eb = $('ebonus'); if (!eb) { eb = document.createElement('div'); eb.id = 'ebonus'; $('estars').after(eb); }
   eb.innerHTML = rec ? `<span class="eb-d">${crestSVG(dI, 18)} ${DIFFS[dI].name}</span>${rec.gained ? ` <b>+${rec.gained} star${rec.gained > 1 ? 's' : ''}</b>` : ' <span class="eb-m">No new stars: your best here is ' + rec.best + '</span>'}${rec.bounty ? ` <span class="eb-new">First clear</span> <b>+${rec.bounty} skill point${rec.bounty > 1 ? 's' : ''}</b>` : ''}` : '';
   eb.hidden = !rec;
+  const outcome = game.mode === 'play' && LEVELS[camp.level]?.map === MAP.key ? LEVELS[camp.level].victory : null;
+  $('ecampaign').textContent = won ? outcome || '' : '';
+  $('ecampaign').hidden = !won || !outcome;
   $('esub').textContent = won ? `${MAP.name}: all ${MAP.waves} waves repelled with ${Math.ceil(game.hp)} castle health left.` : `${MAP.name}: the castle fell on wave ${game.wave} of ${MAP.waves}.`;
   $('bnext').hidden = !won; $('bnext').textContent = 'Continue';
   $('btitle').hidden = won; $('btitle').textContent = 'World map';
@@ -4200,9 +4191,15 @@ function recordWin(key, dI, stars) {
 }
 function hideEnd() { ui.endShown = false; $('end').hidden = true; }
 // ================================================================ campaign: world map, briefing, unlocks (Phase 4)
-function gateTier(s = loadSave()) { let f = 0; LEVELS.forEach((L, i) => { const st = levelState(s, i); if (st === 'open' || st === 'done') f = i; }); return f >= 7 ? 4 : f >= 3 ? 3 : Math.min(2, f); }
-const levelTier = i => i >= 7 ? 4 : i >= 3 ? 3 : Math.min(2, i); // each level has its own tower set, even when replayed later
-const gateFor = mode => mode === 'play' ? UNLOCKS[camp.level != null ? levelTier(camp.level) : gateTier()] : UNLOCKS[4];
+function gateTier(s = loadSave()) {
+  return LEVELS.reduce((tier, _, i) => {
+    const state = levelState(s, i);
+    return state === 'open' || state === 'done' ? Math.max(tier, levelTier(i)) : tier;
+  }, 0);
+}
+const levelTier = i => i >= 8 ? 4 : i >= 4 ? 3 : i >= 3 ? 2 : i >= 2 ? 1 : 0;
+const levelUnlocks = (i, save) => UNLOCKS[save.dev ? 4 : i == null ? gateTier(save) : levelTier(i)];
+const gateFor = mode => mode === 'play' ? levelUnlocks(camp.level, loadSave()) : UNLOCKS[4];
 const SAVE_KEY = 'voxelSiege.save.v2';
 let SAVE_MEM = null;
 function loadSave() {
@@ -4255,7 +4252,7 @@ function cloudPush() {
     SAVE_MEM = JSON.parse(JSON.stringify(merged));
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(merged)); } catch (_) {}
     cloud.ref = ref; cloud.last = snap.exists ? JSON.stringify(snap.data()) : ''; cloudPush();
-    if (typeof wmRefresh === 'function' && typeof WM !== 'undefined' && WM.built) wmRefresh();
+    if (typeof wmRefresh === 'function' && !wmapEl.hidden) wmRefresh();
   } catch (_) {}
 })();
 const levelStars = (s, L) => L.map ? (s.stars[L.map] || 0) : 0; // best stars on any difficulty: decides what is unlocked
@@ -4270,15 +4267,7 @@ function crestSVG(i, px = 16) {
 }
 const starsHTML = (n, i) => [0, 1, 2].map(k => k < n ? `<span class="sk" style="color:${DCOLS[i].f};-webkit-text-stroke:.6px ${DCOLS[i].e}">★</span>` : '<span class="sk off">★</span>').join('');
 const bestTrack = t => t[2] ? 2 : t[1] ? 1 : t[0] ? 0 : -1;
-// a built level is open when it is the first built level or the previous built level was won
-function levelState(s, i) {
-  const L = LEVELS[i];
-  if (L.map && levelStars(s, L) > 0) return 'done'; // a level you have won never locks again, even if a new level is added before it
-  if (s.dev) return L.map ? 'open' : 'soon'; // testing switch: every level open
-  if (i > 0 && levelStars(s, LEVELS[i - 1]) === 0) return 'locked'; // otherwise the level before must be won first
-  if (!L.map) return 'soon';
-  return levelStars(s, L) > 0 ? 'done' : 'open';
-}
+const levelState = (s, i) => campaignLevelState(i, s.stars, !!s.dev);
 const areaOpen = (s, a) => LEVELS.some((L, i) => L.area === a && levelState(s, i) !== 'locked');
 const camp = { level: null, justWon: null };
 const totalStars = s => LEVELS.reduce((n, L) => n + (L.map ? trackOf(s, L.map).reduce((a, v) => a + v, 0) : 0), 0);
@@ -4293,201 +4282,109 @@ function levelEnemies(i) {
 }
 
 const wmapEl = $('wmap');
-const REGION = [
-  [[0, 470], [140, 430], [330, 470], [520, 520], [690, 560], [720, 700], [640, 900], [0, 900]],
-  [[0, 0], [820, 0], [800, 220], [740, 380], [690, 520], [520, 500], [330, 450], [140, 410], [0, 450]],
-  [[840, 0], [1600, 0], [1600, 330], [1420, 360], [1180, 330], [980, 360], [790, 360], [810, 200]],
-  [[790, 380], [980, 380], [1180, 350], [1420, 380], [1600, 350], [1600, 900], [660, 900], [740, 700], [710, 560]],
-];
 let wToastT = 0;
 function wToast(t) { const el = $('wtoast'); el.textContent = t; el.hidden = false; clearTimeout(wToastT); wToastT = setTimeout(() => el.hidden = true, 2200); }
-// ---- world map: a voxel diorama of the Ashen March, rendered by the game's renderer while it is open
-const WMW = 120, WMH = 68, WPX = 1600 / WMW; // tiles across, tiles deep, map pixels per tile
-const wmToWorld = (px, py) => [px / 1600 * WMW - WMW / 2, py / 900 * WMH - WMH / 2];
-const RIVER = [[0, 612], [150, 640], [230, 602], [330, 650], [430, 712], [520, 760], [620, 742], [700, 720]];
-const LAVA = [[690, 830], [800, 790], [880, 690], [940, 600], [1040, 560], [1160, 575], [1300, 620], [1420, 600], [1600, 560]];
-const ROAD = [[70, 830], ...LEVELS.map(L => [L.x, L.y])];
-function segDist(px, py, pts) {
-  let best = 1e9;
-  for (let i = 0; i < pts.length - 1; i++) {
-    const [ax, ay] = pts[i], [bx, by] = pts[i + 1], dx = bx - ax, dy = by - ay, t = clamp(((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy), 0, 1);
-    best = Math.min(best, Math.hypot(px - ax - dx * t, py - ay - dy * t));
-  }
-  return best;
+// The terrain and all labels share a coordinate system in image percentages.
+const wlab = $('wlabels'), wsurf = $('wsurf'), wterrain = $('wterrain');
+wterrain.src = worldMapArt;
+const AREA_C = [[12, 68], [32, 26], [67, 14], [86, 66]];
+const worldView = { x: 50, y: 50, zoom: 1 };
+function placeWorldLabel(label, x, y, anchor) {
+  label.style.left = x + '%';
+  label.style.top = y + '%';
+  label.style.transform = anchor;
 }
-function inPoly(x, y, p) { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const [xi, yi] = p[i], [xj, yj] = p[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; }
-function areaAt(px, py) { const wx = px + (fbm(px * .006, py * .006) - .5) * 90, wy = py + (fbm(px * .006 + 9, py * .006 + 4) - .5) * 70; for (let a = 0; a < 4; a++) if (inPoly(wx, wy, REGION[a])) return a; return wx < 760 ? (wy < 470 ? 1 : 0) : (wy < 360 ? 2 : 3); }
-const WM = { buildMs: 0, built: false, scene: null, cam: null, T: new V3(), Tt: new V3(), D: 46, Dt: 46, fog: [], flags: [], labels: [], areaLbl: [], H: null, A: null, smoke: [], t: 0 };
-function wmBuild() {
-  const S = WM.scene = new THREE.Scene();
-  S.background = new THREE.Color(0x9cc0e8); S.fog = new THREE.Fog(0x9cc0e8, 120, 260);
-  WM.cam = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, .5, 600);
-  S.add(new THREE.HemisphereLight(0xeaf2ff, 0x6a5a48, 1.25));
-  const sun = new THREE.DirectionalLight(0xfff0d8, 2.4); sun.position.set(-40, 90, 50); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
-  Object.assign(sun.shadow.camera, { left: -72, right: 72, top: 50, bottom: -50, near: 1, far: 240 }); sun.shadow.bias = -.0005; sun.shadow.normalBias = .04; S.add(sun, sun.target);
-  // ---- height and kind for every tile
-  const H = WM.H = new Float32Array(WMW * WMH), A = WM.A = new Int8Array(WMW * WMH), K = new Array(WMW * WMH);
-  for (let j = 0; j < WMH; j++) for (let i = 0; i < WMW; i++) {
-    const px = (i + .5) * WPX, py = (j + .5) * (900 / WMH), a = areaAt(px, py), n = fbm(i * .09, j * .09), k = j * WMW + i;
-    let h = 1, kind = 'grass';
-    if (a === 0) { h = 1 + n * 1.4; kind = 'grass'; }
-    else if (a === 1) { const m = Math.pow(fbm(i * .07 + 3, j * .07 + 8), 1.4), edge = smooth(Math.min(i, j, WMW - 1 - i) , 0, 9); h = 1.6 + m * 8 * (.35 + .65 * edge) + (hash(i * 1.7, j * 2.3) - .5) * .8; kind = h > 6.6 ? 'snow' : h > 3.4 ? 'rock' : 'hill'; }
-    else if (a === 2) { h = 1.2 + n * 1.6; kind = 'snowf'; }
-    else { h = 1 + n * 2; kind = 'ash'; }
-    // landmarks
-    if (a === 0 && Math.hypot((px - 250) / 100, (py - 522) / 42) < 1) { h = .8; kind = 'bog'; }
-    if (a === 2 && Math.hypot((px - 1020) / 160, (py - 250) / 66) < 1) { h = 1; kind = 'ice'; }
-    if (a === 3) { const dv = Math.hypot(px - 1470, py - 590); if (dv < 130) { h = Math.max(h, 2 + 11 * Math.pow(1 - dv / 130, 1.1)); kind = 'vrock'; if (dv < 22) { h = 10; kind = 'lavat'; } } }
-    if (segDist(px, py, RIVER) < 15 && a === 0) { h = .6; kind = 'water'; }
-    if (segDist(px, py, LAVA) < 13 && a === 3) { h = .6; kind = 'lava'; }
-    if (a === 0 && px > 400 && px < 660 && py > 740 && py < 868 && kind === 'grass') kind = ((i >> 1) + (j >> 1)) % 2 ? 'field1' : 'field2';
-    // the road: carve a flat lane and lower the ground beside it
-    const dr = segDist(px, py, ROAD);
-    if (dr < 40) { const rh = clamp(h, 1, a === 1 ? 4.5 : 2.4); h = lerp(rh, h, smooth(dr, 12, 40)); }
-    if (dr < 11) { if (kind === 'water' || kind === 'lava') kind = 'bridge'; else kind = 'road'; h = kind === 'bridge' ? 1.4 : Math.max(1, Math.min(h, a === 1 ? 4.5 : 2.4)); }
-    H[k] = Math.round(h * 2) / 2; A[k] = a; K[k] = kind;
-  }
-  const COL = { grass: 0x7cbf4e, hill: 0x8aa860, rock: 0x8f887c, snow: 0xf2f4f6, snowf: 0xe8eff6, ice: 0xbfe4f6, ash: 0x5a4640, vrock: 0x3e302c, bog: 0x4a6a3a, water: 0x3f8fd8, lava: 0xff6a1a, lavat: 0xff8a2a, road: 0xc9a46a, bridge: 0x8a5a2a, field1: 0xd8c060, field2: 0x9ccf58 };
-  const terr = new THREE.InstancedMesh(boxGeo, new THREE.MeshLambertMaterial(), WMW * WMH), glowT = [], dummy = new THREE.Object3D(), c = new THREE.Color();
-  let n = 0;
-  for (let j = 0; j < WMH; j++) for (let i = 0; i < WMW; i++) {
-    const k = j * WMW + i, kind = K[k], h = H[k], x = i - WMW / 2 + .5, z = j - WMH / 2 + .5;
-    if (kind === 'lava' || kind === 'lavat') { glowT.push([x, z, h, kind]); continue; }
-    dummy.position.set(x, (h - 3) / 2, z); dummy.scale.set(1, h + 3, 1); dummy.updateMatrix(); terr.setMatrixAt(n, dummy.matrix);
-    c.setHex(COL[kind]); c.offsetHSL(0, 0, (hash(i, j) - .5) * (kind === 'road' ? .05 : .07)); terr.setColorAt(n++, c);
-  }
-  terr.count = n; terr.castShadow = terr.receiveShadow = true; S.add(terr);
-  const lavaM = new THREE.InstancedMesh(boxGeo, new THREE.MeshBasicMaterial(), glowT.length);
-  glowT.forEach(([x, z, h, kind], q) => { dummy.position.set(x, (h - 3) / 2, z); dummy.scale.set(1, h + 3, 1); dummy.updateMatrix(); lavaM.setMatrixAt(q, dummy.matrix); c.setHex(kind === 'lavat' ? 0xffb040 : 0xff6a1a); c.offsetHSL(0, 0, (hash(x, z) - .5) * .1); lavaM.setColorAt(q, c); });
-  S.add(lavaM);
-  // diorama base: stone sides under the whole map
-  const base = P(S, 0, -2.3, 0, WMW + .6, 1.4, WMH + .6, 0x5a4636); base.receiveShadow = true;
-  P(S, 0, -3.4, 0, WMW + 1.6, .8, WMH + 1.6, 0x3a2a20);
-  // ---- decoration, instanced by kind
-  const inst = (geoBox, col, list, shadow = true) => { const m = new THREE.InstancedMesh(boxGeo, M(col), list.length); list.forEach((t, q) => { dummy.position.set(t[0], t[1], t[2]); dummy.rotation.set(0, t[6] || 0, 0); dummy.scale.set(t[3], t[4], t[5]); dummy.updateMatrix(); m.setMatrixAt(q, dummy.matrix); }); m.castShadow = shadow; m.receiveShadow = true; S.add(m); return m; };
-  const trunks = [], leaves = [], leaves2 = [], pines = [], pineSnow = [], rocks = [], ashRocks = [];
-  const ground = (i, j) => H[j * WMW + i];
-  for (let j = 1; j < WMH - 1; j++) for (let i = 1; i < WMW - 1; i++) {
-    const k = j * WMW + i, kind = K[k], h = H[k], x = i - WMW / 2 + .5, z = j - WMH / 2 + .5, r = hash(i * 3.1, j * 7.7);
-    const px = (i + .5) * WPX, py = (j + .5) * (900 / WMH);
-    if (segDist(px, py, ROAD) < 24) continue;
-    if (kind === 'grass' && r < .16) { const s = .7 + hash(i, j * 2) * .5; trunks.push([x, h + .35 * s, z, .22 * s, .7 * s, .22 * s]); leaves.push([x, h + .95 * s, z, .9 * s, .7 * s, .9 * s, r * 6]); leaves2.push([x, h + 1.45 * s, z, .55 * s, .45 * s, .55 * s, r * 6]); }
-    else if ((kind === 'snowf' && r < .14) || (kind === 'hill' && r < .1) || (kind === 'rock' && r < .05 && h < 6)) { const s = .8 + hash(i, j * 5) * .6; pines.push([x, h + .55 * s, z, .9 * s, .7 * s, .9 * s, r * 5]); pines.push([x, h + 1.15 * s, z, .62 * s, .6 * s, .62 * s, r * 5]); pineSnow.push([x, h + 1.6 * s, z, .36 * s, .35 * s, .36 * s, r * 5]); trunks.push([x, h + .15, z, .2, .3, .2]); }
-    else if (kind === 'rock' && r < .12) rocks.push([x, h + .25, z, .7, .5, .6, r * 9]);
-    else if (kind === 'ash' && r < .08) ashRocks.push([x, h + .3, z, .5 + r * 3, .5 + r * 4, .5 + r * 2, r * 9]);
-  }
-  inst(boxGeo, 0x6a4424, trunks); inst(boxGeo, 0x4f9a34, leaves); inst(boxGeo, 0x62ae42, leaves2);
-  inst(boxGeo, 0x3a6a52, pines); inst(boxGeo, 0xf4f8fb, pineSnow); inst(boxGeo, 0x9a9488, rocks); inst(boxGeo, 0x2a1e1c, ashRocks);
-  const gy = (px, py) => { const [x, z] = wmToWorld(px, py), i = clamp(Math.floor(x + WMW / 2), 0, WMW - 1), j = clamp(Math.floor(z + WMH / 2), 0, WMH - 1); return [x, ground(i, j), z]; };
-  const struct = (px, py, fn) => { const [x, y, z] = gy(px, py), g = new THREE.Group(); g.position.set(x, y, z); fn(g); mergeStatic(g); S.add(g); return g; };
-  // castle at the start of the road
-  struct(60, 845, g => {
-    P(g, 0, 1.2, 0, 4.6, 2.4, 3.6, 0xcfc6b4); for (const [x, z] of [[-2.3, -1.8], [2.3, -1.8], [-2.3, 1.8], [2.3, 1.8]]) { P(g, x, 1.9, z, 1.3, 3.8, 1.3, 0xd8d0be); P(g, x, 4.2, z, 1.6, .9, 1.6, 0x3a6ad0); P(g, x, 4.9, z, .9, .6, .9, 0x3a6ad0); }
-    for (let k = -2; k <= 2; k++) P(g, k * .9, 2.7, 1.85, .5, .5, .3, 0xbcb3a0);
-    P(g, 0, 3.4, 0, 2.2, 2.2, 2, 0xd8d0be); P(g, 0, 4.9, 0, 2.6, .9, 2.4, 0x2f5ec0); P(g, .5, .7, 1.85, 1, 1.4, .2, 0x5a3a1a);
-    P(g, 0, 6.3, 0, .1, 1.8, .1, 0x4a3a2a); P(g, .45, 6.8, 0, .8, .5, .06, 0x3a6ad0);
-  });
-  // windmill and village
-  struct(255, 838, g => { P(g, 0, 1.4, 0, 1.4, 2.8, 1.4, 0xe8d8b0); P(g, 0, 3.1, 0, 1.6, .8, 1.6, 0xb04030); const bl = new THREE.Group(); bl.position.set(0, 2.6, .85); g.add(bl); WM.mill = bl; });
-  WM.mill.parent.remove(WM.mill); { const [x, y, z] = gy(255, 838); const bl = WM.mill; bl.position.set(x, y + 2.6, z + .85); for (let k = 0; k < 4; k++) { const a = new THREE.Group(); a.rotation.z = k * Math.PI / 2; bl.add(a); P(a, 0, 1.2, 0, .35, 2.4, .06, 0xf4ead0); } S.add(bl); }
-  for (const [px, py, col] of [[150, 760, 0xc04a30], [205, 728, 0x3a6ad0], [300, 770, 0xc04a30], [520, 860, 0x8a5a2a], [110, 700, 0xc04a30]]) struct(px, py, g => { P(g, 0, .6, 0, 1.4, 1.2, 1.1, 0xe8dcc0); P(g, 0, 1.45, 0, 1.6, .5, 1.3, col); P(g, 0, 1.85, 0, 1, .35, 1.3, col); P(g, .3, .45, .56, .3, .5, .05, 0x5a3a1a); });
-  // mine entrance and cliff fortress in Highcrag
-  struct(405, 330, g => { P(g, 0, 1, 0, 2.6, 2, 1.4, 0x6a5a4a); P(g, 0, .8, .45, 1.4, 1.6, .7, 0x1a120c); P(g, -.8, 1, .75, .25, 2, .25, 0x8a5a2a); P(g, .8, 1, .75, .25, 2, .25, 0x8a5a2a); P(g, 0, 2.05, .75, 2, .3, .3, 0x8a5a2a); P(g, 1.6, .3, 1.4, .8, .5, .5, 0x7a5a3a); });
-  struct(690, 120, g => { P(g, 0, 1.6, 0, 3.4, 3.2, 2.6, 0x9a948a); for (const [x, z] of [[-1.7, -1.3], [1.7, -1.3], [-1.7, 1.3], [1.7, 1.3]]) { P(g, x, 2.2, z, .9, 4.4, .9, 0xa8a296); P(g, x, 4.6, z, 1.1, .5, 1.1, 0x6a2a2a); } P(g, 0, 3.8, 0, .1, 1.6, .1, 0x4a3a2a); P(g, .4, 4.3, 0, .7, .45, .06, 0xc0302a); });
-  // the tomb at the end
-  struct(1500, 812, g => { P(g, 0, 1.4, 0, 5, 2.8, 3.6, 0x2a2024); P(g, 0, 3.3, 0, 4, 1, 3, 0x3a2a30); P(g, 0, 4.2, 0, 2.6, .8, 2, 0x3a2a30); P(g, 0, 1, 1.82, 1.4, 2, .1, 0, ME(0xff7a2a, 1.6), false); for (const x of [-2.2, 2.2]) P(g, x, 2, 1.9, .6, 4, .6, 0x1e161a); });
-  // smoke from the volcano
-  { const [x, y, z] = gy(1470, 590); for (let k = 0; k < 9; k++) { const m = P(S, x, y + 2 + k, z, 1.6, 1.6, 1.6, 0, new THREE.MeshLambertMaterial({ color: 0x6a6268, transparent: true, opacity: .55, depthWrite: false }), false); WM.smoke.push({ m, k, x, y, z }); } }
-  // ---- flags on the road
-  LEVELS.forEach((L, idx) => {
-    const [x, y, z] = gy(L.x, L.y), g = new THREE.Group(); g.position.set(x, y, z); S.add(g);
-    P(g, 0, .25, 0, 1.6, .5, 1.6, 0x8a7a68); P(g, 0, .55, 0, 1.2, .2, 1.2, 0xa89a84);
-    P(g, 0, 2.2, 0, .14, 3.4, .14, 0x4a2f14);
-    const banner = P(g, .75, 3.3, 0, 1.4, .9, .08, 0xc8302a); const tip = P(g, .2, 3.95, 0, .3, .3, .3, 0xf2c230);
-    const ring = new THREE.Mesh(new THREE.RingGeometry(1.1, 1.45, 32), new THREE.MeshBasicMaterial({ color: 0xffd23a, transparent: true, opacity: .85, depthWrite: false, side: THREE.DoubleSide }));
-    ring.rotation.x = -Math.PI / 2; ring.position.y = .7; g.add(ring);
-    WM.flags[idx] = { g, banner, ring, x, y, z };
-  });
-  // ---- fog banks, one cloud field per area
-  for (let a = 0; a < 4; a++) {
-    const grp = new THREE.Group(), mat = new THREE.MeshLambertMaterial({ color: 0xf2eee8, transparent: true, opacity: .93, flatShading: true }), geo = new THREE.IcosahedronGeometry(1, 1);
-    for (let q = 0, tries = 0; q < 150 && tries < 4000; tries++) {
-      const px = Math.random() * 1600, py = Math.random() * 900; if (areaAt(px, py) !== a) continue;
-      const [x, gyy, z] = gy(px, py), m = new THREE.Mesh(geo, mat), s = 2.4 + Math.random() * 3.4;
-      m.position.set(x, Math.max(gyy, a === 1 ? 6 : 3) + 2 + Math.random() * 3, z); m.scale.set(s * 1.4, s * .7, s); m.userData.b = m.position.clone(); m.userData.p = Math.random() * 6; grp.add(m); q++;
-    }
-    S.add(grp); WM.fog[a] = grp;
-  }
-  WM.built = true;
-}
-// ---- labels, camera and input
-const wlab = $('wlabels'), wsurf = $('wsurf');
 function wmRefresh() {
   const s = loadSave();
-  wlab.innerHTML = '';
-  WM.labels = LEVELS.map((L, i) => {
-    const st = levelState(s, i), n = levelStars(s, L), f = WM.flags[i], open = st !== 'locked', fresh = open && !s.seen[L.id];
-    if (fresh) { s.seen[L.id] = 1; f.drop = 1; }
-    f.banner.material = M(st === 'done' ? 0xd9a62a : st === 'open' ? 0xc8302a : 0x8a8478); f.ring.visible = st === 'open'; f.g.visible = open;
+  wlab.replaceChildren(wterrain);
+  LEVELS.forEach((L, i) => {
+    const st = levelState(s, i), n = levelStars(s, L), open = st !== 'locked', fresh = open && !s.seen[L.id];
+    if (fresh) s.seen[L.id] = 1;
     const b = document.createElement('button'); b.type = 'button'; b.className = `wl wl-${st}${fresh && i > 0 ? ' wl-new' : ''}`; b.hidden = !open;
     b.setAttribute('aria-label', `${L.id} ${L.name}` + (st === 'soon' ? ', coming soon' : st === 'locked' ? ', locked' : `, ${n} of 3 stars`));
     if (L.map && (st === 'done' || st === 'open')) { const tk2 = trackOf(s, L.map); b.setAttribute('aria-label', `${L.id} ${L.name}, stars: Casual ${tk2[0]}, Normal ${tk2[1]}, Impossible ${tk2[2]} of 3`); }
     const tk = L.map ? trackOf(s, L.map) : [0, 0, 0], bi = bestTrack(tk), tot = tk[0] + tk[1] + tk[2];
     b.innerHTML = `<b>${L.id}</b><span>${L.name}</span>${st === 'done' || st === 'open' ? `<em class="wl-st">${bi >= 0 ? crestSVG(bi, 15) : ''}${starsHTML(bi >= 0 ? tk[bi] : 0, Math.max(0, bi))}</em>${tot ? `<small class="wl-n">${tot} / 9</small>` : ''}` : `<small>${st === 'soon' ? 'Soon' : 'Locked'}</small>`}`;
     b.addEventListener('click', () => { if (st === 'open' || st === 'done') openBrief(i); else wToast(st === 'soon' ? `${L.name} is still being built.` : 'Win the previous level to unlock this one.'); });
-    wlab.appendChild(b); return b;
+    placeWorldLabel(b, L.x, L.y, 'translate(-50%, -100%)');
+    b.addEventListener('focus', () => {
+      const bounds = b.getBoundingClientRect(), viewport = wsurf.getBoundingClientRect();
+      if (bounds.left < viewport.left || bounds.right > viewport.right || bounds.top < viewport.top || bounds.bottom > viewport.bottom) {
+        worldView.x = L.x;
+        worldView.y = L.y;
+        positionWorldMap();
+      }
+    });
+    wlab.appendChild(b);
   });
-  WM.areaLbl = AREAS.map((A, a) => { const d = document.createElement('div'); d.className = 'wa' + (areaOpen(s, a) ? '' : ' wa-locked'); d.innerHTML = `${A.name}${areaOpen(s, a) ? '' : '<small>Locked</small>'}`; wlab.appendChild(d); return d; });
-  WM.fog.forEach((g, a) => g.visible = !areaOpen(s, a));
+  AREAS.forEach((A, a) => {
+    const d = document.createElement('div'), open = areaOpen(s, a);
+    d.className = 'wa' + (open ? '' : ' wa-locked');
+    d.innerHTML = `${A.name}${open ? '' : '<small>Locked</small>'}`;
+    placeWorldLabel(d, ...AREA_C[a], 'translate(-50%, -50%)');
+    wlab.appendChild(d);
+  });
   writeSave(s);
   $('wstars').textContent = `${totalStars(s)} / ${LEVELS.filter(L => L.map).length * 9}`;
   { const left = skLeft(s); $('wup').innerHTML = 'Upgrades' + (left > 0 ? `<small>${left}</small>` : ''); $('wup').setAttribute('aria-label', `Upgrades, ${left} skill points to spend`); }
 }
-const AREA_C = [[560, 640], [380, 250], [1180, 200], [1150, 720]];
-const _wp = new V3();
-function wmUpdate(dt) {
-  WM.t += dt;
-  const cam = WM.cam, a = innerWidth / innerHeight;
-  if (Math.abs(cam.aspect - a) > 1e-3) { cam.aspect = a; cam.fov = a >= 1.2 ? 38 : clamp(38 * Math.pow(1.2 / a, .5), 38, 62); cam.updateProjectionMatrix(); }
-  const k = 1 - Math.exp(-8 * dt); WM.T.lerp(WM.Tt, k); WM.D = lerp(WM.D, WM.Dt, k);
-  const pitch = .92; cam.position.set(WM.T.x, WM.T.y + Math.sin(pitch) * WM.D, WM.T.z + Math.cos(pitch) * WM.D); cam.lookAt(WM.T);
-  if (WM.mill) WM.mill.rotation.z += dt * .8;
-  WM.smoke.forEach(sm => { const u = (WM.t * .25 + sm.k / 9) % 1; sm.m.position.set(sm.x + Math.sin(u * 6 + sm.k) * .8 + u * 2, sm.y + 2 + u * 10, sm.z - u * 2); sm.m.scale.setScalar(1 + u * 2.4); sm.m.material.opacity = .6 * (1 - u); });
-  WM.fog.forEach(g => { if (g.visible) g.children.forEach(m => { const b = m.userData.b, p = m.userData.p; m.position.set(b.x + Math.sin(WM.t * .25 + p) * .8, b.y + Math.sin(WM.t * .4 + p) * .25, b.z + Math.cos(WM.t * .2 + p) * .5); }); });
-  WM.flags.forEach((f, i) => { if (f.ring.visible) { const s = 1 + Math.sin(WM.t * 4) * .12; f.ring.scale.set(s, s, s); f.g.position.y = f.y + Math.abs(Math.sin(WM.t * 3)) * .25; } f.banner.rotation.y = Math.sin(WM.t * 2 + i) * .12; if (f.drop > 0) { f.drop = Math.max(0, f.drop - dt * 1.2); const k = f.drop; f.g.position.y = f.y + k * k * 9; f.g.scale.setScalar(1 + k * .3); } });
-  // project labels onto the screen
-  const W = innerWidth, Hh = innerHeight;
-  WM.labels.forEach((b, i) => { const f = WM.flags[i]; if (b.hidden) return; _wp.set(f.x, f.g.position.y + 4.6, f.z).project(cam); const vis = _wp.z < 1 && Math.abs(_wp.x) < 1.15 && Math.abs(_wp.y) < 1.15; b.style.visibility = vis ? 'visible' : 'hidden'; b.style.transform = `translate(${((_wp.x + 1) / 2 * W).toFixed(1)}px,${((1 - _wp.y) / 2 * Hh).toFixed(1)}px) translate(-50%,-100%)`; });
-  WM.areaLbl.forEach((d, a) => { const [x, z] = wmToWorld(...AREA_C[a]); _wp.set(x, a === 1 ? 14 : 9, z).project(cam); d.style.transform = `translate(${((_wp.x + 1) / 2 * W).toFixed(1)}px,${((1 - _wp.y) / 2 * Hh).toFixed(1)}px) translate(-50%,-50%)`; d.style.visibility = _wp.z < 1 ? 'visible' : 'hidden'; });
+function positionWorldMap() {
+  const { clientWidth: w, clientHeight: h } = wsurf;
+  const width = Math.max(Math.min(w, h * 1.5), 900) * worldView.zoom, height = width / 1.5;
+  const dx = Math.max(0, (width - w) / 2), dy = Math.max(0, (height - h) / 2);
+  const x = (w - width) / 2 + clamp((50 - worldView.x) * width / 100, -dx, dx);
+  const y = (h - height) / 2 + clamp((50 - worldView.y) * height / 100, -dy, dy);
+  wlab.style.width = width + 'px';
+  wlab.style.height = height + 'px';
+  wlab.style.transform = `translate(${x}px, ${y}px)`;
+  worldView.x = (w / 2 - x) * 100 / width;
+  worldView.y = (h / 2 - y) * 100 / height;
 }
-// keep the view on the map: the camera looks down at ~53 degrees, so the visible ground reaches further toward the viewer as it zooms out
-const wmClampT = () => { const ex = Math.min(WMW / 2 - 4, WM.Dt * .55), ez = WM.Dt * .32; WM.Tt.x = clamp(WM.Tt.x, -WMW / 2 + ex, WMW / 2 - ex); WM.Tt.z = clamp(WM.Tt.z, -WMH / 2 + ez * .7, WMH / 2 - ez); };
-const wmPtr = new Map(); let wmPinch = 0, wmDown = null;
-wsurf.addEventListener('pointerdown', e => { wsurf.setPointerCapture(e.pointerId); wmPtr.set(e.pointerId, { x: e.clientX, y: e.clientY }); wmDown = { x: e.clientX, y: e.clientY, t: performance.now() }; if (wmPtr.size === 2) { const [p, q] = [...wmPtr.values()]; wmPinch = Math.hypot(p.x - q.x, p.y - q.y); } });
-wsurf.addEventListener('pointermove', e => {
-  const p = wmPtr.get(e.pointerId); if (!p) return;
-  if (wmPtr.size === 2) { p.x = e.clientX; p.y = e.clientY; const [a, b] = [...wmPtr.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (wmPinch) { WM.Dt = clamp(WM.Dt * wmPinch / d, 20, 84); wmClampT(); } wmPinch = d; return; }
-  const k = WM.D * Math.tan(WM.cam.fov * Math.PI / 360) * 2 / innerHeight;
-  WM.Tt.x -= (e.clientX - p.x) * k; WM.Tt.z -= (e.clientY - p.y) * k * 1.25; wmClampT(); p.x = e.clientX; p.y = e.clientY;
+function zoomWorldMap(factor) {
+  worldView.zoom = clamp(worldView.zoom * factor, 1, 2.4);
+  positionWorldMap();
+}
+const wmPointers = new Map();
+const worldPinchDistance = () => {
+  const [a, b] = wmPointers.values();
+  return Math.max(1, Math.hypot(a.x - b.x, a.y - b.y));
+};
+wsurf.addEventListener('pointerdown', e => {
+  if (e.target.closest('button') || wmPointers.size === 2 || e.button !== 0) return;
+  wsurf.setPointerCapture(e.pointerId);
+  wmPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 });
-const wmUp = e => { wmPtr.delete(e.pointerId); if (wmPtr.size < 2) wmPinch = 0; };
-wsurf.addEventListener('pointerup', wmUp); wsurf.addEventListener('pointercancel', wmUp);
-wsurf.addEventListener('wheel', e => { e.preventDefault(); WM.Dt = clamp(WM.Dt * Math.exp(e.deltaY * .0012), 20, 84); wmClampT(); }, { passive: false });
+wsurf.addEventListener('pointermove', e => {
+  const previous = wmPointers.get(e.pointerId);
+  if (!previous) return;
+  const pinching = wmPointers.size === 2;
+  const distance = pinching ? worldPinchDistance() : 0;
+  wmPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pinching) { zoomWorldMap(worldPinchDistance() / distance); return; }
+  worldView.x -= (e.clientX - previous.x) * 100 / wlab.clientWidth;
+  worldView.y -= (e.clientY - previous.y) * 100 / wlab.clientHeight;
+  positionWorldMap();
+});
+wsurf.addEventListener('lostpointercapture', e => wmPointers.delete(e.pointerId));
+wsurf.addEventListener('wheel', e => { e.preventDefault(); zoomWorldMap(Math.exp(-e.deltaY * .0012)); }, { passive: false });
+addEventListener('resize', () => { if (!wmapEl.hidden) positionWorldMap(); });
 addEventListener('keydown', e => {
   if (wmapEl.hidden || !$('brief').hidden || !$('book').hidden) return;
-  const d = { ArrowLeft: [-4, 0], ArrowRight: [4, 0], ArrowUp: [0, -4], ArrowDown: [0, 4] }[e.key]; if (d) { WM.Tt.x += d[0]; WM.Tt.z += d[1]; wmClampT(); }
-  if (e.key === '+' || e.key === '=') WM.Dt = clamp(WM.Dt * .85, 20, 84); if (e.key === '-') WM.Dt = clamp(WM.Dt / .85, 20, 84);
+  const direction = { ArrowLeft: [-4, 0], ArrowRight: [4, 0], ArrowUp: [0, -4], ArrowDown: [0, 4] }[e.key];
+  if (direction) { e.preventDefault(); worldView.x += direction[0]; worldView.y += direction[1]; positionWorldMap(); }
+  if (e.key === '+' || e.key === '=') zoomWorldMap(1.18);
+  if (e.key === '-') zoomWorldMap(1 / 1.18);
 });
 function hideWorld() { wmapEl.hidden = true; document.body.classList.remove('wm'); }
 function showWorld() {
-  $('title').hidden = true; hideEnd(); $('maps').hidden = true; $('brief').hidden = true; $('ctrl').hidden = true; $('bmenu').hidden = true;
+  $('title').hidden = true; hideEnd(); $('brief').hidden = true; $('ctrl').hidden = true;
   $('heroHud').hidden = true; $('spells').hidden = true; // the battle loop that hides them pauses while the map is open
   updatePauseCard();
-  if (!WM.built) { const t0 = performance.now(); wmBuild(); WM.buildMs = Math.round(performance.now() - t0); }
   wmRefresh(); wmapEl.hidden = false; document.body.classList.add('wm');
   { const s = loadSave(), g = gateTier(s); if (s.tierSeen == null) { s.tierSeen = g; writeSave(s); } else if (g > s.tierSeen) { s.tierSeen = g; writeSave(s); setTimeout(() => { wToast(UNLOCKS[g].note); clearTimeout(wToastT); wToastT = setTimeout(() => $('wtoast').hidden = true, 5000); }, 600); } }
-  const s = loadSave(), i = Math.max(0, LEVELS.findIndex((q, k) => levelState(s, k) === 'open')), f = WM.flags[i >= 0 ? i : 0];
-  WM.Dt = WM.D = innerWidth < innerHeight ? 52 : 44; WM.Tt.set(f.x, f.y, f.z + 2); wmClampT(); WM.T.copy(WM.Tt);
+  const s = loadSave(), i = Math.max(0, LEVELS.findIndex((_, k) => levelState(s, k) === 'open'));
+  Object.assign(worldView, { x: LEVELS[i].x, y: LEVELS[i].y, zoom: 1 });
+  positionWorldMap();
 }
 
 // ---- level briefing
@@ -4497,19 +4394,23 @@ function openBrief(i) {
   const en = levelEnemies(i);
   $('bArea').textContent = `${AREAS[L.area].name} · Level ${L.id}`;
   $('bName').textContent = L.name;
-  $('bStory').textContent = L.story;
+  const art = $('bArt');
+  art.hidden = L.map !== 'mill';
+  if (!art.hidden) art.src = millbrookBriefingArt;
   $('bStory').textContent = L.story + (L.tut ? ' Tips will guide you through your first battle.' : '') + (L.map === 'thorn' ? ' Unlocks the Flame Tower and specialisations.' : L.map === 'mire' ? ' Unlocks the Barracks.' : L.map === 'frost' ? ' Unlocks the War Drum.' : '');
   $('bFacts').innerHTML = [[m.waves, 'waves'], [m.paths.length, m.paths.length > 1 ? 'portals' : 'portal'], [m.gold, 'gold to start']].map(([a, b]) => `<span><b>${a}</b> ${b}</span>`).join('');
-  { const g = UNLOCKS[levelTier(i)], pg = i > 0 ? UNLOCKS[levelTier(i - 1)] : null, newUp = !pg || g.max > pg.max || (g.spec && !pg.spec);
+  { const previous = previousPlayableLevel(i), g = levelUnlocks(i, s), pg = previous >= 0 ? UNLOCKS[levelTier(previous)] : null, newUp = !pg || g.max > pg.max || (g.spec && !pg.spec);
     $('bFacts').innerHTML += `<span>${g.spec ? 'All upgrades and specialisations' : 'Upgrades up to level ' + g.max}${newUp ? '<i class="b-newp">New</i>' : ''}</span>`;
-    { const sp = spellsFor(i, false), ps = i > 0 ? spellsFor(i - 1, false) : []; if (sp.length) $('bFacts').innerHTML += `<span>Spells: ${sp.map(k => SPELLS[k].name).join(', ')}${sp.some(k => !ps.includes(k)) ? '<i class="b-newp">New</i>' : ''}</span>`; }
+    { const sp = spellsFor(i, false), ps = previous >= 0 ? spellsFor(previous, false) : []; if (sp.length) $('bFacts').innerHTML += `<span>Spells: ${sp.map(k => SPELLS[k].name).join(', ')}${sp.some(k => !ps.includes(k)) ? '<i class="b-newp">New</i>' : ''}</span>`; }
     $('bTowers').innerHTML = g.towers.map(k => `<span class="b-en" title="${TT[k].name}"><img alt="" src="${almArt(k, 1)}">${!pg || !pg.towers.includes(k) ? '<i>New</i>' : ''}<small>${TT[k].name}</small></span>`).join(''); }
   $('bEnemies').innerHTML = en.map(({ t, isNew }) => `<span class="b-en" title="${ED[t].title}"><img alt="" src="${almEArt(t)}">${isNew ? '<i>New</i>' : ''}<small>${ED[t].title}</small></span>`).join('');
   { const tk = trackOf(s, L.map), cl = s.claims[L.map] || [0, 0, 0];
     $('bBest').innerHTML = `<span class="b-trk">${DIFFS.map((D, di) => `<span class="b-tr${tk[di] ? '' : ' off'}" title="${D.name}: ${tk[di]} of 3 stars${BOUNTY[di] ? (cl[di] ? ', first-clear bounty claimed' : `, first clear gives +${BOUNTY[di]} skill point${BOUNTY[di] > 1 ? 's' : ''}`) : ''}">${crestSVG(di, 15)}${starsHTML(tk[di], di)}</span>`).join('')}</span>`; }
   renderDiff(s.diff);
   renderHeroPicker('briefHeroes');
-  $('brief').hidden = false; $('bStart').focus();
+  $('brief').hidden = false;
+  $('bClose').closest('.b-card').scrollTop = 0;
+  $('bClose').focus({ preventScroll: true });
 }
 function renderDiff(k) {
   $('bDiff').innerHTML = DIFFS.map(d => `<button type="button" data-k="${d.k}" aria-pressed="${d.k === k}" class="${d.k === k ? 'on' : ''}">${d.name}</button>`).join('');
@@ -5357,7 +5258,7 @@ const heroHud = $('heroHud');
 function renderHeroPicker(id) {
   const el = $(id);
   if (!el.children.length) el.innerHTML = Object.entries(HEROES).map(([key, h]) =>
-    `<button type="button" data-hero="${key}"><img src="${heroBadge(key)}" alt=""><span><b>${h.name}</b><small>${h.role}</small></span></button>`).join('');
+    `<button type="button" data-hero="${key}"><img src="${key === 'aldric' ? aldricSelectArt : heroBadge(key)}" alt=""><span><b>${h.name}</b><small>${h.role}</small></span></button>`).join('');
   for (const b of el.children) b.setAttribute('aria-pressed', b.dataset.hero === heroChoice);
 }
 for (const id of ['briefHeroes', 'retryHeroes']) $(id).addEventListener('click', e => {
@@ -5628,10 +5529,10 @@ function updateHUD(dt) {
 }
 
 
-// ---- tutorial tips, Millbrook Fields only
+// ---- tutorial tips, Millbrook Lane only
 const TUTS = {};
 const TUT = TUTS.mill = [
-  { when: () => true, text: 'Tap a glowing stone plot to build a tower. Archer Towers are cheap, and they can hit flying enemies too.', done: () => game.built > 0 },
+  { when: () => true, text: 'Tap a marked stone plot to build a tower. Archer Towers are cheap, and they can hit flying enemies too.', done: () => game.built > 0 },
   { when: () => game.built > 0, text: 'Good. Press Start wave 1 when you are ready. From wave 2 on, calling a wave early pays bonus gold.', done: () => game.wave > 0 },
   { when: () => game.wave >= 2, text: 'Tap one of your towers to upgrade it. Each level adds damage, range and fire rate.', done: () => towers.some(t => t.lvl > 1) },
   { when: () => towers.some(t => t.lvl >= 2) && game.gate && game.gate.max === 2, text: 'Level 2 is the limit for now. Level 3 and more towers unlock as you push the horde back.', done: null },
@@ -5673,7 +5574,7 @@ function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(.05, (now - last) / 1000); last = now;
   renderPreview(dt);
-  if (!wmapEl.hidden && WM.built) { wmUpdate(dt); renderer.render(WM.scene, WM.cam); return; } // world map open: the battle waits
+  if (!wmapEl.hidden) return; // world map open: the battle waits
   const sub = game.paused ? 0 : game.mode === 'play' ? game.speed : 1;
   for (let k = 0; k < sub; k++) updateGame(dt);
   updateSky(dt * Math.min(sub, 1));

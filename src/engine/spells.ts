@@ -1,4 +1,4 @@
-// Spells: Militia Call and Catapult Barrage (from 1-2), Frost Nova (from 3-1). Ported from main.js (spellsFor,
+// Spells: Militia Call and Catapult Barrage (from 1-3), Frost Nova (from 3-1). Ported from main.js (spellsFor,
 // pickSpell's checks, spellSpot, castSpell, spellsTick, class Boulder).
 import { MILITIA, SPELLS } from '../content/spells.ts';
 import { smoothPath } from './map.ts';
@@ -10,8 +10,8 @@ import { groundY, type Game } from './state.ts';
 export type SpellKey = keyof typeof SPELLS;
 export const SPELL_KEYS: SpellKey[] = ['militia', 'catapult', 'nova'];
 
-/** Spells open on a campaign level (index into LEVELS): two from 1-2, Frost Nova from 3-1 (index 7); all in testing mode. */
-export const spellsFor = (level: number, dev = false): SpellKey[] => SPELL_KEYS.filter(k => dev || (k === 'nova' ? level >= 7 : level >= 1));
+/** Spells open on a campaign level (index into LEVELS): two from 1-3, Frost Nova from 3-1 (index 8); all in testing mode. */
+export const spellsFor = (level: number, dev = false): SpellKey[] => SPELL_KEYS.filter(k => dev || (k === 'nova' ? level >= 8 : level >= 2));
 
 export interface CatapultFx { kind: 'cat'; q: { x: number; z: number }; t: number; fired: boolean }
 

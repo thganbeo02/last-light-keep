@@ -22,8 +22,9 @@ const roadAt = (g: Game, d: number) => { const s = g.map.samples.find(x => x.d >
 describe('availability', () => {
   it('Militia and Catapult open at 1-2, Frost Nova at 3-1; testing mode opens all', () => {
     expect(spellsFor(0)).toEqual([]);
-    expect(spellsFor(1)).toEqual(['militia', 'catapult']);
-    expect(spellsFor(7)).toEqual(['militia', 'catapult', 'nova']);
+    expect(spellsFor(1)).toEqual([]);
+    expect(spellsFor(2)).toEqual(['militia', 'catapult']);
+    expect(spellsFor(8)).toEqual(['militia', 'catapult', 'nova']);
     expect(spellsFor(0, true)).toEqual(['militia', 'catapult', 'nova']);
   });
   it('waits for the first wave, then for its cooldown; Watch mode has none', () => {

@@ -2,8 +2,7 @@
 export const MAPS = [
   {
     key: "mill",
-    name: "Millbrook Fields",
-    blurb: "Open farmland outside the castle walls. A gentle road, plenty of room to build, and only goblins and orcs.",
+    name: "Millbrook Lane",
     theme: "meadow",
     waves: 6,
     gold: 200,
@@ -35,7 +34,6 @@ export const MAPS = [
   {
     key: "river",
     name: "River Crossing",
-    blurb: "The road crosses the river by a wooden bridge. Cave bats fly straight over the water.",
     theme: "meadow",
     waves: 10,
     gold: 250,
@@ -79,7 +77,6 @@ export const MAPS = [
   {
     key: "thorn",
     name: "Thornwood",
-    blurb: "A forest road that doubles back on itself. Short sight lines suit the new Flame Tower, and goblin sappers go for your towers.",
     theme: "forest",
     waves: 10,
     gold: 280,
@@ -118,7 +115,6 @@ export const MAPS = [
   {
     key: "mire",
     name: "Mire’s Edge",
-    blurb: "The road wades through a bog on an old causeway. Boar riders charge, and Gruk the Mire-King waits at the end.",
     theme: "mire",
     waves: 12,
     gold: 280,
@@ -164,7 +160,6 @@ export const MAPS = [
   {
     key: "pass",
     name: "Highland Pass",
-    blurb: "Switchbacks through the mountains. Armoured knights, healing shamans and stone golems join the horde.",
     theme: "alpine",
     waves: 12,
     gold: 300,
@@ -207,7 +202,6 @@ export const MAPS = [
   {
     key: "frost",
     name: "Frostmere",
-    blurb: "A frozen lake and two roads in. Ghostly wraiths fly over, and arrows pass straight through them.",
     theme: "snow",
     waves: 12,
     gold: 320,
@@ -262,7 +256,6 @@ export const MAPS = [
   {
     key: "crater",
     name: "Ember Crater",
-    blurb: "Ash fields split by a river of lava. Two portals, every enemy type, and three Warlords.",
     theme: "ember",
     waves: 15,
     gold: 380,

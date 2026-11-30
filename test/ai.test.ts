@@ -38,7 +38,7 @@ describe('the AI player', () => {
     }
     throw new Error('never built');
   });
-  it('wins Millbrook Fields', () => {
+  it('wins Millbrook Lane', () => {
     for (const seed of [1, 2, 3]) expect(playOut(makeWatchGame({ map: 0, seed })).state).toBe('victory');
   });
   it('a seed replays exactly', () => {

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11-30 — Painted campaign and MVP scope
+
+- Reworked the Ashen March campaign order and story, added the painted world map, title, loading art, first briefing and Aldric selection portrait, and removed the superseded map picker.
+- Reduced the embedded hero textures, keeping all model geometry and animation data intact. Defined Greenvale as the MVP chapter in `docs/MVP.md`.
+- Checked the campaign entry and both revised models in the browser. Tests, typecheck, and the single-file build passed. The final Millbrook battlefield registration and revised world-map export are pending.
+
 ## 2026-11-28 — 3.6 Heroes Take Charge
 
 - Released the hero kits: automatic skills, Aldric's buff (28 damage, Hold Fast cleave, Rally's 20% tower and hero boost), 12 s recovery, and early waves shortening hero recharges. Patch note 3.6 and version 3.6.0.
