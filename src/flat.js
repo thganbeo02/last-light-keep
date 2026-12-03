@@ -2,6 +2,7 @@
 // It only reads the engine's battle (G) and plays a few of its events; main.js keeps the 3D camera pointed straight
 // down so taps, menus and the HUD still line up. See mockups/map-study.html for the look it comes from.
 import { W, H, smoothPath } from './engine/map.ts';
+import { aldricPose } from './aldric-battle.ts';
 import { ARCHER_CELL, ARCHER_BOARD, ARCHER_RELEASE, ARCHER_SCALE, ARCHER_WAIST, ARCHER_TIERS, archerFrame, archerSlot, archerTier } from './archer-battle.ts';
 import { CANNON_ART, CANNON_BOARD, CANNON_CELL, CANNON_SCALE, CANNON_VIEWS, GUNNER_FOOT, GUNNER_SCALE,
   cannonHeading, cannonMuzzle, cannonRecoil, cannonTier, gunnerFrame, turnCannon } from './cannon-battle.ts';
@@ -383,16 +384,35 @@ function tower(t, time, painted, shot, battleTime, cannon) {
   }
   ctx.restore();
 }
-function mob(e, time, isSoldier, hero, painted) {
+function paintAldric(pose, height) {
+  const atlas = millSprites['aldric-animation'];
+  if (!atlas.naturalWidth) return false;
+  const scale = height / 147.5;
+  const layer = (column, row) => ctx.drawImage(atlas, column * 180, row * 185, 180, 185,
+    -90 * scale, -175 * scale, 180 * scale, 185 * scale);
+  ctx.save();
+  ctx.translate(-pose.side * pose.recoil, 0);
+  ctx.scale(pose.side, 1);
+  ctx.imageSmoothingQuality = 'high';
+  layer(pose.frame, pose.row);
+  if (pose.flash > 0) {
+    ctx.globalAlpha = pose.flash;
+    layer(0, 4);
+  }
+  ctx.restore();
+  return true;
+}
+
+function mob(e, time, isSoldier, hero, painted, aldric) {
   const runnerAtlas = millSprites['runner-run'];
   const run = !isSoldier && e.type === 'runner' && runnerAtlas.naturalWidth;
-  const air = !isSoldier && EN[e.type]?.[4], bob = run ? 0 : Math.abs(Math.sin(time * 9 + e.id)) * 3;
+  const air = !isSoldier && EN[e.type]?.[4], bob = run || aldric ? 0 : Math.abs(Math.sin(time * 9 + e.id)) * 3;
   ell(0, 2, 14, 5, '#00000040');
   ctx.save(); ctx.translate(0, -bob - (air ? 46 : 0));
   const h = isSoldier ? (hero ? 58 : 42) : (EN[e.type]?.[2] ?? 10) * 3.5;
   const art = isSoldier ? (hero ? e.type : 'infantry') : e.type;
   const flip = Math.sin(e.heading) < -.1;
-  const hasArt = run || (painted && paintSprite(art, h, h, flip));
+  const hasArt = run || (aldric && paintAldric(aldric, h)) || (painted && paintSprite(art, h, h, flip));
   if (run) {
     const verticalAtlas = millSprites['runner-run-vertical'];
     const forward = Math.cos(e.heading);
@@ -448,6 +468,11 @@ export function makeFlat(after) {
   let ground = null, groundKey = '', time = 0, fx = [], boxes = [];
   const archerShots = new WeakMap(), arrowOrigins = new WeakMap();
   const cannonAims = new WeakMap(), ballOrigins = new WeakMap();
+  const aldricViews = new WeakMap();
+  const aldricView = s => {
+    if (!aldricViews.has(s)) aldricViews.set(s, { side: 1, hurtAt: -Infinity });
+    return aldricViews.get(s);
+  };
   const aimFor = t => {
     let aim = cannonAims.get(t);
     if (!aim) {
@@ -460,6 +485,7 @@ export function makeFlat(after) {
   return {
     canvas: cv,
     reset() { time = 0; fx = []; boxes = []; },
+    aldricHurt(s, battleTime) { aldricView(s).hurtAt = battleTime; },
     /** an engine event: puffs, blasts and zaps */
     event(ev, battleTime) {
       const at = ev.e ? { x: ev.e.x, z: ev.e.z } : ev.at;
@@ -556,7 +582,15 @@ export function makeFlat(after) {
       const units = new Set(G.soldiers); if (G.hero?.unit.alive) units.add(G.hero.unit);
       for (const s of units) if (s.alive) list.push({ z: s.z, d: () => {
         const hero = s === G.hero?.unit;
-        at(s.x, s.z, () => mob(s, time, true, hero, G.wideRoad));
+        let pose;
+        if (hero && G.wideRoad && G.hero.key === 'aldric') {
+          const view = aldricView(s);
+          const horizontal = s.atk ? s.atk.e.x - s.x : Math.sin(s.heading);
+          if (Math.abs(horizontal) > .15) view.side = Math.sign(horizontal);
+          pose = { ...aldricPose(G.time, s.atk?.t, G.hero.route.length > 0, G.report.hero.walked,
+            G.time - view.hurtAt, !!s.target), side: view.side };
+        }
+        at(s.x, s.z, () => mob(s, time, true, hero, G.wideRoad, pose));
         hit(s, s.x, s.z, hero ? 52 : 36, hero ? 63 : 47);
       } });
       list.sort((a, b) => a.z - b.z).forEach(o => o.d());

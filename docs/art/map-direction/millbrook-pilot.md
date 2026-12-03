@@ -6,6 +6,8 @@ The displayed terrain is `src/art/battle/millbrook-crisp.webp`. It draws directl
 
 The three base Archer Tower tiers use the layered art from the [animation viewer](../../../mockups/archer-animation/index.html). Its shell, front rail, and six crew poses are baked into `src/art/battle/archer-animation.webp`. The painted battle view uses the tower cooldown for draw and aim, and the engine's shot event for release. On the world map, tap the star counter five times before opening Millbrook to try Level 3 in testing mode.
 
+Aldric's painted atlas is `src/art/battle/aldric-animation.webp`. Route progress drives his running stride, the engine's attack clock drives the sword swing, and a health loss triggers the hit pose, flash, and visual recoil. The renderer mirrors his sprites for left-facing movement and keeps his feet anchored to the battle position.
+
 ## ImageGen prompts
 
 ### Sharper contours

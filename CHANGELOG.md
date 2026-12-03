@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-03 — Painted Aldric in Millbrook Lane
+
+- Added Aldric's painted idle, run, sword attack, and hit reaction to Millbrook Lane. The renderer mirrors the sprites for left-facing action, times the swing to the engine's melee hit, and flashes and recoils when Aldric loses health.
+- Redrew the moving attack poses against the idle reference, matched the first and last attack frames to the adjacent idle poses, and cleaned the idle hair cutout. Added a standalone animation preview with frame stepping and scrubbing.
+- Verified with 161 tests, typecheck, the 8.14 MB single-file build, and Git whitespace checks. The earlier browser smoke test exercised both directions, a melee strike, and the hit flash in Millbrook Lane. The painted sprites are scoped to that battle.
+
 ## 2026-11-30 — Hero models removed from the build
 
 - Removed the authored Aldric and Corwin `.glb` models and their loading, battle animation, Almanac version switch and Hero Workshop button. Heroes use the built-in voxel models everywhere.

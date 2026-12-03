@@ -3453,11 +3453,15 @@ function engineStep(dt) {
   while (eAcc >= EDT - 1e-9) {
     eAcc -= EDT;
     const hero = G.hero?.unit, view = hero && eView.get(hero);
+    const heroHp = hero?.hp;
     if (view) {
       (view.previousHeroPosition ??= new V3()).set(hero.x, hero.y, hero.z);
       view.previousHeroHeading = hero.heading;
     }
     for (const ev of eTick(G, eIn.splice(0))) engineEvent(ev);
+    if (G.wideRoad && G.hero?.key === 'aldric' && hero === G.hero.unit && hero.hp < heroHp) {
+      FLAT.aldricHurt(hero, G.time);
+    }
   }
   engineSync();
   for (const e of enemies) e.view(dt);
