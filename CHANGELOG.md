@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-06 — Publishing plan and one dev port
+
+- AGENTS.md now plans for two artifacts. The live URL stays on 3.6 until Greenvale 1.0. A playtest artifact, made at the first playtest release, gets 0.2 to 0.9.
+- Agents now suggest a version bump when a player-visible batch is finished, but never bump without a yes.
+- The dev server is pinned to port 5219 with `strictPort` in `vite.config.js`, so a second `npm run dev` fails instead of starting a duplicate. `launch.json`, the README link and AGENTS.md all match.
+- Checks: 162 tests, typecheck, build and `git diff --check` pass. A second dev server was refused on 5219.
+
 ## 2026-12-06 — Asset Workshop, Aldric V2 and unit heights
 
 - Added the Asset Workshop (`mockups/`), with these pages:

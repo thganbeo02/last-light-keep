@@ -10,7 +10,7 @@ Last Light Keep (formerly Voxel Siege) is a 3D voxel tower-defense game in the K
 
 ```bash
 npm install
-npm run dev      # http://localhost:5173 (Vite)
+npm run dev      # http://localhost:5219 (Vite; the game at /, the Asset Workshop at /mockups/)
 npm run build    # writes dist/index.html, a single file with all JS, CSS and art inlined
 npm run preview  # serves the built dist/
 npm test         # Vitest: engine rules and simulator checks
@@ -37,6 +37,7 @@ npm run typecheck
 
 ## Rules
 
+- **One dev server, on port 5219.** `vite.config.js` pins it with `strictPort`, so never pass `--port`. If 5219 is taken, a dev server for this repo is already running: reuse it rather than starting another. Port 5173 belongs to other projects on this machine.
 - **Battle rules live in `src/engine/` only.** `main.js` draws the engine's records, plays its events and sends the player's actions as inputs (the engine bridge section). A gameplay change is an engine change with a test; change shared balance data in `src/content/`. Run `npm test` and `npm run typecheck` before committing, and `npm run sim` after a balance change.
 - **The rebuild:** follow `docs/MVP.md` and tick its checklist in the same change; note any bug found there.
 
@@ -63,7 +64,21 @@ npm run typecheck
 
 Keep the version fixed during development, local builds, and previews. Bump the `v` shown in game once per batch, before the release build, when the user asks for a versioned release or explicitly requests a bump. Publishing small fixes can reuse the current version.
 
+**Suggest a bump.** When a wrap-up finishes work that players would notice as a batch, end with one line that proposes the next version and a patch-note title. A batch is a finished Linear milestone, a new or repainted battle, or several player-visible changes since the last bump. Don't suggest one for internal work such as tests, the Asset Workshop, docs, or refactors. Never bump without the user's yes.
+
+### Artifacts and versions
+
+| Artifact | URL | Gets | Versions |
+| --- | --- | --- | --- |
+| Live | `https://claude.ai/artifact/APmUNmJzfP4saKjkqWW2kJ` | Greenvale 1.0 and later | 3.6 (the old 3D game) until 1.0 |
+| Playtest | Created on the first playtest release; record its URL here | Rebuild batches before 1.0 | 0.2 for the Millbrook playtest, then 0.3–0.9 on the way to Greenvale |
+
+- Publish rebuild batches to the playtest artifact. It has its own database, so testers never touch live saves. The user shares it from claude.ai; agents can't change who sees an artifact.
+- Publish to the live URL only at Greenvale 1.0, after the release-candidate milestone checks legacy saves with `mergeSave()`. The 1.0 patch note must say it is a rebuild, because 3.6 → 1.0 looks like a downgrade.
+
+### Steps
+
 1. Commit first. A request to release or publish a version includes committing it: write the patch note, bump the version, add the `CHANGELOG.md` entry, run the checks, and commit, so the published build matches a commit. Never publish from uncommitted changes.
 2. Run `npm run build` to generate `dist/index.html` from that commit.
-3. Publish `dist/index.html` to the **same** artifact URL, `https://claude.ai/artifact/APmUNmJzfP4saKjkqWW2kJ`, so the link and the cloud saves keep working.
-4. The artifact needs the `db` and `user` capabilities. They persist across redeploys, so leave the capabilities field out when republishing.
+3. Publish `dist/index.html` to the **same** URL as that artifact's last release (see the table above), so the link and its cloud saves keep working.
+4. Both artifacts need the `db` and `user` capabilities. Declare them when creating the playtest artifact. They persist across redeploys, so leave the capabilities field out when republishing.
