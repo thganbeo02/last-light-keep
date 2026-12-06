@@ -13,6 +13,15 @@
    - `src/art/` root: the title painting, loading lantern, campaign terrain, and Millbrook briefing art and build pad.
 4. **Check the size.** `npm run build` prints the size of `dist/index.html`. It must stay under 16 MB, the artifact limit, and smaller loads faster.
 
+## Style references
+
+Every new hero, unit and enemy brief points at this pair. Both ship with the docs only. The reusable prompts are in [HERO-ART-TEMPLATE.md](HERO-ART-TEMPLATE.md).
+
+| Reference | What it controls |
+| --- | --- |
+| [Full illustration](art/style-illustration.webp) | Character anatomy, linework, clothing, materials, facial rendering and shading |
+| [Gameplay sprites](art/style-sprites.webp) | Chibi proportions, faceless design, camera angle, equipment scale and combat poses |
+
 ## Wanted for 4.0 (Painted UI)
 
 - [ ] **Last Light Keep logo.** Until it arrives, a text wordmark stands in (`.t-word` in `index.html` and `style.css`). When the new logo is ready, give its image the game title as alternative text.

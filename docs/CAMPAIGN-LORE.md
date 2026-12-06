@@ -68,7 +68,7 @@ The journey starts in late harvest. The ridge and Frostmere account for the shif
 
 ### 1-2 Millbrook Fields
 
-A second levy party comes back through the orchards, where two approaches rejoin near the evacuation road. The first village has already sent its seed cart ahead. Now Hessa's neighbors need time to move their own sacks. The broader farm painting, with its central orchard and multiple pale cart roads, is the reference for this separate battle. This is the first mission that asks the player to cover two approaches. [Millbrook harvest reference](art/map-direction/millbrook-harvest-reference.jpg)
+A second levy party comes back through the orchards, where two approaches rejoin near the evacuation road. The first village has already sent its seed cart ahead. Now Hessa's neighbors need time to move their own sacks. This is the first mission that asks the player to cover two approaches. The farm painting with its central orchard is now Millbrook Lane's battle terrain ([source](art/map-direction/millbrook-lane-source.png)), so this battle needs its own.
 
 ### 1-3 River Crossing
 

@@ -1,6 +1,6 @@
 // Attacking towers (Archer, Cannon, Frost, Tesla, Flame): stats, costs, building and upgrades, targeting and firing.
 // Ported from main.js (tStat, specStat, rankCost, upCost, sellRate, class Tower, buildHere, ringAct, sellTower).
-// The Barracks and War Drum share this tower record; their own behaviour arrives in their steps of docs/M1.md.
+// The Barracks and War Drum share this tower record.
 import { UNLOCKS } from '../content/campaign.ts';
 import { HERO_ABILITIES } from '../content/heroes.ts';
 import { SK_STAT } from '../content/skills.ts';

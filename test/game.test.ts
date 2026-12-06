@@ -62,12 +62,15 @@ describe('waves', () => {
     expect(wide.enemies).toHaveLength(3);
     expect(standard.enemies).toHaveLength(1);
     expect(wide.enemies.length + wide.spawnQ.length).toBe(standard.enemies.length + standard.spawnQ.length);
-    const [left, middle, right] = wide.enemies;
-    expect(left.x).toBeCloseTo(right.x);
-    expect(left.z - middle.z).toBeGreaterThan(0.8);
-    expect(middle.z - right.z).toBeGreaterThan(0.8);
+    const [left, middle, right] = wide.enemies, dir = { x: 0, z: 0 };
+    smoothPath(wide.map.paths[0], middle.d, undefined, dir);
+    expect(Math.abs((left.x - right.x) * dir.x + (left.z - right.z) * dir.z)).toBeLessThan(0.05);
+    expect(Math.hypot(left.x - middle.x, left.z - middle.z)).toBeGreaterThan(0.8);
+    expect(Math.hypot(middle.x - right.x, middle.z - right.z)).toBeGreaterThan(0.8);
+    // the painting's own pads, clear of its road
+    expect(wide.spots).toHaveLength(MAPS[0].painted!.pads.length);
     for (const spot of wide.spots) {
-      expect(Math.min(...wide.map.samples.map(p => Math.hypot(spot.x - p.x, spot.z - p.z)))).toBeGreaterThan(3.78);
+      expect(Math.min(...wide.map.samples.map(p => Math.hypot(spot.x - p.x, spot.z - p.z)))).toBeGreaterThan(2.8);
     }
     expect(game({ map: 1, wideRoad: true }).wideRoad).toBe(false);
     expect(game({ mode: 'watch', wideRoad: true }).wideRoad).toBe(false);

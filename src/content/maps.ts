@@ -21,6 +21,26 @@ export const MAPS = [
         [42, 15],
       ],
     ],
+    // The painted battle (the wide road): its lanes and pads in tile coordinates, traced from
+    // src/art/battle/millbrook-lane.jpg. Both lanes start off the board's west edge, so enemies walk in, and end at
+    // the Keep. The first runs under the orchard, the second over it. From wave `split`, each group picks a lane.
+    painted: {
+      split: 3,
+      lanes: [
+        [
+          [-9.5, 22], [-3.5, 21.8], [1.5, 21], [5.5, 20], [9.5, 19.8], [13, 20.5], [15, 22.5], [15.8, 24.8],
+          [17.5, 26.3], [20.5, 27], [24.5, 27], [29.5, 26.3], [33.5, 25.5], [36.5, 24], [38.5, 21.5], [38, 19],
+          [36.5, 16.5], [36, 14.5], [37, 12], [39, 10], [41.5, 8.5], [43.5, 7.5],
+        ],
+        [
+          [-9.5, 22], [-3.5, 21.8], [1.5, 21], [5.5, 20], [8.5, 19], [9, 16.5], [10, 14], [12, 12],
+          [15.5, 10.5], [20.5, 10], [25.5, 10.5], [30.5, 11.5], [34.5, 12], [37, 12], [39, 10], [41.5, 8.5], [43.5, 7.5],
+        ],
+      ],
+      pads: [
+        [20.9, 23.9], [33.9, 21.7], [9.3, 22.7], [37.7, 28.7], [29.2, 30.2], [40.2, 15.1], [43.7, 20.7], [14.7, 15.9], [19.3, 13.3],
+      ],
+    },
     liquid: null,
     village: [17, 25, 28, 30],
     hills: 0.5,

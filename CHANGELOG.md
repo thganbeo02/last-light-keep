@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-12-06 — Asset Workshop, Aldric V2 and unit heights
+
+- Added the Asset Workshop (`mockups/`), with these pages:
+  - **Movement Pacing**, including a unit-height lineup.
+  - **Attack Pacing**: Aldric's attack interval and swing length against an orc, with a hit reaction drawn in code.
+  - **Aldric Choreography**: V1 and V2 play the same idle, run, attack and hit sequence.
+  - **Sprite cards** for Aldric V1 and V2, the goblin and the orc.
+- Aldric's chibi V2 idle, run and slash sheets live in `mockups/art/aldric-v2/` only. The game still uses V1.
+- `src/battle-unit-scale.js` gives each unit's height in tiles and sets `METRES_PER_TILE = 0.9`, which makes Aldric 1.86 m. Both enemy renderers now read these heights.
+- The Iron Knight, Ogre Brute, Rune Golem, Gruk and Stone Warlord are drawn taller in battle. This is drawing only, with no rule changes.
+- Also includes the in-progress work: the Millbrook Lane repaint, the walk sprites for the goblin and the orc, and the docs cleanup.
+- Checks: 162 tests and typecheck passed, the single-file build is 10.3 MB, and `git diff --check` is clean.
+- Known gaps: there is no patch note yet for the bigger enemies, and speed and range are not yet given as words for the planned bio page.
+
 ## 2026-12-03 — Painted Aldric in Millbrook Lane
 
 - Added Aldric's painted idle, run, sword attack, and hit reaction to Millbrook Lane. The renderer mirrors the sprites for left-facing action, times the swing to the engine's melee hit, and flashes and recoils when Aldric loses health.

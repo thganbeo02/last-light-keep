@@ -1,7 +1,7 @@
 // The whole battle as plain data. The engine mutates it in place, tick by tick; the renderer only reads it and
 // plays the events.
 import { LIQ, MAPS } from '../content/maps.ts';
-import { buildMap, H, W, type MapGeo } from './map.ts';
+import { buildMap, gx2w, gz2w, H, W, type MapGeo } from './map.ts';
 import { makeRng, range, type Rng } from './rng.ts';
 import type { Spawn } from './waves.ts';
 import { DIFFS, UNLOCKS } from '../content/campaign.ts';
@@ -94,24 +94,11 @@ export function makeGame(o: GameOptions): Game {
   const def = MAPS[o.map], liq = def.liquid as { kind: keyof typeof LIQ } | null;
   const wideRoad = o.wideRoad === true && def.key === 'mill' && o.mode !== 'watch';
   const map = buildMap(o.map, wideRoad);
-  const spots = map.plots.map(p => {
-    const spot = { ...p, used: false, block: 0 };
-    if (wideRoad) {
-      const clearance = 3.8;
-      // A push away from one leg of a bend can move the pad closer to the other.
-      for (let pass = 0; pass < 6; pass++) {
-        let nearest = clearance, dx = 0, dz = 0;
-        for (const s of map.samples) {
-          const x = spot.x - s.x, z = spot.z - s.z, d = Math.hypot(x, z);
-          if (d > 0 && d < nearest) { nearest = d; dx = x; dz = z; }
-        }
-        if (nearest === clearance) break;
-        const push = clearance / nearest - 1;
-        spot.x += dx * push; spot.z += dz * push;
-      }
-    }
-    return spot;
-  });
+  // The painted battle builds on the pads in its painting.
+  const plots = wideRoad && def.painted
+    ? def.painted.pads.map(([x, z]) => ({ gx: Math.floor(x), gz: Math.floor(z), x: gx2w(x), z: gz2w(z) }))
+    : map.plots;
+  const spots = plots.map(p => ({ ...p, used: false, block: 0 }));
   const g: Game = {
     rng: makeRng(o.seed ?? 1), time: 0,
     map, def, liquidGround: liq ? LIQ[liq.kind].ground : null, wideRoad,

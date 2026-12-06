@@ -3425,7 +3425,7 @@ function resetGame(mode, idx) {
 
 // ================================================================ engine bridge: battles run on src/engine
 // G is the engine's battle. updateGame runs tick(G) at 30 steps a second; views (Enemy, ...) mirror its records, events
-// play the effects, and game's battle fields are copied from G so the HUD and menus read them as before. See docs/M2.md.
+// play the effects, and game's battle fields are copied from G so the HUD and menus read them as before.
 let G = null, eAcc = 0;
 const eIn = [], eView = new Map(); // inputs for the next step; engine record → view
 function engineStart() {
@@ -4179,6 +4179,13 @@ function saveStars(key, n) { try { const p = loadStars(); if ((p[key] || 0) < n)
 function showTitle() { $('title').hidden = false; $('ctrl').hidden = true; hideEnd(); }
 function startPlay(i = mapIdx) { fadeTo(() => { $('title').hidden = true; $('ctrl').hidden = false; resetGame('play', i); }); }
 $('bplay').addEventListener('click', showWorld);
+if (import.meta.env.DEV) {
+  const workshop = document.createElement('a');
+  workshop.href = '/mockups/';
+  workshop.className = 't-workshop';
+  workshop.textContent = 'Asset Workshop';
+  $('tnotes').after(workshop);
+}
 $('bretry').addEventListener('click', () => startPlay(mapIdx));
 $('bnext').addEventListener('click', () => fadeTo(() => { resetGame('auto', mapIdx); showWorld(); }));
 $('btitle').addEventListener('click', () => fadeTo(() => { resetGame('auto', mapIdx); showWorld(); }));

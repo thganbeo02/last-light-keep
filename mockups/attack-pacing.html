@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Attack Pacing | Last Light Keep</title>
+<style>
+  :root { font-family: system-ui, sans-serif; color: #f2f3ee; background: #121916; --muted: #a7b2aa; --line: #38473d; --gold: #f2ce85; --panel: #1b2520; }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  main { max-width: 1120px; margin: auto; padding: clamp(20px, 3vw, 34px); }
+  h1 { font: 600 clamp(32px, 5vw, 53px)/1.05 Georgia, serif; margin: 6px 0 12px; }
+  p { margin: 0; color: var(--muted); line-height: 1.55; }
+  .game { color: var(--gold); font-size: .85rem; }
+  .toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 24px 0 16px; }
+  button, select, input { font: inherit; accent-color: var(--gold); }
+  button, select, input[type=number] { border: 1px solid var(--line); border-radius: 7px; background: #253129; color: inherit; padding: 8px 11px; }
+  button, select { cursor: pointer; }
+  button:hover { border-color: var(--gold); color: var(--gold); }
+  button.primary { color: #211a0d; background: var(--gold); border-color: var(--gold); min-width: 108px; font-weight: 650; }
+  button.primary:hover { color: #211a0d; background: #ffe0a2; }
+  :focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+  .lane { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; margin-bottom: 14px; overflow: hidden; }
+  .lane-head { padding: 13px 15px; display: flex; align-items: center; flex-wrap: wrap; gap: 10px 16px; }
+  .lane-head > label, .toolbar label { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: .875rem; }
+  .lane-title { color: var(--gold); font-weight: 700; }
+  input[type=number] { width: 5.2em; }
+  canvas { display: block; width: 100%; height: clamp(170px, 22vw, 220px); border-block: 1px solid var(--line); }
+  .metrics { padding: 10px 15px 12px; color: var(--muted); font-size: .875rem; font-variant-numeric: tabular-nums; }
+  .notes { font-size: .875rem; margin-top: 16px; }
+</style>
+</head>
+<body>
+<main>
+  <a class="game" href="./">← Asset Workshop</a>
+  <h1>Attack pacing</h1>
+  <p>Try Aldric’s attack at different speeds against an orc, at battle size. The orc stands 1.3 tiles away so the swing is easy to see; in battle it can close to 0.95 tiles. Each lane sets the seconds between attacks and how long the swing itself lasts.</p>
+  <div class="toolbar" role="group" aria-label="Playback">
+    <button class="primary" id="play" type="button">Pause</button>
+    <button id="restart" type="button">Restart</button>
+    <button id="hurt" type="button">Hit Aldric</button>
+    <label>Playback <select id="playback">
+      <option value=".25">0.25×</option><option value=".5">0.5×</option>
+      <option value="1" selected>1×</option><option value="2">2×</option>
+    </select></label>
+  </div>
+  <div id="lanes"></div>
+  <p class="notes">Edits apply here only. A swing always finishes before the next one starts, as in battle, so an attack interval shorter than the swing is capped at the swing length. Changing the swing length stretches every frame evenly, so the hit moves with the slash frame. Hit Aldric plays his hit reaction with the game’s recoil and flash timing: V1 uses its painted hurt cels and flash, while V2 keeps its current pose and draws the white flash in code, so it needs no extra art. The orc’s reaction is a stand-in.</p>
+</main>
+<template id="lane-template">
+  <section class="lane">
+    <div class="lane-head">
+      <span class="lane-title"></span>
+      <label>Sprites <select class="version">
+        <option value="v2">V2 · Chibi slash</option>
+        <option value="v1">V1 · Current game</option>
+      </select></label>
+      <label>Attack every (s) <input class="interval" type="number" min=".2" max="4" step=".05"></label>
+      <label>Swing (s) <input class="swing" type="number" min=".15" max="2" step=".01"></label>
+      <button class="defaults" type="button">Game values</button>
+    </div>
+    <canvas></canvas>
+    <div class="metrics"></div>
+  </section>
+</template>
+<script type="module" src="./attack-pacing.js"></script>
+</body>
+</html>

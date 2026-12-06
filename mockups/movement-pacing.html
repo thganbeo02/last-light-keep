@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Movement Pacing | Last Light Keep</title>
+<style>
+  :root { font-family: system-ui, sans-serif; color: #f2f3ee; background: #121916; --muted: #a7b2aa; --line: #38473d; --gold: #f2ce85; --panel: #1b2520; }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  main { max-width: 1120px; margin: auto; padding: clamp(20px, 3vw, 34px); }
+  h1 { font: 600 clamp(32px, 5vw, 53px)/1.05 Georgia, serif; margin: 6px 0 12px; }
+  p { margin: 0; color: var(--muted); line-height: 1.55; }
+  .game { color: var(--gold); font-size: .85rem; }
+  a { color: var(--gold); }
+  .toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 24px 0 16px; }
+  button, select, input { font: inherit; accent-color: var(--gold); }
+  button, select, input[type=number] { border: 1px solid var(--line); border-radius: 7px; background: #253129; color: inherit; padding: 8px 11px; }
+  button:not(:disabled), select { cursor: pointer; }
+  button:hover:not(:disabled), button[aria-pressed=true] { border-color: var(--gold); color: var(--gold); }
+  button:disabled { opacity: .45; }
+  button.primary { color: #211a0d; background: var(--gold); border-color: var(--gold); min-width: 108px; font-weight: 650; }
+  button.primary:hover { color: #211a0d; background: #ffe0a2; }
+  :focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+  .lane { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; margin-bottom: 14px; overflow: hidden; }
+  .lane-head { padding: 13px 15px; display: flex; align-items: center; flex-wrap: wrap; gap: 10px 16px; }
+  .lane-head > label, .toolbar label { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: .875rem; }
+  .lane-head select { color: #f2f3ee; max-width: 100%; }
+  .lane-title { color: var(--gold); font-weight: 700; }
+  input[type=number] { width: 5.2em; }
+  canvas { display: block; width: 100%; height: clamp(150px, 18vw, 180px); cursor: crosshair; border-block: 1px solid var(--line); touch-action: manipulation; }
+  .lane-foot { padding: 10px 15px 12px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 15px; }
+  .metrics { color: var(--muted); font-size: .875rem; font-variant-numeric: tabular-nums; }
+  .frames { display: flex; flex-wrap: wrap; gap: 4px; }
+  .frames button { min-width: 30px; padding: 3px 5px; font-size: .8rem; font-variant-numeric: tabular-nums; }
+  .step { display: flex; gap: 5px; align-items: center; }
+  .notes { font-size: .875rem; margin-top: 16px; }
+  .heights { margin-top: 36px; }
+  .heights h2 { font: 600 28px Georgia, serif; margin: 0 0 8px; }
+  .height-header { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .height-nav { display: flex; gap: 6px; }
+  .lineup { --tile: 48px; --plot-height: calc(var(--tile) * 4 + 12px); margin-top: 14px; display: flex; overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+  .height-axis { position: sticky; left: 0; z-index: 1; flex: 0 0 52px; background: #24342a; border-right: 1px solid var(--line); }
+  .height-axis span { position: absolute; left: 10px; top: calc(var(--plot-height) - var(--tick) * var(--tile)); transform: translateY(-50%); color: #bac9bc; font-size: .72rem; }
+  .height-units { display: flex; list-style: none; margin: 0; padding: 0; }
+  .height-units li { text-align: center; flex: none; width: calc(var(--tile) * 3); }
+  .height-units canvas { height: var(--plot-height); border: 0; border-bottom: 1px solid #98a68f; cursor: default; touch-action: auto; background-color: #22342a; background-image: linear-gradient(to top, #526758 1px, transparent 1px), linear-gradient(to right, #344b3e 1px, transparent 1px); background-size: var(--tile) var(--tile); background-position: center bottom; }
+  .height-label { display: block; padding: 9px 6px 2px; font-size: .8rem; }
+  .height-value { display: block; padding-bottom: 10px; color: var(--gold); font-size: .78rem; font-variant-numeric: tabular-nums; }
+  @media (max-width: 600px) { .lane-head select { width: min(58vw, 230px); } .lane-head { gap: 8px; } .lane-head input { padding: 6px; } }
+</style>
+</head>
+<body>
+<main>
+  <a class="game" href="./">← Asset Workshop</a>
+  <h1>Movement pacing</h1>
+  <p>Compare two units on the same tile grid. Click the track to pin a ground point, then step through the frames and watch where the planted boot lands.</p>
+  <div class="toolbar" role="group" aria-label="Playback">
+    <button class="primary" id="play" type="button">Pause</button>
+    <button id="restart" type="button">Restart</button>
+    <label>Playback <select id="playback">
+      <option value=".25">0.25×</option><option value=".5">0.5×</option>
+      <option value="1" selected>1×</option><option value="2">2×</option>
+    </select></label>
+    <label>Direction <select id="direction"><option value="1">Right</option><option value="-1">Left</option></select></label>
+    <a href="#height-comparison">Compare heights ↓</a>
+  </div>
+  <div id="lanes"></div>
+  <p class="notes">One grid column is one tile. Each lane repeats after eight tiles. Speed and cycle edits apply here only. Units without a painted movement cycle use a still so you can compare travel speeds.</p>
+  <section class="heights" id="height-comparison" aria-labelledby="height-heading">
+    <div class="height-header">
+      <h2 id="height-heading">Unit heights</h2>
+      <div class="height-nav" role="group" aria-label="Scroll unit lineup">
+        <button id="height-prev" type="button" aria-label="Show shorter units">←</button>
+        <button id="height-next" type="button" aria-label="Show taller units">→</button>
+      </div>
+    </div>
+    <p>All units share the zero line. Each grid square is one tile. Labels show each unit’s height in tiles and in metres at 0.9 m per tile, which can differ a little from the visible outline. Scroll to see the full roster.</p>
+    <div class="lineup" tabindex="0" role="region" aria-label="Unit height lineup">
+      <div class="height-axis" aria-hidden="true">
+        <span style="--tick: 4">4</span><span style="--tick: 3">3</span><span style="--tick: 2">2</span><span style="--tick: 1">1</span><span style="--tick: 0">0</span>
+      </div>
+      <ol class="height-units"></ol>
+    </div>
+  </section>
+</main>
+<template id="lane-template">
+  <section class="lane">
+    <div class="lane-head">
+      <span class="lane-title"></span>
+      <label>Unit <select class="unit"></select></label>
+      <label>Tiles/s <input class="speed" type="number" min=".1" max="12" step=".01"></label>
+      <label>Cycle (s) <input class="cycle" type="number" min=".15" max="4" step=".01"></label>
+      <button class="defaults" type="button">Game values</button>
+    </div>
+    <canvas></canvas>
+    <div class="lane-foot">
+      <div class="metrics"></div>
+      <div class="step">
+        <button type="button" class="prev" aria-label="Previous frame">←</button>
+        <div class="frames" role="group" aria-label="Animation frames"></div>
+        <button type="button" class="next" aria-label="Next frame">→</button>
+      </div>
+    </div>
+  </section>
+</template>
+<script type="module" src="./movement-pacing.js"></script>
+</body>
+</html>

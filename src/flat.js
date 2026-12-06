@@ -1,25 +1,29 @@
 // Millbrook's painted battlefield, drawn straight down on a canvas over the 3D view.
 // It only reads the engine's battle (G) and plays a few of its events; main.js keeps the 3D camera pointed straight
 // down so taps, menus and the HUD still line up. See mockups/map-study.html for the look it comes from.
-import { W, H, smoothPath } from './engine/map.ts';
-import { aldricPose } from './aldric-battle.ts';
+import { W, H } from './engine/map.ts';
+import { ALDRIC_ART, aldricPose } from './aldric-battle.ts';
 import { ARCHER_CELL, ARCHER_BOARD, ARCHER_RELEASE, ARCHER_SCALE, ARCHER_WAIST, ARCHER_TIERS, archerFrame, archerSlot, archerTier } from './archer-battle.ts';
 import { CANNON_ART, CANNON_BOARD, CANNON_CELL, CANNON_SCALE, CANNON_VIEWS, GUNNER_FOOT, GUNNER_SCALE,
   cannonHeading, cannonMuzzle, cannonRecoil, cannonTier, gunnerFrame, turnCannon } from './cannon-battle.ts';
 import archerTowersUrl from './art/battle/archer-animation.webp';
 import archerCrewUrl from './art/battle/archer-crew.webp';
-import millbrookUrl from './art/battle/millbrook-crisp.webp';
-import millbrookPadUrl from './art/millbrook-build-pad.png';
+import millbrookUrl from './art/battle/millbrook-lane.jpg';
+import { ENEMY_HEIGHT_DIVISOR, ENEMY_WALKS as enemyWalkArt } from './enemy-walks.js';
+import { BATTLE_ART_PIXELS_PER_TILE as S, ENEMY_HEIGHT, HERO_ART_HEIGHT, UNIT_SCALE } from './battle-unit-scale.js';
 
-const buildPad = new Image();
-buildPad.src = millbrookPadUrl;
 const millbrook = new Image();
 millbrook.src = millbrookUrl;
 const archerTowers = new Image();
 archerTowers.src = archerTowersUrl;
 const archerCrew = new Image();
 archerCrew.src = archerCrewUrl;
-const millSprites = Object.fromEntries(Object.entries(import.meta.glob(['./art/battle/*.webp', '!./art/battle/{millbrook*,dirt,archer-animation,archer-crew}.webp'], { eager: true, import: 'default' })).map(([file, url]) => {
+const ENEMY_WALKS = Object.fromEntries(Object.entries(enemyWalkArt).map(([key, walk]) => {
+  const image = new Image();
+  image.src = walk.url;
+  return [key, { ...walk, image }];
+}));
+const millSprites = Object.fromEntries(Object.entries(import.meta.glob(['./art/battle/*.webp', '!./art/battle/{millbrook*,dirt,archer-animation,archer-crew,runner-run*}.webp'], { eager: true, import: 'default' })).map(([file, url]) => {
   const img = new Image();
   img.src = url;
   return [file.split('/').pop().slice(0, -5), img];
@@ -35,8 +39,8 @@ function paintSprite(key, width, height, flip = false) {
   return true;
 }
 
-const S = 40; // static art: px per tile
-const MILL_WEST = 17, MILL_NORTH = 15, MILL_SOUTH = 9;
+// the Millbrook painting's scenery beyond the board, in tiles (it is 64 × 36 tiles)
+const MILL_WEST = 9, MILL_NORTH = 2, MILL_SOUTH = 2;
 const TH = {
   meadow: { g: ['#6e9e3c', '#82b347', '#98c55a'], road: '#ecd3a0', rim: '#b88d55', ink: '#2c2416', tree: ['#3f7a2c', '#6aa83c', '#9bcf5a'], kind: 'round', liq: ['#3d8fd0', '#6bb8ec', '#2a5a8a'] },
   forest: { g: ['#4c7d33', '#5d8f3c', '#70a447'], road: '#e0c48e', rim: '#9a7444', ink: '#22200f', tree: ['#2c5e2a', '#4a8a36', '#78b44c'], kind: 'round', dense: true },
@@ -45,11 +49,15 @@ const TH = {
   snow: { g: ['#c9d8e6', '#dbe7f1', '#eef4f9'], road: '#cfb894', rim: '#8f7a62', ink: '#2a2e3a', tree: ['#2e5a5a', '#3f7a72', '#f4f8fb'], kind: 'snowpine', liq: ['#9fd2ee', '#d4eefb', '#6aa4c8'] },
   ember: { g: ['#4a3d38', '#56473f', '#655349'], road: '#c9aa86', rim: '#6e5240', ink: '#1a1210', tree: ['#2e2420', '#4a3a32', '#6a5446'], kind: 'dead', liq: ['#ff6a1a', '#ffc23a', '#a8280a'] },
 };
+// The renderer's size unit: a painted walk cycle is size / ENEMY_HEIGHT_DIVISOR tiles tall, any other enemy is drawn 3.5 * size.
+function enemySize(type) {
+  return ENEMY_HEIGHT[type] * (enemyWalkArt[type] ? ENEMY_HEIGHT_DIVISOR : S / (3.5 * UNIT_SCALE));
+}
 // enemy looks: skin, body, size (px at 40 px/tile), ears, flying
 const EN = {
-  runner: ['#8ac05a', '#8a5a30', 10, 1], soldier: ['#6f9a48', '#6a6a72', 12, 1], sapper: ['#8ac05a', '#a0402a', 10, 1], shaman: ['#8ac05a', '#6a3a8a', 11, 1],
-  brute: ['#7a9a4a', '#6a4426', 16, 1], rider: ['#7a9a4a', '#7a5030', 14, 1], knight: ['#b8bcc8', '#8a8e9a', 13, 0], golem: ['#8a8a9a', '#5a5a6a', 17, 0],
-  gruk: ['#6a8a3a', '#4a3a22', 24, 1], boss: ['#8a7a7a', '#4a3a3a', 24, 0], flyer: ['#5a3a6a', '#3a2440', 9, 0, 1], wraith: ['#cfe8ff', '#8ab4d8', 12, 0, 1],
+  runner: ['#8ac05a', '#8a5a30', enemySize('runner'), 1], soldier: ['#6f9a48', '#6a6a72', enemySize('soldier'), 1], sapper: ['#8ac05a', '#a0402a', enemySize('sapper'), 1], shaman: ['#8ac05a', '#6a3a8a', enemySize('shaman'), 1],
+  brute: ['#7a9a4a', '#6a4426', enemySize('brute'), 1], rider: ['#7a9a4a', '#7a5030', enemySize('rider'), 1], knight: ['#b8bcc8', '#8a8e9a', enemySize('knight'), 0], golem: ['#8a8a9a', '#5a5a6a', enemySize('golem'), 0],
+  gruk: ['#6a8a3a', '#4a3a22', enemySize('gruk'), 1], boss: ['#8a7a7a', '#4a3a3a', enemySize('boss'), 0], flyer: ['#5a3a6a', '#3a2440', enemySize('flyer'), 0, 1], wraith: ['#cfe8ff', '#8ab4d8', enemySize('wraith'), 0, 1],
 };
 
 let ctx, th, ink, R = Math.random;
@@ -80,51 +88,11 @@ function inLiquid(L, x, y) { if (!L) return false;
   if (L.axis === 'x') return x < L.maxX && Math.abs(y - L.c(x)) < L.w + .6;
   const [cx, cy, rx, ry] = L.lake; return ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 < 1; }
 
-// ---------------------------------------------------------------- the painted ground, built once per map
-function paintMillbrook(G) {
-  const path = G.map.paths[0], noise = vnoise(507), track = new Path2D(), shoulder = new Path2D();
-  const samples = [], dir = { x: 0, z: 0 };
-  // Keep the engine's lane centres under the paint, including at the inside of tight turns.
-  for (let d = -MILL_WEST - 1; d <= path.len + 5.6; d += .09) {
-    const p = smoothPath(path, Math.max(0, d), undefined, dir);
-    const approach = Math.min(0, d), bend = -2.2 * (approach / MILL_WEST) ** 2;
-    const drift = (noise(d * .48, 4) - .5) * .82 + Math.sin(d * .73) * .15;
-    const r = Math.max(1.35 + Math.abs(drift), 1.27 + noise(d * .34, 9) * .49 + (noise(d * 2.8, 1) - .5) * .27);
-    const x = P(p.x + W / 2 + dir.z * drift + approach);
-    const y = P(p.z + H / 2 - dir.x * drift + Math.max(0, d - path.len) + bend);
-    track.moveTo(x + P(r), y); track.arc(x, y, P(r), 0, Math.PI * 2);
-    shoulder.moveTo(x + P(r + .09), y); shoulder.arc(x, y, P(r + .09), 0, Math.PI * 2);
-    samples.push({ x, y, r, dx: dir.z, dy: -dir.x });
-  }
-  ctx.fillStyle = '#a08d43'; ctx.fill(shoulder);
-  ctx.fillStyle = '#e7cd76'; ctx.fill(track);
-  ctx.save(); ctx.clip(track);
-  for (const { x, y, r, dx, dy } of samples) {
-    if (R() < .16) {
-      const a = rnd(-r, r) * S;
-      ell(x + a * dx, y + a * dy, rnd(2, 5), rnd(1, 3), '#c3a14b50');
-    }
-  }
-  ctx.restore();
-  for (const { x, y, r, dx, dy } of samples) if (R() < .07) {
-    const a = P((r + rnd(-.09, .27)) * (R() < .5 ? -1 : 1));
-    ell(x + a * dx, y + a * dy, rnd(2, 6), rnd(1.5, 4), R() < .6 ? '#9d874f' : '#d5bb85');
-    if (R() < .4) {
-      const px = x + (a + Math.sign(a) * 4) * dx, py = y + (a + Math.sign(a) * 4) * dy;
-      poly([[px - 4, py], [px - 6, py - 6], [px - 2, py - 3], [px, py - 9], [px + 3, py - 2], [px + 6, py - 6], [px + 4, py]], '#848c41');
-    }
-  }
-}
+// ---------------------------------------------------------------- the generated ground, built once per map
 function paintStatic(G) {
   const def = G.def, cv = document.createElement('canvas');
-  const landscape = G.wideRoad && millbrook.naturalWidth;
-  cv.width = P(W + (landscape ? 2 * MILL_WEST : 0)); cv.height = P(H + (landscape ? MILL_NORTH + MILL_SOUTH : 0)); ctx = cv.getContext('2d');
+  cv.width = P(W); cv.height = P(H); ctx = cv.getContext('2d');
   th = TH[def.theme] || TH.meadow; ink = th.ink; R = rng(G.map.index * 977 + 13);
-  if (landscape) {
-    ctx.translate(P(MILL_WEST), P(MILL_NORTH));
-    paintMillbrook(G);
-    return cv;
-  }
   const L = def.liquid, noise = vnoise(G.map.index * 31 + 7), noise2 = vnoise(G.map.index * 53 + 1);
   const roads = G.map.paths.map(p => chaikin(p.pts.map(q => [q.x + W / 2, q.z + H / 2])));
   const pads = G.spots.map(s => [s.x + W / 2, s.z + H / 2]);
@@ -223,24 +191,6 @@ function pad(x, y) {
   for (let a = 0; a < 6.28; a += .7) ell(x + Math.cos(a) * P(1.15), y + Math.sin(a) * P(.86), 6, 4, '#a59a88', ink, 2.5);
   rrect(x - 3, y - 34, 6, 30, 2, '#7a5030', ink, 3); rrect(x - 13, y - 46, 26, 18, 3, '#f4ead2', ink, 3.5);
   ctx.fillStyle = '#7a5030'; ctx.fillRect(x - 5, y - 41, 10, 3); ctx.fillRect(x - 2, y - 41, 4, 9);
-}
-function millbrookPad(spot, buildable) {
-  if (buildable && buildPad.naturalWidth) {
-    ctx.drawImage(buildPad, -36, -35, 72, 49);
-    return;
-  }
-  const roll = rng(spot.gx + W * spot.gz);
-  ell(0, 3, 33, 25, '#362d2259');
-  ell(0, 0, 32, 24, '#c3a36e', '#5c4930', 3);
-  ell(0, -1, 25, 17, '#dab981');
-  for (let i = 0; i < 11; i++) {
-    const a = i * Math.PI * 2 / 11;
-    ell(Math.cos(a) * 28, Math.sin(a) * 20, 5.5 + roll() * 2.5, 3.5 + roll() * 2.5,
-      i < 5 ? '#a58d64' : '#d1bb8d', '#715939', 1.5);
-  }
-  if (!buildable) return;
-  ell(0, 0, 12, 10, '#f9e1a5', '#786044', 2);
-  ctx.fillStyle = '#614c31'; ctx.fillRect(-1.5, -5, 3, 10); ctx.fillRect(-5, -1.5, 10, 3);
 }
 function skull(x, y) { blob(x, y, 30, '#2a1e14', '#f2b544', 5); blob(x, y - 4, 15, '#f4ead2'); rrect(x - 9, y + 4, 18, 10, 3, '#f4ead2'); blob(x - 6, y - 4, 4.5, '#2a1e14'); blob(x + 6, y - 4, 4.5, '#2a1e14'); }
 function scenery(x, y, o) {
@@ -387,9 +337,10 @@ function tower(t, time, painted, shot, battleTime, cannon) {
 function paintAldric(pose, height) {
   const atlas = millSprites['aldric-animation'];
   if (!atlas.naturalWidth) return false;
-  const scale = height / 147.5;
-  const layer = (column, row) => ctx.drawImage(atlas, column * 180, row * 185, 180, 185,
-    -90 * scale, -175 * scale, 180 * scale, 185 * scale);
+  const { width, height: cellHeight, baseline, contactHeight } = ALDRIC_ART;
+  const scale = height / contactHeight;
+  const layer = (column, row) => ctx.drawImage(atlas, column * width, row * cellHeight, width, cellHeight,
+    -width * scale / 2, -baseline * scale, width * scale, cellHeight * scale);
   ctx.save();
   ctx.translate(-pose.side * pose.recoil, 0);
   ctx.scale(pose.side, 1);
@@ -403,29 +354,32 @@ function paintAldric(pose, height) {
   return true;
 }
 
-function mob(e, time, isSoldier, hero, painted, aldric) {
-  const runnerAtlas = millSprites['runner-run'];
-  const run = !isSoldier && e.type === 'runner' && runnerAtlas.naturalWidth;
-  const air = !isSoldier && EN[e.type]?.[4], bob = run || aldric ? 0 : Math.abs(Math.sin(time * 9 + e.id)) * 3;
+
+function enemyWalkScale(size, walk) {
+  return (size / ENEMY_HEIGHT_DIVISOR) * S / (walk.contactHeight * UNIT_SCALE);
+}
+
+function mob(e, time, isSoldier, hero, painted, aldric, walkSide) {
+  ctx.save(); ctx.scale(UNIT_SCALE, UNIT_SCALE); mobBody(e, time, isSoldier, hero, painted, aldric, walkSide); ctx.restore();
+}
+
+function mobBody(e, time, isSoldier, hero, painted, aldric, walkSide) {
+  const walk = isSoldier ? null : ENEMY_WALKS[e.type];
+  const walkScale = walk?.image.naturalWidth ? enemyWalkScale(EN[e.type][2], walk) : 0;
+  const air = !isSoldier && EN[e.type]?.[4], bob = walkScale || aldric ? 0 : Math.abs(Math.sin(time * 9 + e.id)) * 3;
   ell(0, 2, 14, 5, '#00000040');
   ctx.save(); ctx.translate(0, -bob - (air ? 46 : 0));
-  const h = isSoldier ? (hero ? 58 : 42) : (EN[e.type]?.[2] ?? 10) * 3.5;
+  const h = isSoldier ? (hero ? HERO_ART_HEIGHT : 42) : (EN[e.type]?.[2] ?? 10) * 3.5;
   const art = isSoldier ? (hero ? e.type : 'infantry') : e.type;
   const flip = Math.sin(e.heading) < -.1;
-  const hasArt = run || (aldric && paintAldric(aldric, h)) || (painted && paintSprite(art, h, h, flip));
-  if (run) {
-    const verticalAtlas = millSprites['runner-run-vertical'];
-    const forward = Math.cos(e.heading);
-    const vertical = painted && verticalAtlas?.naturalWidth && Math.abs(forward) > .82;
-    const cell = 128, size = h * cell / 116;
-    const stride = Math.floor((painted ? e.walked : e.d) / (e.def.speed * .08)) % 6;
-    const column = vertical ? [0, 0, 1, 2, 2, 1][stride] : stride % 3;
-    const row = vertical ? Number(forward < 0) : Math.floor(stride / 3);
-    const foot = vertical ? (row ? [126, 121, 127] : [124, 119, 124])[column] : 120;
+  const hasArt = walkScale || (aldric && paintAldric(aldric, h)) || (painted && paintSprite(art, h, h, flip));
+  if (walkScale) {
+    const { image, width, height, columns, frames, baseline, frameTime } = walk;
+    const stride = Math.floor((painted ? e.walked : e.d) / (e.def.speed * frameTime)) % frames;
     ctx.save();
-    if (!vertical && flip) ctx.scale(-1, 1);
-    ctx.drawImage(vertical ? verticalAtlas : runnerAtlas, column * cell, row * cell, cell, cell,
-      -size / 2, -foot * size / cell, size, size);
+    ctx.scale(walkSide, 1);
+    ctx.drawImage(image, stride % columns * width, Math.floor(stride / columns) * height,
+      width, height, -width * walkScale / 2, -baseline * walkScale, width * walkScale, height * walkScale);
     ctx.restore();
   }
   if (!hasArt && isSoldier) { const s = hero ? 1.4 : 1;
@@ -442,7 +396,10 @@ function mob(e, time, isSoldier, hero, painted, aldric) {
     if (e.burn > 0) poly([[-6, -r * 3.1], [0, -r * 3.1 - 10 - 4 * Math.sin(time * 20)], [6, -r * 3.1]], '#ff8a2a');
   }
   ctx.restore();
-  if (e.hp < e.maxHp || hero) { const r = isSoldier ? 14 : (EN[e.type]?.[2] ?? 10), y = (isSoldier ? -48 * (hero ? 1.3 : 1) : -r * 3.6) - bob - (air ? 46 : 0), w = Math.max(24, r * 2.4);
+  if (e.hp < e.maxHp || hero) {
+    const r = isSoldier ? 14 : (EN[e.type]?.[2] ?? 10), w = Math.max(24, r * 2.4);
+    const barHeight = isSoldier ? 48 * (hero ? 1.3 : 1) : r * 3.6;
+    const y = walkScale ? -walk.baseline * walkScale - 4 : -barHeight - bob - (air ? 46 : 0);
     ctx.fillStyle = ink; ctx.fillRect(-w / 2 - 2, y - 2, w + 4, 8); ctx.fillStyle = '#c2302a'; ctx.fillRect(-w / 2, y, w, 4); ctx.fillStyle = isSoldier ? '#6ab4ff' : '#6ad04a'; ctx.fillRect(-w / 2, y, w * Math.max(0, e.hp / e.maxHp), 4); }
 }
 
@@ -469,6 +426,7 @@ export function makeFlat(after) {
   const archerShots = new WeakMap(), arrowOrigins = new WeakMap();
   const cannonAims = new WeakMap(), ballOrigins = new WeakMap();
   const aldricViews = new WeakMap();
+  const walkSides = new WeakMap();
   const aldricView = s => {
     if (!aldricViews.has(s)) aldricViews.set(s, { side: 1, hurtAt: -Infinity });
     return aldricViews.get(s);
@@ -525,27 +483,25 @@ export function makeFlat(after) {
       const dpr = Math.min(devicePixelRatio, 2), w = innerWidth, h = innerHeight;
       if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
       time += dt;
-      const key = G.wideRoad ? `mill:${millbrook.naturalWidth}` : G.def.key;
-      if (key !== groundKey) { ground = paintStatic(G); groundKey = key; }
+      const painted = G.wideRoad && millbrook.naturalWidth;
+      if (!painted && G.def.key !== groundKey) { ground = paintStatic(G); groundKey = G.def.key; }
       ctx = c2; th = TH[G.def.theme] || TH.meadow; ink = th.ink;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = G.wideRoad ? '#24301d' : th.g[0]; ctx.fillRect(0, 0, w, h);
       const [x0, y0] = toScreen(-W / 2, -H / 2), [x1, y1] = toScreen(W / 2, H / 2), k = (x1 - x0) / W, f = k / S;
-      if (ground.width > P(W)) {
+      if (painted) {
         ctx.imageSmoothingQuality = 'high';
         drawMillbrookGround(millbrook, x0, y0, k, w, h);
         ctx.imageSmoothingQuality = 'low';
-        drawMillbrookGround(ground, x0, y0, k, w, h);
       }
       else ctx.drawImage(ground, x0, y0, x1 - x0, y1 - y0);
       const at = (x, z, fn, lift = 0) => { const [sx, sy] = toScreen(x, z); ctx.save(); ctx.translate(sx, sy - lift * k * H3); ctx.scale(f, f); fn(); ctx.restore(); };
-      const hit = (record, x, z, width, height, lift = 0) => {
+      const hit = (record, x, z, width, height, lift = 0, unit = false) => {
+        if (unit) { width *= UNIT_SCALE; height *= UNIT_SCALE; lift *= UNIT_SCALE; }
         const [sx, sy] = toScreen(x, z), y = sy - lift * f;
         boxes.push([sx - width * f / 2, y - height * f, sx + width * f / 2, y + 10 * f, record]);
       };
-      const landscape = ground.width > P(W);
-      for (const s of G.spots) if (!s.used) {
-        at(s.x, s.z, () => landscape ? millbrookPad(s, G.state === 'play') : pad(0, 0));
-      }
+      // the painting has its own pads
+      if (!painted) for (const s of G.spots) if (!s.used) at(s.x, s.z, () => pad(0, 0));
       // ground effects and the range ring
       for (const p of G.firePatches) at(p.x, p.z, () => { ctx.globalAlpha = .55; ell(0, 0, 44, 30, '#ff6a1a'); ell(0, 0, 26, 16, '#ffc23a'); ctx.globalAlpha = 1; });
       for (const p of G.icePatches) at(p.x, p.z, () => { ctx.globalAlpha = .6; ell(0, 0, 48, 36, '#d4eefb', '#ffffff', 3); ctx.globalAlpha = 1; });
@@ -555,7 +511,7 @@ export function makeFlat(after) {
       });
       if (selection) at(selection.x, selection.z, () => ell(0, 0, 33, 25, null, '#fff0ac', 3));
       // everything upright, sorted by depth; flyers last
-      const list = [], cs = G.def.castle;
+      const list = [], cs = painted ? G.def.painted.lanes[0].at(-1) : G.def.castle; // the painted lane ends at the Keep
       const keepX = cs[0] - W / 2 + .5, keepZ = cs[1] - H / 2 + 2.4;
       list.push({ z: keepZ, d: () => at(keepX, keepZ, () => {
         const fallen = G.state === 'fallen';
@@ -575,8 +531,21 @@ export function makeFlat(after) {
       for (const e of G.enemies) if (e.alive) {
         const r = EN[e.type]?.[2] ?? 10, air = EN[e.type]?.[4];
         list.push({ z: e.z + (air ? 99 : 0), d: () => {
-          at(e.x, e.z, () => mob(e, time, false, false, G.wideRoad));
-          hit(e, e.x, e.z, r * 3.5, r * 3.7, air ? 46 : 0);
+          let side = 1;
+          const walk = ENEMY_WALKS[e.type];
+          if (walk) {
+            const horizontal = Math.sin(e.heading);
+            // Keep the last facing on near-vertical stretches of road.
+            side = Math.abs(horizontal) > .15 ? Math.sign(horizontal) : walkSides.get(e) ?? 1;
+            walkSides.set(e, side);
+          }
+          at(e.x, e.z, () => mob(e, time, false, false, G.wideRoad, null, side));
+          if (walk?.image.naturalWidth) {
+            const scale = enemyWalkScale(r, walk);
+            hit(e, e.x, e.z, walk.width * scale, walk.baseline * scale, 0, true);
+          } else {
+            hit(e, e.x, e.z, r * 3.5, r * (e.type === 'runner' ? 4.1 : 3.7), air ? 46 : 0, true);
+          }
         } });
       }
       const units = new Set(G.soldiers); if (G.hero?.unit.alive) units.add(G.hero.unit);
@@ -591,7 +560,7 @@ export function makeFlat(after) {
             G.time - view.hurtAt, !!s.target), side: view.side };
         }
         at(s.x, s.z, () => mob(s, time, true, hero, G.wideRoad, pose));
-        hit(s, s.x, s.z, hero ? 52 : 36, hero ? 63 : 47);
+        hit(s, s.x, s.z, hero ? 52 : 36, hero ? 63 : 47, 0, true);
       } });
       list.sort((a, b) => a.z - b.z).forEach(o => o.d());
       // projectiles: ground position plus their height read up-screen

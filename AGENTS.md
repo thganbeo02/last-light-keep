@@ -33,12 +33,12 @@ npm run typecheck
 | `src/content/` | Shared balance data for the engine and UI. Edit the corresponding content module directly. |
 | `test/` | Vitest tests for the engine and simulator. |
 | `tools/` | The simulator (`npm run sim`), which plays Watch battles on the engine and compares them with `test/baseline.json`. |
-| `docs/` | The art pipeline and milestone checklists (`M1.md` engine, `M2.md` renderer on the engine, `M3.md` heroes). |
+| `docs/` | The MVP plan (`MVP.md`), the campaign story (`CAMPAIGN-LORE.md`) and the art pipeline (`ART.md`, `art/`). |
 
 ## Rules
 
 - **Battle rules live in `src/engine/` only.** `main.js` draws the engine's records, plays its events and sends the player's actions as inputs (the engine bridge section). A gameplay change is an engine change with a test; change shared balance data in `src/content/`. Run `npm test` and `npm run typecheck` before committing, and `npm run sim` after a balance change.
-- **The rebuild:** work through the current milestone's doc in `docs/` in order and tick its steps in the same change; note any bug found there.
+- **The rebuild:** follow `docs/MVP.md` and tick its checklist in the same change; note any bug found there.
 
 - **Never change the save keys** `voxelSiege.stars.v1` and `voxelSiege.save.v2`, or the cloud document path `data/users/<id>/save`. They predate the rename, and live players' progress depends on them. If the save shape changes, update `mergeSave()` so that old saves still merge.
 - **Use `src/patches.json` for versioned releases.** Write one entry for the release batch and cover meaningful player-visible changes. Typos and small copy edits can ship under the current version without a patch note.

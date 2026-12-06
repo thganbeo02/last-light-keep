@@ -32,7 +32,8 @@ export function waveGroups(map: MapDef, n: number, rng: Rng, wideRoad = false): 
   for (let i = 0; i < counts.boss; i++) groups.push(['boss', 1, 4]);
   const q: Spawn[] = [];
   for (const [type, c, gap] of groups) {
-    const path = int(rng, 0, map.paths.length - 1);
+    const lanes = wideRoad && map.painted ? (n >= map.painted.split ? map.painted.lanes.length : 1) : map.paths.length;
+    const path = int(rng, 0, lanes - 1);
     if (!wideRoad || (type !== 'runner' && type !== 'soldier')) {
       for (let i = 0; i < c; i++) q.push({ type, delay: i === 0 ? 2 : gap, path });
       continue;

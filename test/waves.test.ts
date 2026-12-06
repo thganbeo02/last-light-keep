@@ -46,4 +46,10 @@ describe('waves', () => {
   it('is deterministic for a seed', () => {
     expect(waveGroups(crater, 10, makeRng(7))).toEqual(waveGroups(crater, 10, makeRng(7)));
   });
+  it('the painted Millbrook keeps early waves on its first lane, then sends groups down both', () => {
+    const lanes = (n: number) => new Set(Array.from({ length: 20 }, (_, seed) => waveGroups(mill, n, makeRng(seed), true).q.map(s => s.path)).flat());
+    for (let n = 1; n < mill.painted!.split; n++) expect([...lanes(n)]).toEqual([0]);
+    expect([...lanes(mill.painted!.split)].sort()).toEqual([0, 1]);
+    expect([...lanes(mill.waves)].sort()).toEqual([0, 1]);
+  });
 });

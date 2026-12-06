@@ -11,4 +11,5 @@ npm run dev
 
 - Developer and agent guide: [AGENTS.md](AGENTS.md)
 - Art pipeline: [docs/ART.md](docs/ART.md)
+- Developer previews: [Asset Workshop](http://127.0.0.1:5173/mockups/) opens from the local title screen and collects animation, character, sprite, and map previews.
 - Patch notes: [src/patches.json](src/patches.json), which are also shown in game
