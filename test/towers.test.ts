@@ -14,7 +14,7 @@ const DT = 1 / 30;
 const game = (o: Partial<GameOptions> = {}) => { const g = makeGame({ map: 0, ...o }); g.wave = 1; g.gold = 10000; return g; };
 
 describe('stats match the 3.x game exactly', () => {
-  // the same structure window.__towerStats(ids) returns in 3.x; hashes recorded from it on 2026-11-24
+  // the same structure window.__towerStats(ids) returns in 3.x; hashes recorded from it on 2026-11-24, then re-recorded on 2026-12-07 for the Archer's 10 → 12 damage
   const snapshot = (ids: string[]) => {
     const g = makeGame({ map: 0, skills: ids }), out: Record<string, unknown> = {};
     for (const type of ['arrow', 'cannon', 'frost', 'tesla', 'flame'] as AttackType[]) {
@@ -25,8 +25,8 @@ describe('stats match the 3.x game exactly', () => {
     out.sell = sellRate(g); out.mortarDead = mortarDead(g);
     return JSON.stringify(out);
   };
-  it('with no War Council picks', () => expect(fnv(snapshot([]))).toBe(2913524451));
-  it('with every stat pick, Treasury and Mortar Crews', () => expect(fnv(snapshot([...Object.keys(SK_STAT), 'kingdom.treasury', 'cannon.mortar']))).toBe(3608278869));
+  it('with no War Council picks', () => expect(fnv(snapshot([]))).toBe(3903331009));
+  it('with every stat pick, Treasury and Mortar Crews', () => expect(fnv(snapshot([...Object.keys(SK_STAT), 'kingdom.treasury', 'cannon.mortar']))).toBe(3220011399));
 });
 
 describe('building, upgrading and selling', () => {

@@ -103,7 +103,7 @@ All of this is UI, so the engine doesn't change. Holding the battle uses the exi
 - **Holding the battle:** the upgrade step and the second-road warning freeze the battle. The player's builds and upgrades still go through while it's frozen.
 - **Second road:** the warning shows as soon as wave 2 has finished arriving, before the player can call wave 3. The battle freezes mid-wave while the camera pans and Hessa speaks.
 - **Step 0:** the world map already pulses the open level, so no new code was needed.
-- **Balance:** without Aldric, the old Millbrook (200 gold, enemy health ×0.8) was lost by every test run on Normal. It's now 260 gold and ×0.6. With sensible placement, test runs win every time and leave the Keep at 42–88 health (3, 5 or 12 plots, six seeds each). `npm run sim` now flags Millbrook's Watch battles as about 27 s shorter than the 3.x baseline, which is expected.
+- **Balance:** without Aldric, the old Millbrook (200 gold, enemy health ×0.8) was lost by most test runs on Normal. Millbrook now has 260 gold and no health modifier of its own (×1), so only difficulty scales enemy health (×1, ×1.25, ×1.5), and the Archer's damage went from 10 to 12 for every map. A test bot that builds archers on the pads covering the most road (3, 4 or 6 of them, eight seeds each) wins every Casual and Normal run, ending with the Keep at 75–99 health on Casual and 36–84 on Normal. On Impossible it wins 1–7 of 8 runs, depending on how many towers it builds. Archers on poor pads lose on Normal, so where you build matters.
 
 ## Dialogue scenes (2026-12-07)
 

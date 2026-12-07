@@ -4,10 +4,10 @@ export const TT = {
     cost: 60,
     range: 6.6,
     rate: 0.6,
-    dmg: 10,
+    dmg: 12,
     air: true,
     col: 0x3f8f3f,
-    dps: 17,
+    dps: 20,
   },
   cannon: {
     name: "Cannon",

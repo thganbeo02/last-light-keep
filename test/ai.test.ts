@@ -18,7 +18,8 @@ describe('Watch mode opening', () => {
   });
   it('gold starts at the map’s gold − 160, before anything it earns in the first 3 s', () => {
     const g = makeWatchGame({ map: 0, seed: 1 });
-    expect(g.gold).toBeGreaterThanOrEqual(MAPS[0].gold - 160);
+    const r = g.report.gold; // the AI may already buy in those 3 s: count its spending back
+    expect(g.gold + r.built + r.upgraded - r.kills - r.coal - r.early - r.clear - r.refunds).toBe(MAPS[0].gold - 160);
   });
 });
 

@@ -5,8 +5,8 @@ export const MAPS = [
     name: "Millbrook Lane",
     theme: "meadow",
     waves: 6,
-    gold: 260, // towers only, no hero: tuned so sensible placement holds on Normal (was 200 / 0.8 with Aldric)
-    hpBase: 0.6,
+    gold: 260, // towers only, no hero (was 200 with Aldric); difficulty alone scales enemy health
+    hpBase: 1,
     growth: [1.3, 1.36],
     plots: 12,
     castle: [42, 19],

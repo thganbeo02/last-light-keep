@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-07 — Millbrook balance: difficulty alone scales health
+
+- **No map modifier on Millbrook:** its enemy health is ×1, so only difficulty scales it (×1 Casual, ×1.25 Normal, ×1.5 Impossible). Gold stays 260.
+- **Archer damage 10 → 12** on every map, to carry Millbrook without a hero. Folded into the 0.2 patch note.
+- **Tests:** the 3.x tower-stat hashes were re-recorded. The Watch-opening gold check counts back what the AI buys in its first 3 s, and Aldric's downtime check allows the fall and respawn ticks.
+- **Checks:** 179 tests, typecheck and `git diff --check` passed. A bot building archers on the pads that cover the most road wins every Casual run and 23 of 24 Normal runs, and 1–7 of 8 Impossible runs.
+- **Known limits:** `npm run sim` now flags Highland Pass and Ember Crater as easier than 3.x (neither is in the MVP). Mire's Edge rose but stays within range.
+
 ## 2026-12-07 — Millbrook playtest, version 0.2
 
 - **Version 0.2, "The Millbrook Playtest":** a patch note covers the whole tutorial batch (LLK-4, 5, 7, 8 and 10): the guided opening, story scenes, wanted posters, Millbrook's towers-only balance and the new Settings.

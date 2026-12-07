@@ -43,7 +43,7 @@ describe('battle report', () => {
     expect(h.casts).toEqual(seen.casts);
     expect(h.falls).toBe(seen.falls);
     expect(h.fallWaves).toHaveLength(h.falls);
-    expect(h.down).toBeLessThanOrEqual(h.falls * HERO_RECOVERY + DT * h.falls);
+    expect(h.down).toBeLessThanOrEqual(h.falls * (HERO_RECOVERY + 2 * DT)); // the fall tick and the respawn tick both count
     if (hero === 'aldric') expect(h.taken).toBeGreaterThan(0); // Corwin fights from behind the line
     expect(r.waves).toHaveLength(g.wave);
     for (const t of g.towers.filter(t => t.type !== 'barracks' && t.type !== 'drum')) expect(r.towers[t.id].shots).toBe(t.shots);
