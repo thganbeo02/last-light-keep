@@ -56,9 +56,9 @@ describe('waves', () => {
     expect(g.countdown).toBeCloseTo(20, 0);
     run(g, 20.2); expect(g.wave).toBe(2);
   });
-  it('Millbrook’s wide road spawns three abreast without changing the wave count', () => {
+  it('Millbrook’s wide road spawns three abreast (from wave 2) without changing the wave count', () => {
     const wide = game({ wideRoad: true }), standard = game();
-    for (const g of [wide, standard]) run(g, 1.1, [{ do: 'callWave' }]);
+    for (const g of [wide, standard]) { tick(g, [{ do: 'devWave', n: 2 }]); run(g, 1.1, [{ do: 'callWave' }]); } // wave 2: wave 1 walks single file
     expect(wide.enemies).toHaveLength(3);
     expect(standard.enemies).toHaveLength(1);
     expect(wide.enemies.length + wide.spawnQ.length).toBe(standard.enemies.length + standard.spawnQ.length);
@@ -95,6 +95,17 @@ describe('waves', () => {
     run(g, 5); const left = g.countdown, gold = g.gold;
     sendWave(g, true);
     expect(g.gold - gold).toBe(Math.round(left * 2)); expect(g.wave).toBe(2);
+  });
+  it('a held battle waits for the player before every wave and pays no early bonus', () => {
+    const g = game(); run(g, 0.1, [{ do: 'holdWaves', on: true }, { do: 'callWave' }]);
+    for (let i = 0; i < 30 * 60 && g.spawnQ.length; i++) tick(g);
+    run(g, 60);
+    expect(g.wave).toBe(1);
+    const gold = g.gold; tick(g, [{ do: 'callWave' }]);
+    expect(g.wave).toBe(2); expect(g.gold).toBe(gold);
+    for (let i = 0; i < 30 * 60 && g.spawnQ.length; i++) tick(g);
+    tick(g, [{ do: 'holdWaves', on: false }]); run(g, 21);
+    expect(g.wave).toBe(3); // released: the countdown runs again
   });
   it('calling a wave early takes the seconds skipped off every spell cooldown', () => {
     const g = game(); run(g, 0.1, [{ do: 'callWave' }]);
@@ -143,5 +154,38 @@ describe('a whole battle', () => {
     const a = game({ seed: 1, map: 1 }), b = game({ seed: 2, map: 1 });
     playOut(a, 8); playOut(b, 8);
     expect([a.hp, a.gold, a.time]).not.toEqual([b.hp, b.gold, b.time]);
+  });
+});
+
+describe('testing-mode tools', () => {
+  it('jumps so the chosen wave comes next, then plays it', () => {
+    const g = game();
+    run(g, 1, [{ do: 'callWave' }]); run(g, 3);
+    expect(g.enemies.length + g.spawnQ.length).toBeGreaterThan(0);
+    run(g, DT, [{ do: 'devWave', n: 6 }]);
+    expect(g.wave).toBe(5); expect(g.enemies.length).toBe(0); expect(g.spawnQ.length).toBe(0);
+    run(g, DT, [{ do: 'callWave' }]);
+    expect(g.wave).toBe(6); expect(g.report.waves.length).toBe(6);
+    run(g, DT, [{ do: 'devWave', n: 99 }]); expect(g.wave).toBe(g.def.waves - 1);
+  });
+  it('adds gold and ends the battle either way', () => {
+    const g = game(); const gold = g.gold;
+    run(g, DT, [{ do: 'devGold', n: 1000 }]); expect(g.gold).toBe(gold + 1000);
+    const w = game(); expect(tick(w, [{ do: 'devEnd', win: true }]).some(e => e.t === 'victory')).toBe(true); expect(w.state).toBe('victory');
+    const l = game(); expect(tick(l, [{ do: 'devEnd', win: false }]).some(e => e.t === 'castleFalls')).toBe(true); expect(l.state).toBe('fallen'); expect(stars(l)).toBe(0);
+  });
+});
+
+describe('Millbrook wave 1', () => {
+  it('one archer on the tutor\'s plot (nearest the first bend) stops every goblin, on every difficulty', () => {
+    for (const difficulty of ['casual', 'normal', 'impossible'] as const) for (const seed of [1, 2, 3, 4, 5]) {
+      const g = game({ mode: 'play', wideRoad: true, difficulty, seed });
+      const P = g.map.paths[0], bend = smoothPath(P, P.len * .3);
+      const plot = g.spots.map((s, i) => [i, Math.hypot(s.x - bend.x, s.z - bend.z)]).sort((a, b) => a[1] - b[1])[0][0];
+      g.holdWaves = true;
+      tick(g, [{ do: 'build', type: 'arrow', plot }]); tick(g, [{ do: 'callWave' }]);
+      for (let i = 0; i < 30 * 90 && (g.spawnQ.length || g.enemies.length); i++) tick(g);
+      expect(g.hp, `${difficulty} seed ${seed}`).toBe(g.maxHp);
+    }
   });
 });

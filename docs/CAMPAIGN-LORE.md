@@ -62,7 +62,7 @@ The journey starts in late harvest. The ridge and Frostmere account for the shif
 
 **The battle.** The first tutorial uses one active cart route from the left, along the lower side of the orchard, around the right-hand bend toward the evacuation road at the upper right. Farm turnouts can remain visible as scenery. Keep the barn, windmill, orchard, and large sweep near the foreground readable in one view. The mill can stay where it is in the reference. The route and pad centers should be pinned to the illustration when it becomes playable.
 
-**The story.** Hessa has two carts left to send uphill. She has loaded the first with flour. The second carries seed grain for six farms. Goblin scouts arrive to mark doors and are followed by heavier raiders. Aldric holds the road while the last cart leaves. The player recovers a levy chit showing that a human officer already counted the mill's sacks. The mission ends with bread reaching the Keep and a reason to find who signed the order.
+**The story.** Hessa has two carts left to send uphill. She has loaded the first with flour. The second carries seed grain for six farms. Goblin scouts arrive to mark doors and are followed by heavier raiders. The villagers hold the road from Hessa's marked build sites while the last cart leaves; Aldric's column only reaches Greenvale after Millbrook (he joins in battle at 1-3, or 1-2 once it's built). The player recovers a levy chit showing that a human officer already counted the mill's sacks. The mission ends with bread reaching the Keep and a reason to find who signed the order.
 
 **Briefing line.** “The flour cart is gone. The seed cart still needs a horse. Give Hessa time to hitch one.”
 

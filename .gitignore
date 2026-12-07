@@ -5,3 +5,4 @@ art-src/
 /hero-viewer/standalone/
 /generated_images/
 /hero-viewer-claude/
+.linear-migration/

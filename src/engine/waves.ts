@@ -34,8 +34,10 @@ export function waveGroups(map: MapDef, n: number, rng: Rng, wideRoad = false): 
   for (const [type, c, gap] of groups) {
     const lanes = wideRoad && map.painted ? (n >= map.painted.split ? map.painted.lanes.length : 1) : map.paths.length;
     const path = int(rng, 0, lanes - 1);
-    if (!wideRoad || (type !== 'runner' && type !== 'soldier')) {
-      for (let i = 0; i < c; i++) q.push({ type, delay: i === 0 ? 2 : gap, path });
+    // Millbrook's wave 1 walks single file, 1.6 s apart, so the one archer the tutorial asks for can stop it.
+    const trickle = wideRoad && n === 1;
+    if (!wideRoad || trickle || (type !== 'runner' && type !== 'soldier')) {
+      for (let i = 0; i < c; i++) q.push({ type, delay: i === 0 ? 2 : trickle ? Math.max(gap, 1.6) : gap, path });
       continue;
     }
     for (let i = 0; i < c; i += 3) {

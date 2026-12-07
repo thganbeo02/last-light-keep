@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>New enemy card: three designs | Asset Workshop</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Skranji:wght@400;700&display=swap">
+<style>
+  :root { --f: "Skranji", system-ui, sans-serif; --ink: #3a2414; --dark: #1d1006; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #121916; color: #f2f3ee; font: 15px/1.45 system-ui, sans-serif; }
+  main { max-width: 1060px; margin: auto; padding: 28px 22px 60px; }
+  a { color: #f2ce85; }
+  h1 { font: 600 40px/1.1 Georgia, serif; margin: 14px 0 6px; }
+  h2 { font: 600 24px Georgia, serif; margin: 0 0 4px; color: #f2ce85; }
+  .lede, .note { color: #b2beb5; margin: 0 0 10px; max-width: 70ch; }
+  section { margin-top: 40px; }
+  /* each design sits on the real Millbrook painting, dimmed the way the game would dim it */
+  .stage { position: relative; height: 540px; border-radius: 12px; overflow: hidden; border: 1px solid #3d5044;
+    background: url(../src/art/battle/millbrook-lane.jpg) center/cover; display: grid; place-items: center; }
+  .stage::before { content: ""; position: absolute; inset: 0; background: rgba(15, 9, 3, .45); }
+  .stage > * { position: relative; }
+  .portrait { background: #e9d9ae url(../src/art/almanac/e_soldier.webp) center 30%/cover; }
+  button { font: 400 20px var(--f); cursor: pointer; }
+
+  /* ---------- A: Wanted poster ---------- */
+  .a { width: 330px; padding: 18px 20px 20px; background: #f3e3bb; color: var(--ink); border: 3px solid #4a2f14; border-radius: 4px;
+    box-shadow: 0 8px 0 var(--dark), 0 18px 40px rgba(0,0,0,.5); transform: rotate(-1.5deg); text-align: center;
+    clip-path: polygon(0 2%, 6% 0, 40% 1%, 70% 0, 100% 2%, 99% 40%, 100% 75%, 98% 100%, 60% 99%, 25% 100%, 1% 98%, 0 60%); }
+  .a .nail { position: absolute; top: 8px; left: 50%; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: radial-gradient(#9a9a9a, #3a3a3a); }
+  .a .kick { font: 400 15px var(--f); letter-spacing: .25em; color: #8a2b16; margin-top: 8px; }
+  .a h3 { font: 400 34px/1 var(--f); margin: 2px 0 10px; }
+  .a .portrait { height: 170px; border: 3px solid var(--ink); filter: sepia(.35); position: relative; }
+  .a .stamp { position: absolute; right: -10px; bottom: 10px; transform: rotate(-12deg); font: 400 17px var(--f); color: #b0301a;
+    border: 3px solid #b0301a; padding: 2px 8px; border-radius: 4px; background: rgba(243,227,187,.85); }
+  .a p { margin: 10px 0 8px; font: 400 15px/1.3 var(--f); }
+  .a dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; margin: 0 0 12px; text-align: left; font: 400 14px var(--f); }
+  .a dt { color: #7a5a3a; } .a dd { margin: 0; }
+  .a .pips i { display: inline-block; width: 14px; height: 9px; margin-right: 3px; border-radius: 2px; background: #d8c393; border: 1.5px solid var(--ink); }
+  .a .pips i.on { background: #b0301a; }
+  .a button { padding: 6px 30px; border-radius: 50px; border: 3px solid var(--dark); background: #b0301a; color: #fff3d6; box-shadow: 0 4px 0 var(--dark); }
+
+  /* ---------- B: Field journal ---------- */
+  .b { width: 640px; display: grid; grid-template-columns: 1fr 1fr; background: #f6ebcd; color: var(--ink); border: 4px solid #4a2f14;
+    border-radius: 10px; box-shadow: 0 8px 0 var(--dark), 0 18px 40px rgba(0,0,0,.5); position: relative; }
+  .b::after { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: 22px; margin-left: -11px; background: linear-gradient(90deg, transparent, rgba(74,47,20,.25), transparent); }
+  .b .ribbon { position: absolute; top: -4px; left: 26px; padding: 8px 12px 18px; background: #4f8f28; color: #f6ffe9; font: 400 15px var(--f);
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%); }
+  .b .left { padding: 46px 26px 22px; }
+  .b .portrait { height: 220px; border-radius: 4px; transform: rotate(-2deg); box-shadow: 0 3px 8px rgba(0,0,0,.25); position: relative; }
+  .b .tape { position: absolute; top: -9px; left: 50%; width: 70px; height: 20px; margin-left: -35px; background: rgba(240,225,170,.8); transform: rotate(3deg); }
+  .b .cap { font: 400 13px var(--f); color: #7a5a3a; text-align: center; margin-top: 10px; }
+  .b .right { padding: 26px 28px 22px; display: flex; flex-direction: column; }
+  .b h3 { font: 400 32px/1 var(--f); margin: 0 0 4px; }
+  .b .sub { font: 400 14px var(--f); color: #7a5a3a; margin-bottom: 14px; }
+  .b ul { list-style: none; padding: 0; margin: 0 0 12px; font: 400 15px/1.35 var(--f); }
+  .b li { padding-left: 24px; position: relative; margin-bottom: 7px; }
+  .b li::before { position: absolute; left: 0; font-weight: 700; }
+  .b li.bad::before { content: "▲"; color: #b0301a; } .b li.ok::before { content: "●"; color: #8a6a3a; } .b li.tip::before { content: "★"; color: #4f8f28; }
+  .b .tipbox { margin-top: auto; padding: 8px 12px; border: 2px dashed #b89a68; border-radius: 8px; font: 400 14px var(--f); }
+  .b button { align-self: flex-end; margin-top: 12px; padding: 6px 26px; border-radius: 10px; border: 3px solid #2e5a16; background: #4f8f28; color: #f6ffe9; box-shadow: 0 4px 0 #1d3a0c; }
+
+  /* ---------- C: Herald plaque ---------- */
+  .stage.c-stage { place-items: start center; padding-top: 34px; }
+  .c { width: 560px; display: grid; grid-template-columns: 150px 1fr; align-items: center; padding: 14px 20px 14px 0;
+    background: linear-gradient(#5a3a1c, #3d2610); border: 4px solid #1d1006; border-radius: 16px; color: #f6ebcd;
+    box-shadow: inset 0 0 0 3px #c9963c, 0 8px 0 var(--dark), 0 18px 40px rgba(0,0,0,.5); margin-left: 60px; }
+  .c .medal { width: 168px; height: 168px; margin: -40px 0 -40px -60px; border-radius: 50%; border: 6px solid #c9963c; outline: 4px solid #1d1006;
+    box-shadow: 0 6px 0 var(--dark); position: relative; }
+  .c .medal::after { content: "NEW"; position: absolute; bottom: -10px; left: 50%; transform: translateX(-50%); padding: 2px 12px; border-radius: 20px;
+    background: #d8402a; border: 3px solid #1d1006; font: 400 15px var(--f); color: #fff; }
+  .c .kick { font: 400 13px var(--f); letter-spacing: .2em; color: #f2c14e; }
+  .c h3 { font: 400 30px/1.05 var(--f); margin: 0 0 6px; }
+  .c p { margin: 0 0 10px; font: 400 14.5px/1.3 var(--f); color: #e8d9b4; }
+  .c .bars { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; align-items: center; font: 400 13px var(--f); margin-bottom: 10px; }
+  .c .bar { height: 9px; border-radius: 5px; background: rgba(0,0,0,.45); overflow: hidden; } .c .bar i { display: block; height: 100%; background: linear-gradient(90deg, #f2c14e, #e07a1f); }
+  .c .row { display: flex; align-items: center; gap: 10px; }
+  .c .weak { font: 400 13.5px var(--f); color: #9fd27a; flex: 1; }
+  .c button { padding: 5px 22px; border-radius: 10px; border: 3px solid #1d1006; background: #f2c14e; color: #3a2414; box-shadow: 0 4px 0 #1d1006; }
+
+  /* ---------- several new enemies (A's poster style), at most three at once ---------- */
+  .p { position: relative; background: #f3e3bb; color: var(--ink); border: 3px solid #4a2f14; border-radius: 4px; text-align: center;
+    box-shadow: 0 6px 0 var(--dark), 0 14px 30px rgba(0,0,0,.45); font-family: var(--f);
+    clip-path: polygon(0 2%, 6% 0, 40% 1%, 70% 0, 100% 2%, 99% 40%, 100% 75%, 98% 100%, 60% 99%, 25% 100%, 1% 98%, 0 60%); }
+  .p .nail { position: absolute; top: 7px; left: 50%; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: radial-gradient(#9a9a9a, #3a3a3a); }
+  .p .kick { font-size: 12px; letter-spacing: .25em; color: #8a2b16; margin-top: 8px; }
+  .p h4 { font: 400 22px/1 var(--f); margin: 2px 0 8px; }
+  .p .pic { height: 110px; border: 3px solid var(--ink); filter: sepia(.35); background: #e9d9ae center 30%/cover; position: relative; }
+  .p .stamp { position: absolute; right: -6px; bottom: 6px; transform: rotate(-12deg); font-size: 12px; color: #b0301a; border: 2px solid #b0301a; padding: 1px 6px; border-radius: 4px; background: rgba(243,227,187,.85); }
+  .p p { margin: 8px 0 6px; font-size: 13px; line-height: 1.25; }
+  .p dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; margin: 0; text-align: left; font-size: 12.5px; }
+  .p dt { color: #7a5a3a; } .p dd { margin: 0; }
+  .p .pips i { display: inline-block; width: 11px; height: 7px; margin-right: 2px; border-radius: 2px; background: #d8c393; border: 1.5px solid var(--ink); }
+  .p .pips i.on { background: #b0301a; }
+  .e-runner { background-image: url(../src/art/almanac/e_runner.webp) !important; }
+  .e-soldier { background-image: url(../src/art/almanac/e_soldier.webp) !important; }
+  .e-brute { background-image: url(../src/art/almanac/e_brute.webp) !important; }
+  .redbtn { padding: 6px 30px; border-radius: 50px; border: 3px solid var(--dark); background: #b0301a; color: #fff3d6; box-shadow: 0 4px 0 var(--dark); }
+
+  /* M1: notice board */
+  .m1 { width: 760px; padding: 14px 18px 18px; border-radius: 10px; background: linear-gradient(#7a5230, #5a3a1c); border: 4px solid var(--dark);
+    box-shadow: inset 0 0 0 3px #9a6a3a, 0 8px 0 var(--dark), 0 18px 40px rgba(0,0,0,.5); text-align: center; }
+  .m1 .plank { display: inline-block; margin: -30px 0 12px; padding: 6px 22px; background: #c9963c; border: 3px solid var(--dark); border-radius: 6px; font: 400 20px var(--f); color: var(--ink); }
+  .m1 .row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 14px; }
+  .m1 .p { padding: 12px 12px 14px; }
+  .m1 .p:nth-child(1) { transform: rotate(-2deg); } .m1 .p:nth-child(2) { transform: rotate(1deg) translateY(6px); } .m1 .p:nth-child(3) { transform: rotate(-1deg); }
+
+  /* M2: fanned stack */
+  .m2 { position: relative; width: 300px; height: 430px; }
+  .m2 .p { position: absolute; inset: 0; padding: 14px 16px 16px; }
+  .m2 .p.b1 { transform: rotate(9deg) translate(70px, 10px); filter: brightness(.8); }
+  .m2 .p.b2 { transform: rotate(-8deg) translate(-70px, 14px); filter: brightness(.8); }
+  .m2 .p.front { transform: rotate(-1.5deg); }
+  .m2 .p.front .pic { height: 150px; }
+  .m2 .nav { position: absolute; left: 0; right: 0; bottom: -64px; display: flex; align-items: center; justify-content: center; gap: 14px; font: 400 15px var(--f); color: #f6ebcd; }
+  .m2 .dots i { display: inline-block; width: 10px; height: 10px; margin: 0 3px; border-radius: 50%; background: rgba(246,235,205,.4); border: 2px solid var(--dark); }
+  .m2 .dots i.on { background: #f2c14e; }
+
+  /* M3: main poster + sighted list */
+  .m3 { display: grid; grid-template-columns: 300px 220px; gap: 0; align-items: center; }
+  .m3 .p { padding: 14px 16px 16px; transform: rotate(-1.5deg); z-index: 1; }
+  .m3 .p .pic { height: 150px; }
+  .m3 .side { margin-left: -6px; padding: 16px 14px 16px 20px; background: #3d2610; border: 3px solid var(--dark); border-left: 0; border-radius: 0 12px 12px 0;
+    box-shadow: inset 0 0 0 2px #9a6a3a, 0 6px 0 var(--dark); color: #f6ebcd; font-family: var(--f); }
+  .m3 .side h5 { margin: 0 0 10px; font: 400 13px var(--f); letter-spacing: .2em; color: #f2c14e; }
+  .m3 .tab { display: grid; grid-template-columns: 48px 1fr; gap: 10px; align-items: center; padding: 6px; margin-bottom: 8px; border-radius: 8px; border: 2px solid transparent; }
+  .m3 .tab.on { background: rgba(242,193,78,.15); border-color: #f2c14e; }
+  .m3 .tab .th { width: 48px; height: 48px; border-radius: 50%; border: 3px solid #c9963c; background: #e9d9ae center 25%/cover; }
+  .m3 .tab b { display: block; font-weight: 400; font-size: 15px; } .m3 .tab small { font-size: 11.5px; color: #e8d9b4; opacity: .8; }
+  .m3 .side .redbtn { width: 100%; margin-top: 6px; font-size: 17px; }
+</style>
+</head>
+<body>
+<main>
+  <a href="./">← Asset Workshop</a>
+  <h1>New enemy card</h1>
+  <p class="lede">Three directions for the card that introduces an enemy the first time it appears. Each uses the painted Orc Spearman, which arrives in Millbrook's wave 2, on the dimmed battle painting.</p>
+
+  <section>
+    <h2>A · Wanted poster</h2>
+    <p class="note">A notice nailed up by the villagers. It's tall and narrow and fits the farm setting. Stats appear as short threat bars, not numbers.</p>
+    <div class="stage">
+      <div class="a"><span class="nail"></span>
+        <div class="kick">BEWARE</div>
+        <h3>Orc Spearman</h3>
+        <div class="portrait"><span class="stamp">NEW ENEMY</span></div>
+        <p>The backbone of the horde. Its shield blunts arrows.</p>
+        <dl>
+          <dt>Health</dt><dd class="pips"><i class="on"></i><i class="on"></i><i></i><i></i></dd>
+          <dt>Speed</dt><dd class="pips"><i class="on"></i><i class="on"></i><i></i><i></i></dd>
+          <dt>Armour</dt><dd class="pips"><i class="on"></i><i class="on"></i><i></i><i></i></dd>
+          <dt>Weak to</dt><dd>Tesla Coil, Frost Spire</dd>
+        </dl>
+        <button type="button">Got it</button>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>B · Field journal</h2>
+    <p class="note">Hessa's notebook, open on a spread. The left page holds the taped-in portrait and the right page holds her notes. It matches the almanac and leaves room for a tip about how to beat the enemy.</p>
+    <div class="stage">
+      <div class="b"><span class="ribbon">New enemy</span>
+        <div class="left"><div class="portrait"><span class="tape"></span></div><div class="cap">Seen on the lane, wave 2</div></div>
+        <div class="right">
+          <h3>Orc Spearman</h3>
+          <div class="sub">The backbone of the horde</div>
+          <ul>
+            <li class="bad">Shield blunts arrows</li>
+            <li class="ok">Tougher than a goblin, a bit slower</li>
+            <li class="ok">Long spear reaches past soldiers</li>
+          </ul>
+          <div class="tipbox">★ Hessa: "Frost or a Tesla Coil gets straight through that shield."</div>
+          <button type="button">Noted</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>C · Herald plaque</h2>
+    <p class="note">A compact wooden plaque at the top of the screen, with a round portrait that breaks out of the frame. It covers the least of the battlefield, so it could also slide in without pausing on later maps.</p>
+    <div class="stage c-stage">
+      <div class="c">
+        <div class="medal portrait"></div>
+        <div>
+          <div class="kick">A NEW FOE APPROACHES</div>
+          <h3>Orc Spearman</h3>
+          <p>The backbone of the horde. Its shield blunts arrows.</p>
+          <div class="bars">
+            <span>Health</span><span class="bar"><i style="width:45%"></i></span>
+            <span>Speed</span><span class="bar"><i style="width:50%"></i></span>
+            <span>Armour</span><span class="bar"><i style="width:30%"></i></span>
+          </div>
+          <div class="row"><span class="weak">Weak to Tesla Coil, Frost Spire</span><button type="button">Got it</button></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <h1 style="margin-top:56px">Several new enemies at once</h1>
+  <p class="lede">When one wave brings more than one new enemy type, they're introduced together. A wave introduces at most three; any more wait for a later wave. The examples use the goblin, orc and ogre.</p>
+
+  <section>
+    <h2>M1 · Notice board</h2>
+    <p class="note">All the posters are pinned side by side on one wooden board, with one "Got it" for the lot. You can compare them at a glance, but each poster is smaller, so the descriptions have to stay short.</p>
+    <div class="stage" style="height:600px">
+      <div class="m1"><div class="plank">3 new enemies sighted</div>
+        <div class="row"><div class="p "><span class="nail"></span><div class="kick">BEWARE</div><h4>Goblin Raider</h4><div class="pic e-runner"><span class="stamp">NEW</span></div><p>Fast and fragile. Comes in packs.</p><dl><dt>Health</dt><dd class="pips"><i class="on"></i><i></i><i></i><i></i></dd><dt>Speed</dt><dd class="pips"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></dd><dt>Armour</dt><dd class="pips"><i></i><i></i><i></i><i></i></dd><dt>Weak to</dt><dd>Cannon splash, Flame Tower</dd></dl></div><div class="p "><span class="nail"></span><div class="kick">BEWARE</div><h4>Orc Spearman</h4><div class="pic e-soldier"><span class="stamp">NEW</span></div><p>The backbone of the horde. Its shield blunts arrows.</p><dl><dt>Health</dt><dd class="pips"><i class="on"></i><i class="on"></i><i></i><i></i></dd><dt>Speed</dt><dd class="pips"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></dd><dt>Armour</dt><dd class="pips"><i class="on"></i><i class="on"></i><i></i><i></i></dd><dt>Weak to</dt><dd>Tesla Coil, Frost Spire</dd></dl></div><div class="p "><span class="nail"></span><div class="kick">BEWARE</div><h4>Ogre Brute</h4><div class="pic e-brute"><span class="stamp">NEW</span></div><p>Huge and slow. Shrugs off small hits.</p><dl><dt>Health</dt><dd class="pips"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></dd><dt>Speed</dt><dd class="pips"><i class="on"></i><i class="on"></i><i></i><i></i></dd><dt>Armour</dt><dd class="pips"><i class="on"></i><i></i><i></i><i></i></dd><dt>Weak to</dt><dd>Frost Spire, Cannon</dd></dl></div></div>
+        <button type="button" class="redbtn">Got it</button>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>M2 · Fanned stack</h2>
+    <p class="note">The full-size poster from design A sits in front, with the others fanned out behind it. Next flips to the following poster, the dots show how many are left, and the last poster says "Got it". This is the most detail per enemy, but it takes one click per poster.</p>
+    <div class="stage" style="height:600px;padding-bottom:60px">
+      <div class="m2"><div class="p b1"><span class="nail"></span><div class="kick">BEWARE</div><h4>Ogre Brute</h4><div class="pic e-brute"><span class="stamp">NEW</span></div><p>Huge and slow. Shrugs off small hits.</p><dl><dt>Health</dt><dd class="pips"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></dd><dt>Speed</dt><dd class="pips"><i class="on"></i><i class="on"></i><i></i><i></i></dd><dt>Armour</dt><dd class="pips"><i class="on"></i><i></i><i></i><i></i></dd><dt>Weak to</dt><dd>Frost Spire, Cannon</dd></dl></div><div class="p b2"><span class="nail"></span><div class="kick">BEWARE</div><h4>Orc Spearman</h4><div class="pic e-soldier"><span class="stamp">NEW</span></div><p>The backbone of the horde. Its shield blunts arrows.</p><dl><dt>Health</dt><dd class="pips"><i class="on"></i><i class="on"></i><i></i><i></i></dd><dt>Speed</dt><dd class="pips"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></dd><dt>Armour</dt><dd class="pips"><i class="on"></i><i class="on"></i><i></i><i></i></dd><dt>Weak to</dt><dd>Tesla Coil, Frost Spire</dd></dl></div><div class="p front"><span class="nail"></span><div class="kick">BEWARE</div><h4>Goblin Raider</h4><div class="pic e-runner"><span class="stamp">NEW</span></div><p>Fast and fragile. Comes in packs.</p><dl><dt>Health</dt><dd class="pips"><i class="on"></i><i></i><i></i><i></i></dd><dt>Speed</dt><dd class="pips"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></dd><dt>Armour</dt><dd class="pips"><i></i><i></i><i></i><i></i></dd><dt>Weak to</dt><dd>Cannon splash, Flame Tower</dd></dl></div>
+        <div class="nav"><span class="dots"><i class="on"></i><i></i><i></i></span><button type="button" class="redbtn">Next ›</button></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>M3 · Featured poster with a sighted list</h2>
+    <p class="note">One poster at full size, with a "Sighted" list attached on the right. Clicking a name swaps the poster, and one "Got it" closes everything. It's a single click if the player doesn't care to read, and full detail if they do.</p>
+    <div class="stage" style="height:560px">
+      <div class="m3"><div class="p "><span class="nail"></span><div class="kick">BEWARE</div><h4>Orc Spearman</h4><div class="pic e-soldier"><span class="stamp">NEW</span></div><p>The backbone of the horde. Its shield blunts arrows.</p><dl><dt>Health</dt><dd class="pips"><i class="on"></i><i class="on"></i><i></i><i></i></dd><dt>Speed</dt><dd class="pips"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></dd><dt>Armour</dt><dd class="pips"><i class="on"></i><i class="on"></i><i></i><i></i></dd><dt>Weak to</dt><dd>Tesla Coil, Frost Spire</dd></dl></div>
+        <div class="side"><h5>SIGHTED</h5>
+          <div class="tab"><span class="th e-runner"></span><span><b>Goblin Raider</b><small>Fast, fragile</small></span></div>
+          <div class="tab on"><span class="th e-soldier"></span><span><b>Orc Spearman</b><small>Shield blunts arrows</small></span></div>
+          <div class="tab"><span class="th e-brute"></span><span><b>Ogre Brute</b><small>Huge and slow</small></span></div>
+          <button type="button" class="redbtn">Got it</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+</body>
+</html>

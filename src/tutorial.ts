@@ -1,0 +1,133 @@
+// First-time teaching steps (docs/TUTORIAL.md). Pure: main.js builds a Snap from the engine's battle each frame, asks
+// nextStep() what to show, then draws the card and pointer and holds the battle when a step says so.
+
+import { lerp, smooth } from './engine/math.ts';
+
+/** What the steps look at, read from the engine battle (G) by main.js. */
+export interface Snap {
+  map: string;
+  wave: number;
+  spawning: boolean; // the current wave still has enemies to send
+  calm: boolean; // nothing left to send and nothing on the road
+  towers: number;
+  topLevel: number; // the highest tower level built
+  gold: number;
+  upgradeCost: number; // the cheapest upgrade available now (Infinity when none)
+  enemies: string[]; // enemy types on the road
+}
+
+/** Where the pointer goes: main.js resolves these to the screen. A `pan` moves the camera along that road first. */
+export type Target = 'plot' | 'wave' | 'tower' | { pan: 0 | 1 };
+
+/**
+ * Hand-traced chevron routes (world x, z), by map and road. A road without one uses the engine's path.
+ */
+export const PAN_ROUTES: Record<string, Record<number, [number, number][]>> = {
+  mill: {
+    0: [[-31.5, 6.7], [-30, 6.9], [-28.5, 7.1], [-26.9, 7.1], [-25.4, 7.1], [-23.9, 6.9], [-22.3, 6.7], [-20.8, 6.4], [-19.2, 5.8],
+      [-17.7, 5], [-16.2, 4.2], [-14.6, 3.6], [-13.1, 3.5], [-11.6, 3.7], [-10, 4.2], [-8.5, 5.2], [-7.3, 7], [-7, 8.5],
+      [-6.2, 10.5], [-5, 11.9], [-3.5, 12.8], [-2, 13.3], [-0.4, 13.5], [1.1, 13.3], [2.7, 12.9], [4.2, 12.1], [5.7, 11.5],
+      [7.3, 11.2], [8.8, 11.3], [11.1, 11.4], [12.6, 11.1], [14.4, 10.3], [15.6, 9.1], [16.3, 7.6], [16.3, 5.7], [15.7, 4.1],
+      [14.7, 3], [13.6, 1.8], [13.1, 0.3], [13.3, -1.2], [14.6, -2.8], [16.2, -3.9], [17.9, -5.1], [18.3, -5.4]],
+  },
+};
+
+interface TutorView { x: number; z: number; zoom: number }
+const MILL_SHOTS = [
+  [{ x: -6, z: 4, zoom: 1.1 }, { x: 6, z: -2.5, zoom: 1.12 }],
+  [{ x: -5, z: 3.4, zoom: 1.08 }, { x: -3, z: 0.9, zoom: 1.12 }],
+] as const;
+export const TUTOR_PAN_SECONDS = 5;
+
+export function easeTutorView(from: TutorView, to: TutorView, progress: number): TutorView {
+  const t = smooth(progress, 0, 1);
+  return { x: lerp(from.x, to.x, t), z: lerp(from.z, to.z, t), zoom: lerp(from.zoom, to.zoom, t) };
+}
+
+export function tutorPanView(road: 0 | 1, elapsed: number, from: TutorView): TutorView {
+  const [first, last] = MILL_SHOTS[road];
+  const entry = 0.85;
+  return elapsed < entry ? easeTutorView(from, first, elapsed / entry)
+    : easeTutorView(first, last, (elapsed - entry) / (TUTOR_PAN_SECONDS - entry));
+}
+
+export interface Step {
+  id: string;
+  line: string; // Hessa's words on the card
+  target?: Target;
+  hold?: boolean; // pause the battle until the step is done
+  talk?: boolean; // a dialogue scene (src/content/dialogue.ts, same id) instead of a card
+  ack?: boolean; // done when the player clicks the card's button
+  auto?: number; // with ack: no button; the card leaves on its own this many seconds after its pan, or on any key or click
+  when(s: Snap): boolean;
+  done?(s: Snap): boolean;
+}
+
+export const STEPS: Record<string, Step[]> = {
+  mill: [
+    { id: 'talk.mill.open', talk: true, line: '', hold: true, ack: true,
+      when: s => s.wave === 0, done: s => s.towers > 0 || s.wave > 0 },
+    { id: 'mill.look', line: 'They come in from the left. The Keep is up the hill.', target: { pan: 0 }, ack: true, auto: 5,
+      when: s => s.wave === 0, done: s => s.towers > 0 || s.wave > 0 },
+    { id: 'mill.build', line: 'Build on a marked plot. Archers are cheap and quick.', target: 'plot',
+      when: s => s.wave === 0, done: s => s.towers > 0 },
+    { id: 'mill.wave', line: 'Ready when you are. Call the first wave.', target: 'wave',
+      when: s => s.towers > 0, done: s => s.wave > 0 },
+    // Orcs arrive in wave 2 and the ogre in wave 6, so their warnings play in the quiet before.
+    { id: 'talk.mill.orcs', talk: true, line: '', hold: true, ack: true,
+      when: s => s.wave >= 1 && s.calm, done: s => s.wave >= 3 },
+    { id: 'mill.upgrade', line: 'Your archers can do better. Upgrade the tower.', target: 'tower', hold: true,
+      when: s => s.wave >= 1 && s.calm && s.gold >= s.upgradeCost, done: s => s.topLevel >= 2 },
+    { id: 'talk.mill.road2', talk: true, line: '', target: { pan: 1 }, hold: true, ack: true,
+      when: s => s.wave === 2 && !s.spawning, done: s => s.wave >= 3 },
+    { id: 'mill.early', line: 'Call the next wave early for bonus gold.', target: 'wave',
+      when: s => s.wave >= 3 && !s.spawning, done: s => s.wave >= 4 },
+    { id: 'talk.mill.ogre', talk: true, line: '', hold: true, ack: true,
+      when: s => s.wave >= 5 && !s.spawning },
+  ],
+};
+
+/** Steps that wait for the player to click the card instead of acting in the battle. */
+export const needsAck = (step: Step) => !!step.ack;
+
+/**
+ * What to show now. `learned` holds the ids already done (saved across battles and devices); `acked` the ids whose card
+ * the player clicked this battle. Returns the first step whose moment has come, if any, and the ids that just became
+ * learned, including steps the player finished their own way before being asked.
+ */
+export function nextStep(s: Snap, learned: ReadonlySet<string>, acked: ReadonlySet<string> = new Set()) {
+  const steps = (STEPS[s.map] || []).filter(st => !learned.has(st.id));
+  const done = steps.filter(st => st.done?.(s) || (st.ack && acked.has(st.id))).map(st => st.id);
+  const step = steps.find(st => !done.includes(st.id) && st.when(s));
+  return { step: step ?? null, done };
+}
+
+/** The battle holds while the shown step asks for it, and Millbrook's waves wait for the player until 'mill.early'. */
+export const holdsWaves = (map: string, learned: ReadonlySet<string>, shown: Step | null) =>
+  map === 'mill' && !learned.has('mill.early') && shown?.id !== 'mill.early';
+
+/** The wanted poster's threat bars (LLK-8): 0–4 pips each, from an enemy's stats. Magic resistance shows only when it has some. */
+export function enemyPips(e: { hp: number; speed: number; armor?: number; mr?: number }) {
+  const tier = (v: number, cuts: number[]) => cuts.filter(c => v >= c).length;
+  const rows: [string, number][] = [
+    ['Health', 1 + tier(e.hp, [60, 120, 400])],
+    ['Speed', 1 + tier(e.speed, [1, 1.7, 2.4])],
+    ['Armour', tier(e.armor || 0, [0.01, 0.25, 0.5, 0.8])],
+  ];
+  if (e.mr) rows.push(['Magic resist', tier(e.mr, [0.01, 0.25, 0.5, 0.8])]);
+  return rows;
+}
+
+/** The new enemy types a wave brings, in arrival order, at most `cap` of them: one poster card introduces them together. */
+export const newEnemies = (types: readonly string[], learned: ReadonlySet<string>, cap = 3) =>
+  [...new Set(types)].filter(t => !learned.has('enemy.' + t)).slice(0, cap);
+
+/** A two- or three-word summary for the poster's Sighted list, from the same pips as its bars. */
+export function enemyTraits(rows: [string, number][]) {
+  const p = Object.fromEntries(rows), out: string[] = [];
+  if (p.Speed >= 4) out.push('Fast'); else if (p.Speed <= 1) out.push('Slow');
+  if (p.Health >= 3) out.push('Tough'); else if (p.Health <= 1) out.push('Fragile');
+  if (p.Armour >= 2) out.push('Armoured');
+  if (p['Magic resist'] >= 2) out.push('Resists magic');
+  return out.slice(0, 2).join(', ') || 'Steady';
+}

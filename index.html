@@ -25,7 +25,7 @@
     <div class="t-load" role="status"><img src="/src/art/loading-lantern.webp" alt="" width="15" height="30"><span>Loading the realm&hellip;</span></div>
     <button id="bplay" class="big primary" type="button">Play</button>
     <button id="tnotes" class="t-notes" type="button">Patch notes <small></small></button>
-    <p class="hint">Tap a stone plot to build. Tap an enemy to see its stats. Drag to move, pinch or scroll to zoom.</p>
+    <p class="hint" id="titleHint">Tap a stone plot to build. Tap an enemy to see its stats. Drag to move, pinch or scroll to zoom.</p>
   </div>
 </div>
 <div id="end" class="ui" hidden><div class="card">
@@ -62,8 +62,29 @@
     <button id="brestart" type="button">Restart</button>
     <button id="bquit" type="button">World map</button>
   </div>
+  <div id="pzDev" class="pz-dev" hidden>
+    <b>Testing</b>
+    <label>Wave <input id="dvWave" type="number" min="1" value="1"></label><button id="dvJump" type="button">Jump</button>
+    <button id="dvGold" type="button">+1000 gold</button><button id="dvWin" type="button">Win now</button><button id="dvLose" type="button">Lose now</button>
+  </div>
   <button id="bbook2" type="button" class="pz-book">Almanac</button>
   <p class="pz-n">Space or Esc to resume</p>
+</div></div>
+<div id="setc" class="ui" hidden><div class="pz" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+  <header class="pz-head"><h2 id="setTitle">Settings</h2></header>
+  <section id="setDev" class="set-dev" hidden>
+    <h3>Testing</h3>
+    <label class="set-row"><input id="setTesting" type="checkbox"> Testing mode <small>every level, tower and upgrade open</small></label>
+    <button id="setReplay" type="button">Replay tutorial</button>
+    <small id="setReplayNote">The next Millbrook battle shows every tutorial step and scene again.</small>
+  </section>
+  <section class="set-dev">
+    <h3>Progress</h3>
+    <button id="setReset" type="button">Reset all progress</button>
+    <small>Erases stars, War Council picks and tutorial progress, here and in the cloud save.</small>
+  </section>
+  <button id="setClose" type="button" class="pz-book">Close</button>
+  <p id="setBuild" class="pz-n"></p>
 </div></div>
 <div id="einfo" class="ui card" hidden>
   <div class="ph"><i id="edot"></i><b id="ename"></b><button id="eclose" aria-label="Close">&#x2715;</button></div>
@@ -71,10 +92,12 @@
   <div id="ekv" class="kv"></div>
   <div id="edesc" class="note"></div>
 </div>
+<div id="talk" class="ui" hidden><div id="talkPic" aria-hidden="true"><b></b><i></i></div><div class="tk-box"><span id="talkName"></span><p id="talkT" aria-live="polite"></p><i class="tk-more" aria-hidden="true">&#9662;</i><button id="talkSkip" type="button">Skip</button></div></div>
+<div id="wanted" class="ui" hidden role="dialog" aria-modal="true" aria-labelledby="wnName"><div class="wn-wrap"><div class="wn"><span class="wn-nail" aria-hidden="true"></span><div class="wn-k">Beware</div><h3 id="wnName"></h3><div id="wnPic"><span class="wn-stamp">New enemy</span></div><p id="wnDesc"></p><dl id="wnStats"></dl><button id="wnOk" type="button">Got it</button></div><div id="wnSide" class="wn-side" hidden><h4>Sighted</h4><div id="wnList" role="tablist" aria-label="New enemies"></div><button id="wnAll" type="button">Got it</button></div></div></div>
 <div id="tut" class="ui" hidden role="status"><b class="tut-k">Tip</b><p id="tutT"></p><button id="tutOk" type="button">Got it</button></div>
 <div id="wmap" class="ui" hidden>
   <div class="w-top"><h2>The Ashen March</h2><span class="w-total" aria-label="Stars earned"><i>&#9733;</i><span id="wstars">0 / 33</span></span>
-    <button id="wup" type="button">Upgrades</button><button id="wbook" type="button">Almanac</button><button id="wnotes" type="button">Notes</button><button id="wback" type="button">Title</button></div>
+    <button id="wup" type="button">Upgrades</button><button id="wbook" type="button">Almanac</button><button id="wnotes" type="button">Notes</button><button id="wset" type="button">&#9881; Settings</button><button id="wback" type="button">Title</button></div>
   <div id="wsurf" aria-label="World map of the Ashen March. Drag or use arrow keys to pan, and scroll or pinch to zoom."><div id="wlabels"><img id="wterrain" alt="" draggable="false"></div></div>
   <div id="wtoast" role="status" hidden></div>
 </div>
@@ -88,10 +111,10 @@
     <div class="b-ens" id="bTowers"></div>
     <div class="b-sect">Enemies you will face</div>
     <div class="b-ens" id="bEnemies"></div>
-    <div class="b-sect">Difficulty</div>
+    <div class="b-sect" id="bDiffSect">Difficulty</div>
     <div class="b-diff" id="bDiff" role="group" aria-label="Difficulty"></div>
     <p class="b-note" id="bDiffNote"></p>
-    <div class="b-sect">Choose your hero</div>
+    <div class="b-sect" id="bHeroSect">Choose your hero</div>
     <div id="briefHeroes" class="hero-picks" role="group" aria-label="Choose your hero"></div>
     <div class="b-foot"><span class="b-best" id="bBest"></span><button id="bStart" type="button">Start battle</button></div>
   </div>

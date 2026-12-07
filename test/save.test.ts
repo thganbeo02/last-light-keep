@@ -63,6 +63,12 @@ describe('mergeSave', () => {
     expect(mergeSave(laptop(), { stars: { millbrook: 1 } }).stars).toEqual(laptop().stars);
   });
 
+  it('keeps every tutorial step learned on either copy, and a save without any still merges', () => {
+    const a = mergeSave({ stars: {}, learned: ['mill.look', 'mill.build'] }, { stars: {}, learned: ['mill.build', 'mill.wave'] });
+    expect(a.learned).toEqual(['mill.look', 'mill.build', 'mill.wave']);
+    expect(mergeSave({ stars: {} }, { stars: {}, learned: ['mill.look'] }).learned).toEqual(['mill.look']);
+    expect(mergeSave({ stars: {}, learned: ['mill.look'] }, { stars: {} }).learned).toEqual(['mill.look']);
+  });
   it('drops the older copy when progress was reset in a newer epoch', () => {
     const fresh: Save = { stars: {}, epoch: 2, diff: 'normal' };
     const s = phone(), out = mergeSave(s, fresh);

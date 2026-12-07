@@ -1,0 +1,88 @@
+import { describe, expect, it } from 'vitest';
+import { easeTutorView, enemyPips, enemyTraits, holdsWaves, newEnemies, nextStep, STEPS, TUTOR_PAN_SECONDS, tutorPanView, type Snap } from '../src/tutorial.ts';
+import { ED } from '../src/content/enemies.ts';
+import { SCENES } from '../src/content/dialogue.ts';
+
+const snap = (o: Partial<Snap> = {}): Snap => ({
+  map: 'mill', wave: 0, spawning: false, calm: true, towers: 0, topLevel: 0, gold: 200, upgradeCost: Infinity, enemies: [], ...o,
+});
+const id = (s: Snap, learned: string[] = [], acked: string[] = []) => nextStep(s, new Set(learned), new Set(acked)).step?.id;
+
+describe('the Millbrook tutorial', () => {
+  it('eases into each camera cue, holds the final shot, and can return from a skipped pan', () => {
+    const player = { x: 2, z: -1, zoom: 1.15 };
+    for (const road of [0, 1] as const) {
+      expect(tutorPanView(road, 0, player)).toEqual(player);
+      const middle = tutorPanView(road, 2, player), end = tutorPanView(road, TUTOR_PAN_SECONDS, player);
+      expect(end.x).toBeGreaterThan(middle.x);
+      expect(tutorPanView(road, TUTOR_PAN_SECONDS + 3, player)).toEqual(end);
+      expect(easeTutorView(middle, player, 0)).toEqual(middle);
+      expect(easeTutorView(middle, player, 0.5).x).toBeCloseTo((middle.x + player.x) / 2);
+      expect(easeTutorView(middle, player, 1)).toEqual(player);
+    }
+  });
+  it('shows the lane first, then asks for a tower, then the first wave', () => {
+    expect(id(snap())).toBe('talk.mill.open');
+    expect(id(snap(), ['talk.mill.open'])).toBe('mill.look');
+    expect(nextStep(snap(), new Set(), new Set(['mill.look'])).done).toContain('mill.look');
+    expect(id(snap(), ['talk.mill.open', 'mill.look'])).toBe('mill.build');
+    expect(id(snap({ towers: 1 }), ['talk.mill.open', 'mill.look', 'mill.build'])).toBe('mill.wave');
+  });
+  it('counts what the player does before being asked', () => {
+    expect(nextStep(snap({ towers: 1 }), new Set()).done).toEqual(['talk.mill.open', 'mill.look', 'mill.build']);
+    expect(nextStep(snap({ wave: 1, towers: 1, topLevel: 2 }), new Set()).done).toContain('mill.upgrade');
+  });
+  it('asks for an upgrade between waves, only when there is gold for one, and holds the battle', () => {
+    const learned = ['mill.look', 'mill.build', 'mill.wave', 'talk.mill.orcs'];
+    expect(id(snap({ wave: 1, towers: 1, topLevel: 1, gold: 50, upgradeCost: 70 }), learned)).toBeUndefined();
+    expect(id(snap({ wave: 1, towers: 1, topLevel: 1, gold: 50, upgradeCost: 70, calm: false }), learned)).toBeUndefined();
+    const s = nextStep(snap({ wave: 1, towers: 1, topLevel: 1, gold: 90, upgradeCost: 70 }), new Set(learned)).step;
+    expect(s?.id).toBe('mill.upgrade'); expect(s?.hold).toBe(true);
+  });
+  it('warns about the second road before wave 3 even without an upgrade', () => {
+    const learned = ['mill.look', 'mill.build', 'mill.wave', 'talk.mill.orcs'];
+    expect(id(snap({ wave: 2, towers: 2, topLevel: 1, gold: 10, upgradeCost: 70, calm: false }), learned)).toBe('talk.mill.road2');
+    expect(id(snap({ wave: 2, spawning: true, towers: 2, topLevel: 1, gold: 10, upgradeCost: 70 }), learned)).toBeUndefined();
+  });
+  it('warns about orcs once wave 1 is clear, before the upgrade, and the ogre before wave 6', () => {
+    const base = ['talk.mill.open', 'mill.look', 'mill.build', 'mill.wave'];
+    expect(id(snap({ wave: 1, towers: 1, topLevel: 1, gold: 90, upgradeCost: 70 }), base)).toBe('talk.mill.orcs');
+    expect(id(snap({ wave: 1, calm: false, spawning: true, towers: 1 }), base)).toBeUndefined();
+    expect(id(snap({ wave: 5, calm: false, towers: 3, topLevel: 2 }), [...base, 'talk.mill.orcs', 'mill.upgrade', 'talk.mill.road2', 'mill.early'])).toBe('talk.mill.ogre');
+  });
+  it('gives every scene step a script, and scenes hold the battle until clicked through', () => {
+    for (const st of STEPS.mill.filter(st => st.talk)) { expect(SCENES[st.id]?.length).toBeGreaterThan(0); expect(st.hold && st.ack).toBe(true); }
+    for (const lines of Object.values(SCENES)) for (const l of lines) expect(l.text.split(' ').length).toBeLessThanOrEqual(15);
+  });
+  it('repeats nothing once learned, and other maps have no Millbrook steps', () => {
+    const everything = STEPS.mill.map(st => st.id);
+    expect(id(snap(), everything)).toBeUndefined();
+    expect(id(snap({ map: 'river' }))).toBeUndefined();
+  });
+  it('holds Millbrook’s waves until the early-call step shows', () => {
+    expect(holdsWaves('mill', new Set(), null)).toBe(true);
+    const early = nextStep(snap({ wave: 3, towers: 2, topLevel: 2 }), new Set(['talk.mill.open', 'mill.look', 'mill.build', 'mill.wave', 'talk.mill.orcs', 'mill.upgrade', 'talk.mill.road2'])).step;
+    expect(early?.id).toBe('mill.early');
+    expect(holdsWaves('mill', new Set(), early)).toBe(false);
+    expect(holdsWaves('mill', new Set(['mill.early']), null)).toBe(false);
+    expect(holdsWaves('river', new Set(), null)).toBe(false);
+  });
+});
+
+describe('the wanted poster (LLK-8)', () => {
+  it('groups a wave\'s new enemies in arrival order, skips seen ones and caps the card at three', () => {
+    expect(newEnemies(['runner', 'soldier', 'runner', 'flyer', 'brute', 'knight'], new Set(['enemy.flyer']))).toEqual(['runner', 'soldier', 'brute']);
+    expect(newEnemies(['runner'], new Set(['enemy.runner']))).toEqual([]);
+  });
+  it('sums an enemy up in at most two words for the Sighted list', () => {
+    expect(enemyTraits(enemyPips(ED.runner))).toBe('Fast, Fragile');
+    expect(enemyTraits(enemyPips(ED.soldier))).toBe('Armoured');
+    expect(enemyTraits(enemyPips(ED.brute))).toBe('Tough');
+  });
+  it('rates enemies on 0–4 pips and shows magic resistance only when there is some', () => {
+    expect(enemyPips(ED.soldier)).toEqual([['Health', 2], ['Speed', 3], ['Armour', 2]]);
+    expect(enemyPips(ED.runner)).toEqual([['Health', 1], ['Speed', 4], ['Armour', 0]]);
+    expect(enemyPips(ED.shaman).map(r => r[0])).toContain('Magic resist');
+    for (const e of Object.values(ED)) for (const [, n] of enemyPips(e)) expect(n).toBeGreaterThanOrEqual(0), expect(n).toBeLessThanOrEqual(4);
+  });
+});

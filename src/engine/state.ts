@@ -69,6 +69,8 @@ export interface Game {
   wave: number; gold: number; earned: number; defeated: number; built: number;
   /** the wave queue, the time to the next spawn, the countdown to the next wave (play), Watch mode's pacing and AI timer */
   spawnQ: Spawn[]; spawnT: number; sinceSpawn: number; countdown: number; clearPaid: boolean; waveGap: number; aiT: number;
+  /** the tutorial's hold: every wave waits for the player, and calling one pays no early bonus */
+  holdWaves: boolean;
   /** Watch mode's player (src/engine/ai.ts aiThink) */
   ai?: (g: Game) => void;
   hp: number; maxHp: number; soulHeal: number; standUsed: boolean; standT: number; slitT: number;
@@ -106,7 +108,7 @@ export function makeGame(o: GameOptions): Game {
     skills: new Set(o.mode === 'watch' ? [] : o.skills ?? []), // Watch mode plays without the War Council
     gate: UNLOCKS[o.mode === 'watch' ? UNLOCKS.length - 1 : o.gate ?? UNLOCKS.length - 1], // Watch mode has everything open
     state: 'play', wave: 0, gold: 0, earned: 0, defeated: 0, built: 0,
-    spawnQ: [], spawnT: 0, sinceSpawn: 0, countdown: 25, clearPaid: true, waveGap: 0, aiT: 0,
+    spawnQ: [], spawnT: 0, sinceSpawn: 0, countdown: 25, clearPaid: true, waveGap: 0, aiT: 0, holdWaves: false,
     hp: 100, maxHp: 100, soulHeal: 0, standUsed: false, standT: 0, slitT: 0,
     nextId: 1, enemies: [],
     spots, towers: [], soldiers: [], hero: null,

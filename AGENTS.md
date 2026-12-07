@@ -33,13 +33,19 @@ npm run typecheck
 | `src/content/` | Shared balance data for the engine and UI. Edit the corresponding content module directly. |
 | `test/` | Vitest tests for the engine and simulator. |
 | `tools/` | The simulator (`npm run sim`), which plays Watch battles on the engine and compares them with `test/baseline.json`. |
-| `docs/` | The MVP plan (`MVP.md`), the campaign story (`CAMPAIGN-LORE.md`) and the art pipeline (`ART.md`, `art/`). |
+| `docs/` | The MVP plan (`MVP.md`), the Millbrook tutorial design (`TUTORIAL.md`), the campaign story (`CAMPAIGN-LORE.md`) and the art pipeline (`ART.md`, `art/`). |
 
 ## Rules
 
 - **One dev server, on port 5219.** `vite.config.js` pins it with `strictPort`, so never pass `--port`. If 5219 is taken, a dev server for this repo is already running: reuse it rather than starting another. Port 5173 belongs to other projects on this machine.
 - **Battle rules live in `src/engine/` only.** `main.js` draws the engine's records, plays its events and sends the player's actions as inputs (the engine bridge section). A gameplay change is an engine change with a test; change shared balance data in `src/content/`. Run `npm test` and `npm run typecheck` before committing, and `npm run sim` after a balance change.
-- **The rebuild:** follow `docs/MVP.md` and tick its checklist in the same change; note any bug found there.
+- **The rebuild:** follow `docs/MVP.md`, which holds the scope and exit checklist, and tick its checklist in the same change. Desktop is the target. Phone and touch support are out of scope unless the user brings them back.
+- **Linear tracks the work and bugs** (team LLK, project *Greenvale — 1.0 MVP* until 1.0).
+  - **The Linear workspace is Last Light Keep** (linear.app/last-light-keep, team LLK). Before creating or changing a ticket, confirm the connected workspace is Last Light Keep, for example with the Linear tools' workspace lookup. If it's another workspace, such as PrepStep, stop and tell the user instead of writing there.
+  - **A bug fixed in the same task** needs no ticket. The commit and the `CHANGELOG.md` entry record it.
+  - **Create tickets only when the user explicitly asks or approves a proposal.** If a bug is left for later, or a feature or scope change merits a ticket, propose it to the user first unless they have already asked you to log it.
+  - **When asked to log a bug:** check `list_issues` for a duplicate, put the issue in the milestone it blocks, add the Bug label and one Squad label (Battle & Balance, Art & Presentation, Platform & Release, Story & World, or Campaign & Onboarding), include the steps to reproduce and the battle or file involved, and tell the user its ID.
+  - **Commits name their ticket,** for example `fix(millbrook): keep pads clickable (LLK-7)`. Move the ticket to Done when its work is committed.
 
 - **Never change the save keys** `voxelSiege.stars.v1` and `voxelSiege.save.v2`, or the cloud document path `data/users/<id>/save`. They predate the rename, and live players' progress depends on them. If the save shape changes, update `mergeSave()` so that old saves still merge.
 - **Use `src/patches.json` for versioned releases.** Write one entry for the release batch and cover meaningful player-visible changes. Typos and small copy edits can ship under the current version without a patch note.
@@ -50,7 +56,7 @@ npm run typecheck
   - Icons are keys in `PN_GLYPH`/`SKI`, or `tw:<tower>` / `en:<enemy>` for art.
 - Keep the build a single file. Load nothing at runtime from new hosts: artifacts only allow scripts from a few CDNs and fonts from Google Fonts.
 - The game keeps much of its state in shared top-level variables. Move a section into its own module only when it can stand alone, as `utils.js` does. Imported bindings are read-only, so a `let` that other sections reassign cannot be moved out as it stands.
-- Test hooks on `window`: `__g()` returns the game state, `__step(n)` runs n ticks at 30 per second, `__probe(s)` simulates s seconds, `__shot(name)` takes a camera shot, `__enemyDims()` returns each enemy type's centre height, `__muzzles()` each tower form's muzzle height, `__towerStats(ids)` every attacking tower form's stats and costs with the given War Council picks, `__barrStats(ids)` every Barracks form's soldier stats, `__drumStats(ids)` every War Drum form's stats, `__G()` the engine's battle, `__eIn(input)` queues a player action for its next step, `__setGold(n)` sets the battle's gold, and `__mapInfo(i)` rebuilds map i and returns its plots, path lengths, samples and tiles (the source of `test/fixtures/maps-3x.json`). Use them to check a change in the browser without playing by hand.
+- Test hooks on `window`: `__g()` returns the game state, `__step(n)` runs n ticks at 30 per second (with the tutor, so its holds apply), `__tutor()` returns the tutor's state (step, learned, hold, camera), `__probe(s)` simulates s seconds, `__shot(name)` takes a camera shot, `__enemyDims()` returns each enemy type's centre height, `__muzzles()` each tower form's muzzle height, `__towerStats(ids)` every attacking tower form's stats and costs with the given War Council picks, `__barrStats(ids)` every Barracks form's soldier stats, `__drumStats(ids)` every War Drum form's stats, `__G()` the engine's battle, `__eIn(input)` queues a player action for its next step, `__setGold(n)` sets the battle's gold, and `__mapInfo(i)` rebuilds map i and returns its plots, path lengths, samples and tiles (the source of `test/fixtures/maps-3x.json`). Use them to check a change in the browser without playing by hand.
 - Testing mode: on the world map, tap the star counter 5 times. Every level, tower and spell opens (`save.dev`).
 
 ## Wrap up

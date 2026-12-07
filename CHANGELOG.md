@@ -1,5 +1,46 @@
 # Changelog
 
+## 2026-12-07 — Millbrook playtest, version 0.2
+
+- **Version 0.2, "The Millbrook Playtest":** a patch note covers the whole tutorial batch (LLK-4, 5, 7, 8 and 10): the guided opening, story scenes, wanted posters, Millbrook's towers-only balance and the new Settings.
+- **Lane card:** "They come in from the left…" has no Next button. It fades up on its own 5 s after the camera tour, or on Space, Enter or a click (`auto` on a step).
+- **Flowing chevrons:** while a pan card is up, 16 small earth-brown chevrons stream along the road toward the Keep. The lane uses a hand-traced route (`PAN_ROUTES`) that keeps them in the middle of the painted road. They replace the single white arrow.
+- **Build lock:** until the build step, no plot opens. During it, only the plot Hessa points at opens, and only the Archer can be built; dimmed towers in the ring take no clicks. Start wave stays hidden until the first tower.
+- **Pointer:** the pulsing ring under the pointer is gone, and pan cards no longer point at a spot on the road.
+- **Keep sprite:** painted maps no longer draw the Keep at the end of the lane (`keep.webp` is left out of the build).
+- **Checks:** 179 tests, typecheck, `git diff --check` and the single-file build (10.3 MB) passed. Replayed the opening in the browser pane at 1024 × 768: the tour, the auto card, Space and click, the build lock and the Archer build.
+- **Known limits:** Hessa's lane card, her opening line and the briefing still mention the Keep. The HUD message line is cut off with "…", "Send wave 2" can be called while wave 1 is still on the road, and the Goblin Raider poster names towers Millbrook doesn't teach. The orchard pan wasn't replayed after the last camera change.
+
+## 2026-12-07 — Millbrook tutorial camera (LLK-10)
+
+- Ease into the entrance-to-Keep and orchard shots, then glide back to the player's view as soon as the shot ends (no hold on the last frame), or at once on an early skip. Reduced motion keeps the camera still.
+- Keep the orchard dialogue and portrait below the chevron trail.
+- Checks: 179 tests, typecheck, single-file build and Git whitespace check passed. Replayed the tutorial cues at 1280×720 and 1920×900, including an early advance.
+
+## 2026-12-07 — Wanted poster and tutorial polish (LLK-8)
+
+- **Wanted poster:** the first time an enemy type walks on, in any battle, the battle pauses behind a nailed-up "wanted" notice. It shows the enemy's art, description, health, speed and armour bars (`enemyPips()` in `src/tutorial.ts`) and what it's weak to. Each poster plays once per save (`enemy.<type>` in `save.learned`). A dialogue scene due at the same moment plays first. Design A from `mockups/new-enemy-card.html`.
+- **Rewritten scenes:** all six Millbrook dialogue scenes now say plainly who is coming, what is at stake and what to do.
+- **Pointer:** the tutor's pointer is now a white SVG arrow with a dark outline and a glow. The old arrow's outline was cut off, leaving it gold on gold.
+- **Locked pan:** during the tutor's camera pans, dragging and scrolling the map do nothing.
+- **Start wave highlight:** on the call-wave cards, Start wave pulses. On the first one, the battlefield also dims.
+- **Dimmed towers:** on the build card, every tower except the Archer is dimmed in the build ring.
+- **Checks:** 175 tests and typecheck pass. In the browser, the Orc Spearman and Ogre Brute posters each appeared once (the Goblin Raider's in wave 1 was added later), held the battle and were saved. Esc closes a poster.
+- **Millbrook wave 1:** the four goblins now walk single file, at least 1.6 s apart, instead of three abreast. One Archer on the plot the tutorial points at stops all of them on every difficulty (before: Keep 100 → 96 on Normal). This affects only the painted wide road, so `npm run sim` (Watch battles) is unchanged: its Millbrook and River Crossing GAP lines predate this change. The test is in `test/game.test.ts`, and the three-abreast test now uses wave 2.
+- **Several new enemies:** a wave's new enemy types now share one poster card, at most three, in the order they arrive (`newEnemies()`). With more than one, a Sighted list beside the poster shows each enemy's portrait and a two-word summary (`enemyTraits()`). Click a name or use ↑/↓ to switch; one "Got it" closes the card. The card opens when the wave is called, before anyone walks in. A type beyond the third, or one that reaches the road some other way, gets its own card when it appears. Goblin Raiders now get a poster too. Tip cards hide while a poster is open. This is design M3 in `mockups/new-enemy-card.html`.
+- **Reset all progress (LLK-7):** Settings now has a Progress section for everyone. Two clicks within 4 s start a fresh save with a newer `epoch`, so `mergeSave()` drops older copies in this browser, the cloud save and other devices. It also turns testing mode off. The save keys and cloud path are unchanged.
+- **Checks:** 178 tests and typecheck pass. In the browser, River Crossing's wave 1 showed the goblin and orc on one card, held the battle and saved both. A reset left 0 / 63 stars, with Millbrook open and the rest locked.
+
+## 2026-12-07 — Settings and testing tools (LLK-7)
+
+- The world map has a ⚙ Settings button. It shows the version and the build's commit (`+` marks uncommitted changes), set by `vite.config.js` as `__COMMIT__`.
+- In testing mode, Settings adds a Testing section: the testing-mode switch (the star counter's 5-tap still works) and **Replay tutorial**, which makes the next Millbrook battle show every step and scene again without clearing `save.learned`.
+- In testing mode, the pause menu has testing tools: jump to wave N, +1000 gold, win now and lose now. They are engine inputs (`devWave`, `devGold`, `devEnd`) with tests in `test/game.test.ts`.
+- Fixed: learning a tutorial step wrote the tutor's own list over `save.learned`; it now adds to the saved list.
+- Linear moved to its own workspace (linear.app/last-light-keep), with LLK-1 to LLK-6 kept at their numbers. This project reaches it through the `linear-llk` MCP server.
+- Checks: 174 tests and typecheck pass. In the browser, a replay showed the opening scene with every step already saved, and jump to wave 6, win now and lose now each reached their scene within about 30 seconds of starting.
+- Known limits: Win now awards real stars to the save. Replay covers one battle, so a retry in the middle of a replay goes back to the saved progress.
+
 ## 2026-12-06 — Publishing plan and one dev port
 
 - AGENTS.md now plans for two artifacts. The live URL stays on 3.6 until Greenvale 1.0. A playtest artifact, made at the first playtest release, gets 0.2 to 0.9.

@@ -22,8 +22,13 @@ export type Input =
   | { do: 'aim'; tower: number }
   | { do: 'rally'; tower: number; x: number; z: number }
   | { do: 'callWave' }
+  | { do: 'holdWaves'; on: boolean }
   | { do: 'heroMove'; x: number; z: number }
-  | { do: 'cast'; k: SpellKey; x: number; z: number };
+  | { do: 'cast'; k: SpellKey; x: number; z: number }
+  // Testing-mode tools (the UI offers them only in testing mode): jump so wave n comes next, add gold, end the battle.
+  | { do: 'devWave'; n: number }
+  | { do: 'devGold'; n: number }
+  | { do: 'devEnd'; win: boolean };
 
 /** Starts the next wave: queues its spawns. */
 export function startWave(g: Game) {
@@ -38,6 +43,7 @@ export function startWave(g: Game) {
  *  and takes the seconds left off every spell's cooldown, the hero's skill recharges and the hero's recovery. */
 export function sendWave(g: Game, early: boolean) {
   if (g.mode !== 'play' || g.state !== 'play' || g.spawnQ.length || g.wave >= g.def.waves) return;
+  early &&= !g.holdWaves; // a held wave isn't early: there's no countdown to beat
   const bonus = early && g.wave > 0 ? Math.max(0, Math.round(g.countdown * 2 * (has(g, 'kingdom.early') ? 1.25 : 1))) : 0;
   g.gold += bonus; g.earned += bonus; g.report.gold.early += bonus;
   const skip = early && g.wave > 0 ? Math.max(0, g.countdown) : 0;
@@ -70,9 +76,28 @@ function apply(g: Game, i: Input) {
     case 'aim': if (tower) cycleAim(tower); break;
     case 'rally': if (tower?.type === 'barracks') { const r = rallyPick(g, tower, i.x, i.z); if (r) setRally(tower, r); } break;
     case 'callWave': sendWave(g, true); break;
+    case 'holdWaves': g.holdWaves = i.on; break;
     case 'heroMove': { const why = g.hero?.unit.alive && moveHero(g, i); if (why) g.events.push({ t: 'heroMoveBlocked', why }); else if (why === null) g.report.hero!.moves++; break; }
     case 'cast': { const q = spellSpot(g, i.k, i.x, i.z); if (q) castSpell(g, i.k, q); break; }
+    case 'devWave': devWave(g, i.n); break;
+    case 'devGold': g.gold += i.n; break;
+    case 'devEnd': devClear(g); if (i.win) victory(g); else { g.hp = 0; g.state = 'fallen'; g.events.push({ t: 'castleFalls' }); } break;
   }
+}
+
+/** Removes every enemy and queued spawn, without rewards. */
+function devClear(g: Game) {
+  for (const e of g.enemies) { e.alive = false; g.events.push({ t: 'kill', e, reward: 0 }); }
+  g.enemies = []; g.spawnQ = [];
+}
+
+/** Clears the field and makes wave n (clamped to the battle's waves) the next one, as if the earlier waves were played. */
+function devWave(g: Game, n: number) {
+  devClear(g);
+  n = Math.max(1, Math.min(g.def.waves, Math.round(n)));
+  while (g.report.waves.length < n - 1) g.report.waves.push({ start: g.time, end: g.time, early: false, castle: 0 });
+  g.report.waves.length = n - 1;
+  g.wave = n - 1; g.clearPaid = true; g.countdown = 20;
 }
 
 /** One fixed step. Returns the events it produced (the renderer plays them). */
@@ -93,7 +118,7 @@ export function tick(g: Game, inputs: Input[] = [], dt = DT): GameEvent[] {
       }
     } else if (g.mode === 'play') {
       if (g.wave >= g.def.waves) { if (!g.enemies.length) victory(g); }
-      else if (g.wave > 0) { g.countdown -= dt; if (g.countdown <= 0) sendWave(g, false); } // wave 1 waits for the player
+      else if (g.wave > 0 && !g.holdWaves) { g.countdown -= dt; if (g.countdown <= 0) sendWave(g, false); } // wave 1 waits for the player
     } else { // Watch mode: the next wave comes when the field thins out or after 16 s
       g.sinceSpawn += dt;
       if (g.wave >= g.def.waves) { if (!g.enemies.length) victory(g); }

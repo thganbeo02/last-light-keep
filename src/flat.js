@@ -23,7 +23,7 @@ const ENEMY_WALKS = Object.fromEntries(Object.entries(enemyWalkArt).map(([key, w
   image.src = walk.url;
   return [key, { ...walk, image }];
 }));
-const millSprites = Object.fromEntries(Object.entries(import.meta.glob(['./art/battle/*.webp', '!./art/battle/{millbrook*,dirt,archer-animation,archer-crew,runner-run*}.webp'], { eager: true, import: 'default' })).map(([file, url]) => {
+const millSprites = Object.fromEntries(Object.entries(import.meta.glob(['./art/battle/*.webp', '!./art/battle/{millbrook*,dirt,keep,archer-animation,archer-crew,runner-run*}.webp'], { eager: true, import: 'default' })).map(([file, url]) => {
   const img = new Image();
   img.src = url;
   return [file.split('/').pop().slice(0, -5), img];
@@ -513,10 +513,7 @@ export function makeFlat(after) {
       // everything upright, sorted by depth; flyers last
       const list = [], cs = painted ? G.def.painted.lanes[0].at(-1) : G.def.castle; // the painted lane ends at the Keep
       const keepX = cs[0] - W / 2 + .5, keepZ = cs[1] - H / 2 + 2.4;
-      list.push({ z: keepZ, d: () => at(keepX, keepZ, () => {
-        const fallen = G.state === 'fallen';
-        if (!G.wideRoad || fallen || !paintSprite('keep', 223, 188)) castle(fallen);
-      }) });
+      if (!G.wideRoad) list.push({ z: keepZ, d: () => at(keepX, keepZ, () => castle(G.state === 'fallen')) }); // painted maps draw no Keep
       boxes = [];
       for (const t of G.towers) list.push({ z: t.z + .3, d: () => {
         const gun = G.wideRoad && cannonArt(t);
