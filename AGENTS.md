@@ -50,7 +50,8 @@ npm run typecheck
 
 - **Never change the save keys** `voxelSiege.stars.v1` and `voxelSiege.save.v2`, or the cloud document path `data/users/<id>/save`. They predate the rename, and live players' progress depends on them. If the save shape changes, update `mergeSave()` so that old saves still merge.
 - **Use `src/patches.json` for versioned releases.** Write one entry for the release batch and cover meaningful player-visible changes. Typos and small copy edits can ship under the current version without a patch note.
-  - Patch format: `{v, title, blurb, hi: [[name, icon, text]], sec: [[section, items]]}`.
+  - **Two audiences.** `hi` and `sec` are for players: what changes how a battle plays or looks, said once (a highlight isn't repeated as an item). Reasons, implementation details and fixes to unreleased work go in `dev`, which only the Dev notes tab shows, on localhost. `CHANGELOG.md` keeps the checks and known limits.
+  - Patch format: `{v, title, blurb, hi: [[name, icon, text]], sec: [[section, items]], dev?: [[section, items]]}`.
   - Item format: `[name, icon, tag, summary, lines]`. `tag` is one of `new`, `buff`, `nerf` or `change`.
   - Line format: `[stat, old, new, kind]` or `[text, kind]`. `kind` is `b` (buff, green), `n` (nerf, red), `c` (change) or `new`.
   - Colours are from the player's side: a change that makes enemies stronger is a nerf.

@@ -1188,15 +1188,18 @@ function pnLine(l) {
   if (l.length === 4) { const [stat, a, b, k] = l; return `<li class="pl-${k}"><b>${pnEsc(stat)}:</b> ${a ? `<span class="pn-old">${pnEsc(a)}</span> <span class="pn-arr">⇒</span> ` : ''}<span class="pn-new">${pnEsc(b)}</span></li>`; }
   const [t, k] = l; return `<li class="pl-${k}">${k === 'new' ? '<i class="pn-nt">New</i> ' : ''}${pnEsc(t)}</li>`;
 }
-const pn = { v: PATCHES[0].v };
+// Players see the patch note (`sec`); on localhost a Dev notes tab also shows each patch's `dev` sections.
+const PN_DEV = ['localhost', '127.0.0.1'].includes(location.hostname);
+const pn = { v: PATCHES[0].v, tab: 'play' };
 function pnRender() {
-  const P = PATCHES.find(p => p.v === pn.v);
+  const P = PATCHES.find(p => p.v === pn.v), dev = PN_DEV && pn.tab === 'dev', sec = dev ? P.dev || [] : P.sec;
   $('pnSide').innerHTML = PATCHES.map(p => `<button type="button" id="pnv-${p.v.replace('.', '-')}" class="pn-ver${p.v === pn.v ? ' on' : ''}" data-v="${p.v}" aria-pressed="${p.v === pn.v}"><b>Patch ${p.v}</b><small>${pnEsc(p.title)}</small></button>`).join('');
   const item = ([name, icon, tag, sum, lines]) => { const [tl, bg, fg] = PN_TAG[tag]; return `<article class="pn-it"><div class="pn-ic">${pnIcon(icon)}</div><div class="pn-bd"><h4>${pnEsc(name)} <span class="pn-tag" style="background:${bg};color:${fg}">${tl}</span></h4><p class="pn-sum">${pnEsc(sum)}</p>${lines.length ? `<ul>${lines.map(pnLine).join('')}</ul>` : ''}</div></article>`; };
-  $('pnMain').innerHTML = `<header class="pn-ban"><span class="pn-k">Patch</span><h2>${P.v}</h2><h3>${pnEsc(P.title)}</h3><p>${pnEsc(P.blurb)}</p></header>
-    ${P.hi.length ? `<section><h3 class="pn-h">Patch highlights</h3><div class="pn-hi">${P.hi.map(([n, ic, t]) => `<div class="pn-hc"><div class="pn-ic">${pnIcon(ic)}</div><b>${pnEsc(n)}</b><span>${pnEsc(t)}</span></div>`).join('')}</div></section>` : ''}
-    ${P.sec.map(([h, items]) => `<section><h3 class="pn-h">${pnEsc(h)}</h3>${items.map(item).join('')}</section>`).join('')}
-    <p class="pn-key"><span class="pl-b">Green</span> makes things easier for you · <span class="pl-n">red</span> makes them harder · old ⇒ new</p>`;
+  const tabs = PN_DEV ? `<nav class="pn-tabs" role="tablist">${[['play', 'Players'], ['dev', 'Dev notes']].map(([k, l]) => `<button type="button" role="tab" class="pn-tab${pn.tab === k ? ' on' : ''}" data-tab="${k}" aria-selected="${pn.tab === k}">${l}</button>`).join('')}</nav>` : '';
+  $('pnMain').innerHTML = `${tabs}<header class="pn-ban"><span class="pn-k">Patch</span><h2>${P.v}</h2><h3>${pnEsc(P.title)}</h3><p>${pnEsc(P.blurb)}</p></header>
+    ${!dev && P.hi.length ? `<section><h3 class="pn-h">Patch highlights</h3><div class="pn-hi">${P.hi.map(([n, ic, t]) => `<div class="pn-hc"><div class="pn-ic">${pnIcon(ic)}</div><b>${pnEsc(n)}</b><span>${pnEsc(t)}</span></div>`).join('')}</div></section>` : ''}
+    ${sec.map(([h, items]) => `<section><h3 class="pn-h">${pnEsc(h)}</h3>${items.map(item).join('')}</section>`).join('')}
+    ${dev && !sec.length ? '<p class="pn-key">No dev notes for this patch.</p>' : `<p class="pn-key"><span class="pl-b">Green</span> makes things easier for you · <span class="pl-n">red</span> makes them harder · old ⇒ new</p>`}`;
   $('pnMain').scrollTop = 0;
 }
 function openNotes() {
@@ -1206,6 +1209,7 @@ function openNotes() {
 }
 function pnDots() { const fresh = loadSave().seenPatch !== PATCHES[0].v; for (const id of ['tnotes', 'wnotes']) { const b = $(id); if (b) b.classList.toggle('pn-dot', fresh); } }
 $('pnSide').addEventListener('click', e => { const b = e.target.closest('.pn-ver'); if (!b) return; pn.v = b.dataset.v; pnRender(); $('pnv-' + pn.v.replace('.', '-'))?.focus(); });
+$('pnMain').addEventListener('click', e => { const b = e.target.closest('.pn-tab'); if (b) { pn.tab = b.dataset.tab; pnRender(); } });
 $('pnClose').addEventListener('click', () => { $('notes').hidden = true; });
 $('notes').addEventListener('click', e => { if (e.target === $('notes')) $('notes').hidden = true; });
 $('tnotes').addEventListener('click', openNotes);

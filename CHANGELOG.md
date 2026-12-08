@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-08 — Patch notes for players, dev notes on localhost
+
+- **Patch notes:** the 0.3 and 0.2 entries keep to what players notice; reasons and fixes to unreleased work move to a `dev` section. A Dev notes tab shows it only on localhost, so the playtest shows players' notes alone.
+- **Checks:** 181 tests, typecheck and `git diff --check` passed.
+
 ## 2026-12-08 — 2D only: the 3D game is gone
 
 - **Every battle is flat:** Start battle no longer switches to a 3D view on any map. `src/main.js` draws through `src/flat.js` with a 2D overhead camera (pan, zoom, picking) and keeps no 3D scene, models, effects, sky or day/night.
