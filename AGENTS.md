@@ -78,7 +78,7 @@ Keep the version fixed during development, local builds, and previews. Bump the 
 | Artifact | URL | Gets | Versions |
 | --- | --- | --- | --- |
 | Live | `https://claude.ai/artifact/APmUNmJzfP4saKjkqWW2kJ` | Greenvale 1.0 and later | 3.6 (the old 3D game) until 1.0 |
-| Playtest | Created on the first playtest release; record its URL here | Rebuild batches before 1.0 | 0.2 for the Millbrook playtest, then 0.3–0.9 on the way to Greenvale |
+| Playtest | `https://claude.ai/artifact/VKpxXEFwzg5cfxBRNqneYB` | Rebuild batches before 1.0 | 0.2 for the Millbrook playtest, then 0.3–0.9 on the way to Greenvale |
 
 - Publish rebuild batches to the playtest artifact. It has its own database, so testers never touch live saves. The user shares it from claude.ai; agents can't change who sees an artifact.
 - Publish to the live URL only at Greenvale 1.0, after the release-candidate milestone checks legacy saves with `mergeSave()`. The 1.0 patch note must say it is a rebuild, because 3.6 → 1.0 looks like a downgrade.
