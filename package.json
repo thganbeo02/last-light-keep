@@ -11,9 +11,6 @@
     "typecheck": "tsc --noEmit",
     "sim": "tsx tools/sim.ts"
   },
-  "dependencies": {
-    "three": "0.160.0"
-  },
   "devDependencies": {
     "@types/node": "20.17.9",
     "tsx": "4.19.2",

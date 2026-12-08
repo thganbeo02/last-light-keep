@@ -1,5 +1,4 @@
-// Small math and noise helpers, copied from src/utils.js (which imports Three.js, so the engine can't use it).
-// Must stay identical to utils.js until main.js is retired: map plots depend on fbm returning the same values.
+// Small math and noise helpers for the engine. Map plots depend on fbm: changing it moves build pads.
 
 export const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v);
 export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;

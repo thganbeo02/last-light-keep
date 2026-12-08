@@ -10,7 +10,6 @@ try { commit = execSync('git rev-parse --short HEAD').toString().trim() + (execS
 export default defineConfig({
   plugins: [viteSingleFile()],
   define: { __COMMIT__: JSON.stringify(commit) },
-  optimizeDeps: { include: ['three/addons/controls/OrbitControls.js'] },
   build: { chunkSizeWarningLimit: 4000 },
   // One fixed port: a second `npm run dev` fails instead of starting a duplicate on the next free port.
   server: { port: 5219, strictPort: true },

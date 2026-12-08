@@ -4,7 +4,7 @@ Shared instructions for Claude Code, Codex, and any other coding agent. `CLAUDE.
 
 ## What this is
 
-Last Light Keep (formerly Voxel Siege) is a 3D voxel tower-defense game in the Kingdom Rush style, built with Three.js. It ships as **one self-contained HTML file** published as a claude.ai artifact, and players' progress is cloud-saved in that artifact's database.
+Last Light Keep (formerly Voxel Siege) is a painted 2D tower-defense game in the Kingdom Rush style, drawn on a canvas. It ships as **one self-contained HTML file** published as a claude.ai artifact, and players' progress is cloud-saved in that artifact's database.
 
 ## Commands
 
@@ -22,14 +22,14 @@ npm run typecheck
 | Path | What it holds |
 | --- | --- |
 | `index.html` | All the UI markup: HUD, title, world map, briefing, almanac, patch notes and the skill tree. |
-| `src/main.js` | The renderer and UI, split into sections marked `// ====` and `// ----` (scene, maps, enemy, tower and soldier models and their views, effects, camera, the engine bridge, input, spells, campaign, cloud save, War Council, patch notes, almanac, HUD, loop). It reads the shared balance data and draws the engine’s battle state. |
+| `src/main.js` | The UI, split into sections marked `// ====` and `// ----` (the engine bridge, the overhead view, input, spells, campaign, cloud save, War Council, patch notes, almanac, HUD, loop). It reads the shared balance data and hands the engine’s battle state to `src/flat.js`, which draws it. |
 | `src/utils.js` | Math, noise and colour helpers. |
 | `src/engine/report.ts` | The battle report (`g.report`): what the hero, towers, soldiers and spells did, gold in and out, and castle damage. The end card's "View details" shows it. Tested in `test/report.test.ts`. |
 | `src/save.ts` | The save's shape and `mergeSave()`, which merges the local and cloud copies. Tested in `test/save.test.ts`. |
 | `src/patches.json` | In-game patch notes, newest first. The first entry is the version the title screen shows. |
 | `src/style.css` | All the styles. |
 | `src/art/` | Painted art as WebP files. `almanac/` holds tower forms (`arrow-1` … `drum-b`), enemies (`e_*`) and soldiers (`u_*`), which load automatically through `import.meta.glob`. See `docs/ART.md`. |
-| `src/engine/` | The battle engine in TypeScript: every battle rule, pure and deterministic, with no DOM, Three.js, clock or `Math.random` (use `rng.ts`). The game runs it through the engine bridge in `main.js`. |
+| `src/engine/` | The battle engine in TypeScript: every battle rule, pure and deterministic, with no DOM, clock or `Math.random` (use `rng.ts`). The game runs it through the engine bridge in `main.js`. |
 | `src/content/` | Shared balance data for the engine and UI. Edit the corresponding content module directly. |
 | `test/` | Vitest tests for the engine and simulator. |
 | `tools/` | The simulator (`npm run sim`), which plays Watch battles on the engine and compares them with `test/baseline.json`. |
@@ -57,7 +57,7 @@ npm run typecheck
   - Icons are keys in `PN_GLYPH`/`SKI`, or `tw:<tower>` / `en:<enemy>` for art.
 - Keep the build a single file. Load nothing at runtime from new hosts: artifacts only allow scripts from a few CDNs and fonts from Google Fonts.
 - The game keeps much of its state in shared top-level variables. Move a section into its own module only when it can stand alone, as `utils.js` does. Imported bindings are read-only, so a `let` that other sections reassign cannot be moved out as it stands.
-- Test hooks on `window`: `__g()` returns the game state, `__step(n)` runs n ticks at 30 per second (with the tutor, so its holds apply), `__tutor()` returns the tutor's state (step, learned, hold, camera), `__probe(s)` simulates s seconds, `__shot(name)` takes a camera shot, `__enemyDims()` returns each enemy type's centre height, `__muzzles()` each tower form's muzzle height, `__towerStats(ids)` every attacking tower form's stats and costs with the given War Council picks, `__barrStats(ids)` every Barracks form's soldier stats, `__drumStats(ids)` every War Drum form's stats, `__G()` the engine's battle, `__eIn(input)` queues a player action for its next step, `__setGold(n)` sets the battle's gold, and `__mapInfo(i)` rebuilds map i and returns its plots, path lengths, samples and tiles (the source of `test/fixtures/maps-3x.json`). Use them to check a change in the browser without playing by hand.
+- Test hooks on `window`: `__g()` returns the game state, `__step(n)` runs n ticks at 30 per second (with the tutor, so its holds apply), `__tutor()` returns the tutor's state (step, learned, hold, camera), `__probe(s)` simulates s seconds, `__towerStats(ids)` every attacking tower form's stats and costs with the given War Council picks, `__barrStats(ids)` every Barracks form's soldier stats, `__drumStats(ids)` every War Drum form's stats, `__G()` the engine's battle, `__eIn(input)` queues a player action for its next step, `__setGold(n)` sets the battle's gold, and `__enemyXY()`, `__heroXY()`, `__spotXY(i)` and `__towerXY(i)` give screen points to click. Use them to check a change in the browser without playing by hand.
 - Testing mode: on the world map, tap the star counter 5 times. Every level, tower and spell opens (`save.dev`).
 
 ## Wrap up

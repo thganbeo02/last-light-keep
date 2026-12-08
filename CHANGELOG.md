@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-08 — 2D only: the 3D game is gone
+
+- **Every battle is flat:** Start battle no longer switches to a 3D view on any map. `src/main.js` draws through `src/flat.js` with a 2D overhead camera (pan, zoom, picking) and keeps no 3D scene, models, effects, sky or day/night.
+- **Removed:** Three.js, `src/hero-*.js`, the `hero-viewer/` workshop and its launch config, the 3D hero book preview (the book shows painted art) and the `__shot`, `__enemyDims`, `__muzzles` and `__mapInfo` hooks. Hero ability rings now draw on the flat view.
+- **Title demo:** Watch mode plays the painted Millbrook (`wideRoad` is no longer play-only), building only on its pads, and always returns to Millbrook.
+- **Checks:** 181 tests (one new: the painted Watch demo), typecheck, `git diff --check` and the single-file build (10.28 MB → 9.58 MB) passed. In the browser pane: River Crossing build, upgrade, range ring, wave, enemy card and hero move; Millbrook pads; the almanac hero page; the title demo.
+- **Known limits:** painted art is now most of the build (about 9.2 MB). `npm run sim` shows a castle-hp gap that predates this change. The demo only plays Millbrook until other maps are painted.
+
 ## 2026-12-08 — Millbrook playtest, version 0.3
 
 - **Version 0.3, "Hessa's Pace":** a patch note covers the batch below. The 0.2 entry is back to what shipped in 82e3342.

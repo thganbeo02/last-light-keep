@@ -1,6 +1,6 @@
-// Millbrook's painted battlefield, drawn straight down on a canvas over the 3D view.
-// It only reads the engine's battle (G) and plays a few of its events; main.js keeps the 3D camera pointed straight
-// down so taps, menus and the HUD still line up. See mockups/map-study.html for the look it comes from.
+// The battlefield, drawn straight down on a 2D canvas: Millbrook's painting, or a painted-style map for the others.
+// It only reads the engine's battle (G) and plays a few of its events; main.js passes the same world-to-screen
+// mapping it uses for taps, menus and the HUD, so they line up. See mockups/map-study.html for the look it comes from.
 import { W, H } from './engine/map.ts';
 import { ALDRIC_ART, aldricPose } from './aldric-battle.ts';
 import { ARCHER_CELL, ARCHER_BOARD, ARCHER_RELEASE, ARCHER_SCALE, ARCHER_WAIST, ARCHER_TIERS, archerFrame, archerSlot, archerTier } from './archer-battle.ts';

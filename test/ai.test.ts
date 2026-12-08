@@ -42,6 +42,13 @@ describe('the AI player', () => {
   it('wins Millbrook Lane', () => {
     for (const seed of [1, 2, 3]) expect(playOut(makeWatchGame({ map: 0, seed })).state).toBe('victory');
   });
+  it('plays painted Millbrook for the title demo, building only on its pads', () => {
+    const g = makeWatchGame({ map: 0, seed: 4, wideRoad: true });
+    expect(g.wideRoad).toBe(true);
+    expect(g.spots).toHaveLength(MAPS[0].painted!.pads.length);
+    expect(g.towers.length).toBeGreaterThan(0);
+    expect(['victory', 'fallen']).toContain(playOut(g).state);
+  });
   it('a seed replays exactly', () => {
     const a = playOut(makeWatchGame({ map: 2, seed: 9 })), b = playOut(makeWatchGame({ map: 2, seed: 9 }));
     expect([a.state, a.hp, a.gold, a.defeated, a.towers.map(t => `${t.type}${t.lvl}${t.spec}${t.rank}`).join()]).toEqual([b.state, b.hp, b.gold, b.defeated, b.towers.map(t => `${t.type}${t.lvl}${t.spec}${t.rank}`).join()]);

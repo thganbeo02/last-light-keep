@@ -11,18 +11,6 @@
       "port": 5219
     },
     {
-      "name": "hero-standalone",
-      "runtimeExecutable": "python3",
-      "runtimeArgs": [
-        "-m",
-        "http.server",
-        "5230",
-        "-d",
-        "hero-viewer/standalone"
-      ],
-      "port": 5230
-    },
-    {
       "name": "hero-claude",
       "runtimeExecutable": "python3",
       "runtimeArgs": [

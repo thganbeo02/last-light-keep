@@ -90,7 +90,7 @@ describe('waves', () => {
       expect(Math.min(...wide.map.samples.map(p => Math.hypot(spot.x - p.x, spot.z - p.z)))).toBeGreaterThan(2.8);
     }
     expect(game({ map: 1, wideRoad: true }).wideRoad).toBe(false);
-    expect(game({ mode: 'watch', wideRoad: true }).wideRoad).toBe(false);
+    expect(game({ mode: 'watch' }).wideRoad).toBe(false);
   });
   it('all three Millbrook lanes advance through every bend without doubling back', () => {
     const g = game({ wideRoad: true }), path = g.map.paths[0];
