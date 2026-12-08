@@ -9,7 +9,9 @@ export interface Snap {
   wave: number;
   spawning: boolean; // the current wave still has enemies to send
   calm: boolean; // nothing left to send and nothing on the road
+  callable: boolean; // the next wave could be called once the tutorial's hold lifts: nothing left to send, and no more than the map's `callAt` on the road
   towers: number;
+  types: string[]; // tower types built
   topLevel: number; // the highest tower level built
   gold: number;
   upgradeCost: number; // the cheapest upgrade available now (Infinity when none)
@@ -58,6 +60,8 @@ export interface Step {
   hold?: boolean; // pause the battle until the step is done
   talk?: boolean; // a dialogue scene (src/content/dialogue.ts, same id) instead of a card
   ack?: boolean; // done when the player clicks the card's button
+  build?: string; // with target 'plot': the one tower type this step lets the player build, on the plot it points at
+  pad?: number; // with target 'plot': that plot (its index in the battle's plots) instead of the one nearest the first bend
   auto?: number; // with ack: no button; the card leaves on its own this many seconds after its pan, or on any key or click
   when(s: Snap): boolean;
   done?(s: Snap): boolean;
@@ -67,23 +71,29 @@ export const STEPS: Record<string, Step[]> = {
   mill: [
     { id: 'talk.mill.open', talk: true, line: '', hold: true, ack: true,
       when: s => s.wave === 0, done: s => s.towers > 0 || s.wave > 0 },
-    { id: 'mill.look', line: 'They come in from the left. The Keep is up the hill.', target: { pan: 0 }, ack: true, auto: 5,
+    { id: 'mill.look', line: 'They come in from the left. The Keep is up the hill.', target: { pan: 0 }, ack: true, auto: 2,
       when: s => s.wave === 0, done: s => s.towers > 0 || s.wave > 0 },
-    { id: 'mill.build', line: 'Build on a marked plot. Archers are cheap and quick.', target: 'plot',
+    { id: 'mill.build', line: 'Build on a marked plot. Archers are cheap and quick.', target: 'plot', build: 'arrow',
       when: s => s.wave === 0, done: s => s.towers > 0 },
     { id: 'mill.wave', line: 'Ready when you are. Call the first wave.', target: 'wave',
       when: s => s.towers > 0, done: s => s.wave > 0 },
     // Orcs arrive in wave 2 and the ogre in wave 6, so their warnings play in the quiet before.
     { id: 'talk.mill.orcs', talk: true, line: '', hold: true, ack: true,
       when: s => s.wave >= 1 && s.calm, done: s => s.wave >= 3 },
-    { id: 'mill.upgrade', line: 'Your archers can do better. Upgrade the tower.', target: 'tower', hold: true,
+    // Pad 0, by the barrels: with the Archer upgraded too, it stops every wave 2 leak in 20 test runs (the pad above it: 6 of 20 leak).
+    // No hold on this step or the next: between waves nothing moves anyway, and a held battle freezes a new tower before it rises.
+    { id: 'mill.cannon', line: 'Cannon blasts break orc shields. Build one here, or upgrade your Archer.', target: 'plot', build: 'cannon', pad: 0,
+      when: s => s.wave >= 1 && s.calm && s.gold >= 100, done: s => s.types.includes('cannon') || s.topLevel >= 2 },
+    { id: 'mill.upgrade', line: 'Your archers can do better. Upgrade the tower.', target: 'tower',
       when: s => s.wave >= 1 && s.calm && s.gold >= s.upgradeCost, done: s => s.topLevel >= 2 },
+    // Once wave 2 is cleared; if its countdown sends wave 3 first, as wave 3 starts (the scene holds the battle).
     { id: 'talk.mill.road2', talk: true, line: '', target: { pan: 1 }, hold: true, ack: true,
-      when: s => s.wave === 2 && !s.spawning, done: s => s.wave >= 3 },
+      when: s => (s.wave === 2 && s.calm) || s.wave >= 3 },
+    // Once wave 3 is out and thinned to 4 on the road (`callAt`): waves 2 and 3 come on their countdown (`callFrom`).
     { id: 'mill.early', line: 'Call the next wave early for bonus gold.', target: 'wave',
-      when: s => s.wave >= 3 && !s.spawning, done: s => s.wave >= 4 },
+      when: s => s.wave >= 3 && s.callable, done: s => s.wave >= 4 },
     { id: 'talk.mill.ogre', talk: true, line: '', hold: true, ack: true,
-      when: s => s.wave >= 5 && !s.spawning },
+      when: s => (s.wave === 5 && s.calm) || s.wave >= 6 }, // once wave 5 is cleared, or as wave 6 starts if it was called early
   ],
 };
 
@@ -101,10 +111,6 @@ export function nextStep(s: Snap, learned: ReadonlySet<string>, acked: ReadonlyS
   const step = steps.find(st => !done.includes(st.id) && st.when(s));
   return { step: step ?? null, done };
 }
-
-/** The battle holds while the shown step asks for it, and Millbrook's waves wait for the player until 'mill.early'. */
-export const holdsWaves = (map: string, learned: ReadonlySet<string>, shown: Step | null) =>
-  map === 'mill' && !learned.has('mill.early') && shown?.id !== 'mill.early';
 
 /** The wanted poster's threat bars (LLK-8): 0–4 pips each, from an enemy's stats. Magic resistance shows only when it has some. */
 export function enemyPips(e: { hp: number; speed: number; armor?: number; mr?: number }) {

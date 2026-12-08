@@ -22,7 +22,6 @@ export type Input =
   | { do: 'aim'; tower: number }
   | { do: 'rally'; tower: number; x: number; z: number }
   | { do: 'callWave' }
-  | { do: 'holdWaves'; on: boolean }
   | { do: 'heroMove'; x: number; z: number }
   | { do: 'cast'; k: SpellKey; x: number; z: number }
   // Testing-mode tools (the UI offers them only in testing mode): jump so wave n comes next, add gold, end the battle.
@@ -41,9 +40,17 @@ export function startWave(g: Game) {
 
 /** Calls the next wave now. Early (before its countdown ends) pays 2 gold per second left, +25% with Early Bird,
  *  and takes the seconds left off every spell's cooldown, the hero's skill recharges and the hero's recovery. */
+/** Whether the player can't call the next wave yet (its countdown still sends it): a map with `callFrom` allows early
+ *  calls only from that wave, and one with `callAt` only with that many enemies or fewer left on the road. Wave 1 is always callable. */
+export function roadBusy(g: Game) {
+  const { callAt, callFrom } = g.def as { callAt?: number; callFrom?: number };
+  if (g.wave > 0 && callFrom != null && g.wave + 1 < callFrom) return true;
+  return callAt != null && g.enemies.filter(e => e.alive).length > callAt;
+}
+
 export function sendWave(g: Game, early: boolean) {
   if (g.mode !== 'play' || g.state !== 'play' || g.spawnQ.length || g.wave >= g.def.waves) return;
-  early &&= !g.holdWaves; // a held wave isn't early: there's no countdown to beat
+  if (early && roadBusy(g)) return; // the countdown still sends it
   const bonus = early && g.wave > 0 ? Math.max(0, Math.round(g.countdown * 2 * (has(g, 'kingdom.early') ? 1.25 : 1))) : 0;
   g.gold += bonus; g.earned += bonus; g.report.gold.early += bonus;
   const skip = early && g.wave > 0 ? Math.max(0, g.countdown) : 0;
@@ -76,7 +83,6 @@ function apply(g: Game, i: Input) {
     case 'aim': if (tower) cycleAim(tower); break;
     case 'rally': if (tower?.type === 'barracks') { const r = rallyPick(g, tower, i.x, i.z); if (r) setRally(tower, r); } break;
     case 'callWave': sendWave(g, true); break;
-    case 'holdWaves': g.holdWaves = i.on; break;
     case 'heroMove': { const why = g.hero?.unit.alive && moveHero(g, i); if (why) g.events.push({ t: 'heroMoveBlocked', why }); else if (why === null) g.report.hero!.moves++; break; }
     case 'cast': { const q = spellSpot(g, i.k, i.x, i.z); if (q) castSpell(g, i.k, q); break; }
     case 'devWave': devWave(g, i.n); break;
@@ -118,7 +124,7 @@ export function tick(g: Game, inputs: Input[] = [], dt = DT): GameEvent[] {
       }
     } else if (g.mode === 'play') {
       if (g.wave >= g.def.waves) { if (!g.enemies.length) victory(g); }
-      else if (g.wave > 0 && !g.holdWaves) { g.countdown -= dt; if (g.countdown <= 0) sendWave(g, false); } // wave 1 waits for the player
+      else if (g.wave > 0) { g.countdown -= dt; if (g.countdown <= 0) sendWave(g, false); } // wave 1 waits for the player
     } else { // Watch mode: the next wave comes when the field thins out or after 16 s
       g.sinceSpawn += dt;
       if (g.wave >= g.def.waves) { if (!g.enemies.length) victory(g); }

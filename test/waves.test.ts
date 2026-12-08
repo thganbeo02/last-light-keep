@@ -19,10 +19,11 @@ describe('rng', () => {
 });
 
 describe('waves', () => {
-  it('counts follow [first wave, base, extra per wave]', () => {
-    // Millbrook wave 6: runner [1,3,1] → 3+1·6 = 9; soldier [2,1,.8] → 1+.8·5 = 5; brute [6,0,1] → 0+1·1 = 1
-    expect(waveCounts(mill, 6)).toEqual({ runner: 9, soldier: 5, brute: 1, boss: 0 });
+  it('counts follow a written script, else [first wave, base, extra per wave]', () => {
+    expect(waveCounts(mill, 6)).toEqual({ runner: 7, soldier: 3, brute: 1, boss: 0 });
+    expect(waveCounts(mill, 4)).toEqual({ runner: 7, soldier: 3, brute: 0, boss: 0 });
     expect(waveCounts(mill, 1)).toEqual({ runner: 4, soldier: 0, brute: 0, boss: 0 });
+    for (const [k, [start, base, grow]] of Object.entries(crater.units) as [string, number[]][]) expect(waveCounts(crater, start)[k]).toBe(Math.round(base + grow));
     expect(waveCounts(crater, 15).boss).toBe(2);
   });
   it('health grows per wave and scales with difficulty', () => {
@@ -51,5 +52,16 @@ describe('waves', () => {
     for (let n = 1; n < mill.painted!.split; n++) expect([...lanes(n)]).toEqual([0]);
     expect([...lanes(mill.painted!.split)].sort()).toEqual([0, 1]);
     expect([...lanes(mill.waves)].sort()).toEqual([0, 1]);
+  });
+  it('the painted Millbrook splits each wave the same way: a third up the orchard, orcs together on alternating roads', () => {
+    for (let n = mill.painted!.split; n <= mill.waves; n++) {
+      const runs = Array.from({ length: 10 }, (_, seed) => waveGroups(mill, n, makeRng(seed), true).q);
+      for (const q of runs) {
+        const top = q.filter(s => s.path === 1).length;
+        expect(Math.abs(top - q.length / 3), `wave ${n}`).toBeLessThanOrEqual(2);
+        expect(new Set(q.filter(s => s.type === 'soldier').map(s => s.path))).toEqual(new Set([n % 2 === 0 ? 1 : 0]));
+        expect(q.filter(s => s.type === 'brute').every(s => s.path === 0)).toBe(true);
+      }
+    }
   });
 });

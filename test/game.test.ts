@@ -49,6 +49,23 @@ describe('waves', () => {
     const g = game(); run(g, 60);
     expect(g.wave).toBe(0); expect(g.enemies.length).toBe(0);
   });
+  it('Millbrook sends waves 2 and 3 on their countdown, and opens early calls from wave 4 with 4 enemies or fewer on the road', () => {
+    const g = game(); run(g, 0.1, [{ do: 'callWave' }]);
+    for (const n of [2, 3]) {
+      for (let i = 0; i < 30 * 60 && g.spawnQ.length; i++) tick(g);
+      for (const e of g.enemies) e.alive = false;
+      sendWave(g, true); expect(g.wave).toBe(n - 1); // a clear road still can't call it
+      run(g, 21); expect(g.wave).toBe(n); // its countdown sends it
+    }
+    for (let i = 0; i < 30 * 60 && g.spawnQ.length; i++) tick(g);
+    const alive = g.enemies.filter(e => e.alive);
+    expect(alive.length).toBeGreaterThan(4);
+    sendWave(g, true); expect(g.wave).toBe(3);
+    alive.slice(4).forEach(e => { e.alive = false; });
+    const left = g.countdown, gold = g.gold;
+    sendWave(g, true);
+    expect(g.wave).toBe(4); expect(g.gold - gold).toBe(Math.round(left * 2));
+  });
   it('calling a wave spawns it one enemy at a time, then the next comes 20 s after the last spawn', () => {
     const g = game(); run(g, 0.1, [{ do: 'callWave' }]);
     expect(g.wave).toBe(1); expect(g.spawnQ.length).toBeGreaterThan(0);
@@ -58,7 +75,7 @@ describe('waves', () => {
   });
   it('Millbrook’s wide road spawns three abreast (from wave 2) without changing the wave count', () => {
     const wide = game({ wideRoad: true }), standard = game();
-    for (const g of [wide, standard]) { tick(g, [{ do: 'devWave', n: 2 }]); run(g, 1.1, [{ do: 'callWave' }]); } // wave 2: wave 1 walks single file
+    for (const g of [wide, standard]) { tick(g, [{ do: 'devWave', n: 2 }]); run(g, 20 + 1.1); } // wave 2 (wave 1 walks single file), sent by its 20 s countdown
     expect(wide.enemies).toHaveLength(3);
     expect(standard.enemies).toHaveLength(1);
     expect(wide.enemies.length + wide.spawnQ.length).toBe(standard.enemies.length + standard.spawnQ.length);
@@ -90,32 +107,22 @@ describe('waves', () => {
     }
   });
   it('calling the next wave early pays 2 gold per second left on the countdown', () => {
-    const g = game(); run(g, 0.1, [{ do: 'callWave' }]);
+    const g = game({ map: 1 }); // River Crossing: Millbrook opens early calls only from wave 3
+    run(g, 0.1, [{ do: 'callWave' }]);
     for (let i = 0; i < 30 * 60 && g.spawnQ.length; i++) tick(g);
     run(g, 5); const left = g.countdown, gold = g.gold;
     sendWave(g, true);
     expect(g.gold - gold).toBe(Math.round(left * 2)); expect(g.wave).toBe(2);
   });
-  it('a held battle waits for the player before every wave and pays no early bonus', () => {
-    const g = game(); run(g, 0.1, [{ do: 'holdWaves', on: true }, { do: 'callWave' }]);
-    for (let i = 0; i < 30 * 60 && g.spawnQ.length; i++) tick(g);
-    run(g, 60);
-    expect(g.wave).toBe(1);
-    const gold = g.gold; tick(g, [{ do: 'callWave' }]);
-    expect(g.wave).toBe(2); expect(g.gold).toBe(gold);
-    for (let i = 0; i < 30 * 60 && g.spawnQ.length; i++) tick(g);
-    tick(g, [{ do: 'holdWaves', on: false }]); run(g, 21);
-    expect(g.wave).toBe(3); // released: the countdown runs again
-  });
   it('calling a wave early takes the seconds skipped off every spell cooldown', () => {
-    const g = game(); run(g, 0.1, [{ do: 'callWave' }]);
+    const g = game({ map: 1 }); run(g, 0.1, [{ do: 'callWave' }]);
     for (let i = 0; i < 30 * 60 && g.spawnQ.length; i++) tick(g);
     g.scd = { militia: 30, catapult: 5 }; const left = g.countdown;
     sendWave(g, true);
     expect(g.scd.militia).toBeCloseTo(30 - left, 5); expect(g.scd.catapult).toBe(0);
   });
   it('calling a wave early also takes the seconds skipped off hero skill recharges and recovery', () => {
-    const g = game({ hero: 'corwin' }); run(g, 0.1, [{ do: 'callWave' }]);
+    const g = game({ hero: 'corwin', map: 1 }); run(g, 0.1, [{ do: 'callWave' }]);
     for (let i = 0; i < 30 * 60 && g.spawnQ.length; i++) tick(g);
     const h = g.hero!, left = g.countdown;
     h.recharge.kindle = g.time + 30; h.respawnAt = g.time + 12;
@@ -182,9 +189,8 @@ describe('Millbrook wave 1', () => {
       const g = game({ mode: 'play', wideRoad: true, difficulty, seed });
       const P = g.map.paths[0], bend = smoothPath(P, P.len * .3);
       const plot = g.spots.map((s, i) => [i, Math.hypot(s.x - bend.x, s.z - bend.z)]).sort((a, b) => a[1] - b[1])[0][0];
-      g.holdWaves = true;
       tick(g, [{ do: 'build', type: 'arrow', plot }]); tick(g, [{ do: 'callWave' }]);
-      for (let i = 0; i < 30 * 90 && (g.spawnQ.length || g.enemies.length); i++) tick(g);
+      for (let i = 0; i < 30 * 90 && g.wave === 1 && (g.spawnQ.length || g.enemies.length); i++) tick(g);
       expect(g.hp, `${difficulty} seed ${seed}`).toBe(g.maxHp);
     }
   });

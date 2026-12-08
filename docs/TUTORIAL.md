@@ -45,12 +45,13 @@ I played a fresh save at 1024 × 768 on 2026-12-06.
 | # | When | Pointer on | Hessa says (draft) | Done when |
 | --- | --- | --- | --- | --- |
 | 0 | First visit to the map | The pulsing 1-1 marker | (none) | 1-1 is opened |
-| 1 | The battle opens | The camera tours the lane (5 s), then glides straight back to the full map. Sixteen small chevrons flow along the lane while the card is up. | "They come in from the left. The Keep is up the hill." (no button) | 5 s after the tour, the card fades up on its own; Space, Enter or a click sends it early |
+| 1 | The battle opens | The camera tours the lane (5 s), then glides straight back to the full map. Sixteen small chevrons flow along the lane while the card is up. | "They come in from the left. The Keep is up the hill." (no button) | 2 s after the tour, the card fades up on its own; Space, Enter or a click sends it early |
 | 2 | After the pan | A plot at the first bend, then the Archer in the ring | "Build on a marked plot. Archers are cheap and quick." | The Archer is built on that plot. Until this step, no plot opens; during it, only the pointed plot and the Archer do. Start wave stays hidden until this first tower. |
-| 3 | After the first build | **Start wave 1** | "Ready when you are. Call the first wave." | Wave 1 is called |
+| 3 | After the first build | **Start wave 1** (hovering it runs chevrons along the road the wave takes) | "Ready when you are. Call the first wave." | Wave 1 is called |
 | 4 | During wave 1 | (none: let them watch) | | |
+| 4b | Between waves 1 and 2, after the orc scene, with 100 gold | Plot 0, by the barrels, then the Cannon in the ring (every other tower dimmed, other plots closed). Start wave stays hidden until this step and the upgrade step are done. | "Cannon blasts break orc shields. Build one here, or upgrade your Archer." | A Cannon is built or the Archer is upgraded. No hold: between waves nothing moves, and a hold would freeze the new tower before it rises. Cannon plus upgrade: no wave 2 leaks in 20 Casual runs (the plot above it: 6 of 20 leak). |
 | 5 | Between waves 1 and 2, once there's gold for an upgrade | The tower, then the upgrade button | "Your archers can do better. Upgrade the tower." | Any upgrade, or the player builds a second tower instead and the step repeats before wave 3 |
-| 6 | After the upgrade, once wave 2 is cleared | The wave panel | "Call the next wave early for bonus gold." | Only now does the between-wave countdown start. Before it, waves wait for the player. |
+| 6 | Once wave 3 is out | The wave panel | "Call the next wave early for bonus gold." | Waves 2 and 3 come on the 20 s countdown and can't be called early; from wave 4 the player can call once 4 or fewer enemies are on the road. |
 | 7 | Before wave 3 can be called | The camera pans to the orchard road, with a ghost arrow and the nearest free plot | LLK-5: "They've found the orchard track. Watch the upper road too." | Any tower near that road, or **Start wave 3** |
 
 **Notes** (one-shot cards with the enemy's art, shown the first time it appears):
@@ -82,7 +83,6 @@ All of this is UI, so the engine doesn't change. Holding the battle uses the exi
   - Add `save.learned: string[]`, for example `["mill.build", "mill.wave", …]`.
   - `mergeSave()` takes the union of both copies, so a step learned on one device stays learned on the other. Test this in `test/save.test.ts`.
   - The save keys and the cloud path stay the same.
-- **The wave countdown:** until step 6 is learned, Millbrook's waves wait for the player. If the countdown is an engine rule, add a battle option for it (`autoWaves: false`) with a test. If it's UI, gate it in the runner.
 - **Not now:**
   - a "Replay tutorial" button (add it if playtesters ask);
   - teaching Aldric (1-3; see `MVP.md`);
@@ -99,18 +99,19 @@ All of this is UI, so the engine doesn't change. Holding the battle uses the exi
 ## As built (2026-12-06)
 
 - **Code:** `src/tutorial.ts` holds the steps (tested in `test/tutorial.test.ts`), and the tutor section of `main.js` runs them. The learned steps are saved in `save.learned` and merged by `mergeSave()`. `__tutor()` shows the tutor's state, and `__step(n)` runs it.
-- **Holding the waves:** a battle input, `{ do: 'holdWaves', on }`, makes every wave wait for the player and pays no early bonus while it's on (tested in `test/game.test.ts`). Millbrook holds its waves until the early-call step shows.
+- **The wave countdown** (2026-12-08): Millbrook's waves 2 and 3 arrive on the usual 20 s countdown, as in other maps; the player no longer clicks to send them. Two map rules in the engine (`roadBusy` in `src/engine/game.ts`, tested in `test/game.test.ts`) limit early calls: `callFrom: 4` opens them with wave 4, and `callAt: 4` only with 4 enemies or fewer on the road. Scenes still hold the battle, countdown included. The old `holdWaves` input is gone.
 - **Holding the battle:** the upgrade step and the second-road warning freeze the battle. The player's builds and upgrades still go through while it's frozen.
 - **Second road:** the warning shows as soon as wave 2 has finished arriving, before the player can call wave 3. The battle freezes mid-wave while the camera pans and Hessa speaks.
 - **Step 0:** the world map already pulses the open level, so no new code was needed.
 - **Balance:** without Aldric, the old Millbrook (200 gold, enemy health ×0.8) was lost by most test runs on Normal. Millbrook now has 260 gold and no health modifier of its own (×1), so only difficulty scales enemy health (×1, ×1.25, ×1.5), and the Archer's damage went from 10 to 12 for every map. A test bot that builds archers on the pads covering the most road (3, 4 or 6 of them, eight seeds each) wins every Casual and Normal run, ending with the Keep at 75–99 health on Casual and 36–84 on Normal. On Impossible it wins 1–7 of 8 runs, depending on how many towers it builds. Archers on poor pads lose on Normal, so where you build matters.
+- **Waves 3–6** (2026-12-08): a test player following only Hessa's path (an upgraded Archer and Cannon) lost 10 of 20 Casual runs, most in wave 3, when the orchard road opens with nothing covering it. Enemy health now grows 18% a wave (was 30%) and waves 2–6 bring 2, 2, 3, 3 and 4 orcs (were 2, 3, 3, 4, 5). Waves 5 and 6 then dropped to 7 goblins and 3 orcs (were 8–9 goblins and 4 orcs). Millbrook's waves are now written out in `script` in `src/content/maps.ts` (4; 5+2; 6+2; 7+3; 7+3; 7+3 and the ogre) instead of coming from a formula, and the orchard split stopped being a coin flip per group: about a third of each wave goes up the orchard road, the orcs together on the lower road in waves 3 and 5 and the upper in 4 and 6, and the ogre on the lower road. Enemy health per wave (4, 5, 6) is 703, 830 and 1,663, against 940, 1,519 and 3,472 before. Hessa's path alone now wins 20 of 20 with the Keep at about 58; with one more Archer on the orchard road it ends at about 86, and building on, about 95.
 
 ## Dialogue scenes (2026-12-07)
 
 A portrait panel across the bottom carries the story and the enemy warnings. The tip card and pointer stay for anything that asks the player to click.
 
 - **Cast:** Hessa (calm, worried, relieved), her nephew Tam, the lookout (calm, alarmed), and a goblin scout (grinning), who shows that someone is paying the raiders. Hessa stands on the right and everyone else on the left.
-- **Scenes** (script in `src/content/dialogue.ts`): the opening (before the lane pan), orcs (wave 1 clear, before the upgrade step; orcs arrive in wave 2), the orchard track (before wave 3, while the camera pans to the upper road; replaces the road2 card), the ogre (before wave 6), the win (before the victory card) and the loss (before the defeat card). The orc and ogre notes are gone.
+- **Scenes** (script in `src/content/dialogue.ts`): the opening (before the lane pan), orcs (wave 1 clear, before the upgrade step; orcs arrive in wave 2), the orchard track (once wave 2 is cleared, before wave 3, while the camera pans to the upper road; replaces the road2 card), the ogre (once wave 5 is cleared, or as wave 6 starts if called early), the win (before the victory card) and the loss (before the defeat card). The orc and ogre notes are gone.
 - **Rules:** a scene holds the battle. A click, Space or Enter finishes the line, then moves on; Skip or Esc ends the scene. Each plays once per save: seen ids (`talk.mill.*`) go in `save.learned`, so the save shape and `mergeSave()` are unchanged. In-battle scenes are tutor steps with `talk: true`; the win and loss scenes play from `endScene()`.
 - **Art:** placeholders show the speaker's initial and mood until `src/art/portraits/<who>-<mood>.webp` exist: busts from the waist up, about 768 px tall, transparent background, facing left, in the game's painted style. That's 6 portraits.
 - **Replaying it (LLK-7):** in testing mode, Settings → Replay tutorial makes the next Millbrook battle show every step and scene again. It ignores `save.learned` for that battle instead of clearing it, because `mergeSave()` would merge the cloud copy's steps back. Pause → Jump to wave 6, Win now and Lose now reach the ogre, win and loss scenes in seconds.

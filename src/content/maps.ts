@@ -1,4 +1,4 @@
-// units: type -> [first wave, base count, extra per wave]; bosses: wave -> count
+// units: type -> [first wave, base count, extra per wave], unless a written `script` lists each wave; bosses: wave -> count
 export const MAPS = [
   {
     key: "mill",
@@ -7,7 +7,9 @@ export const MAPS = [
     waves: 6,
     gold: 260, // towers only, no hero (was 200 with Aldric); difficulty alone scales enemy health
     hpBase: 1,
-    growth: [1.3, 1.36],
+    callFrom: 4, // waves 2 and 3 come on their countdown; calling early opens with wave 4 (the tutorial's mill.early step)
+    callAt: 4, // and only with 4 enemies or fewer on the road
+    growth: [1.18, 1.36], // health per wave in play (was 1.3: a new player's two towers lost half their runs in wave 3), then Watch
     plots: 12,
     castle: [42, 19],
     paths: [
@@ -44,11 +46,16 @@ export const MAPS = [
     liquid: null,
     village: [17, 25, 28, 30],
     hills: 0.5,
-    units: {
-      runner: [1, 3, 1],
-      soldier: [2, 1, 0.8],
-      brute: [6, 0, 1],
-    },
+    // Millbrook's waves are written out, as hand-built TD campaigns do; `units` only says when each type first appears.
+    script: [
+      { runner: 4 },
+      { runner: 5, soldier: 2 },
+      { runner: 6, soldier: 2 },
+      { runner: 7, soldier: 3 },
+      { runner: 7, soldier: 3 },
+      { runner: 7, soldier: 3, brute: 1 },
+    ],
+    units: { runner: [1, 0, 0], soldier: [2, 0, 0], brute: [6, 0, 0] },
     bosses: {},
   },
   {

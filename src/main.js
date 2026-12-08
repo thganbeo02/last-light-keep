@@ -7,7 +7,7 @@ import { poseHero, HERO_CLIPS } from './hero-animation.js';
 import { V3, rand, randi, pick, clamp, lerp, smooth, ease, lerpAngle, hash, vnoise, fbm, tmpC, vary } from './utils.js';
 import PATCHES from './patches.json';
 import { mergeSave as mergeSaves } from './save.ts';
-import { enemyPips, enemyTraits, holdsWaves, needsAck, newEnemies, nextStep, PAN_ROUTES, TUTOR_PAN_SECONDS, easeTutorView, tutorPanView } from './tutorial.ts';
+import { enemyPips, enemyTraits, needsAck, newEnemies, nextStep, PAN_ROUTES, TUTOR_PAN_SECONDS, easeTutorView, tutorPanView } from './tutorial.ts';
 import { SCENES, SPEAKERS } from './content/dialogue.ts';
 import { smoothPath as roadPoint } from './engine/map.ts';
 import { makeFlat } from './flat.js';
@@ -16,7 +16,8 @@ import { barrAsStat, barrStat as eBarrStat } from './engine/soldiers.ts';
 import { drumAsStat, drumStat as eDrumStat } from './engine/drum.ts';
 import { spellsFor } from './engine/spells.ts';
 import { rankCost, upCost, mortarPierce, overloadCap, tStat as eTStat, specStat as eSpecStat, skMod as eSkMod, mortarDead as eMortarDead, sellRate as eSellRate } from './engine/towers.ts';
-import { tick as eTick, DT as EDT } from './engine/game.ts';
+import { tick as eTick, DT as EDT, roadBusy } from './engine/game.ts';
+import { waveCounts as eWaveCounts } from './engine/waves.ts';
 import { makeWatchGame } from './engine/ai.ts';
 import { bannerHaste, heroMoveSpot, heroRoadSpot, isBurning } from './engine/heroes.ts';
 import { MAPS, LIQ } from './content/maps.ts';
@@ -3108,7 +3109,7 @@ const game = { mode: 'auto', speed: 1, paused: false, earned: 0, built: 0, count
 const hud = { w: document.getElementById('hw'), g: document.getElementById('hg'), h: document.getElementById('hh'), b: document.getElementById('hb'), bar: document.getElementById('hbar'), d: document.getElementById('hd'), road: document.getElementById('hroad'), m: document.getElementById('hm') };
 let msgT = 0;
 function msg(s) { hud.m.textContent = s; msgT = 5; }
-const waveCounts = n => { const o = {}; for (const [k, [st, b, g]] of Object.entries(MAP.units)) o[k] = n >= st ? Math.round(b + g * (n - st + 1)) : 0; o.boss = MAP.bosses[n] || 0; return o; };
+const waveCounts = n => eWaveCounts(MAP, n);
 function waveMsg(n, bosses) {
   const fresh1 = Object.entries(MAP.units).find(([, u]) => u[0] === n && n > 1);
   msg(n === MAP.waves ? `Final wave!${bosses ? ` ${bosses} Warlord${bosses > 1 ? 's' : ''} march` : ''}` : bosses ? `Wave ${n}: a Warlord approaches!` : fresh1 ? `Wave ${n}: new enemy, ${ED[fresh1[0]].title}` : `Wave ${n} incoming`);
@@ -3809,10 +3810,10 @@ function renderSpells() {
   const ks = game.spells || [];
   $('spells').innerHTML = ks.map((k, i) => `<button type="button" id="sp-${k}" class="sp${ui.spell === k ? ' on' : ''}" data-k="${k}" aria-label="${SPELLS[k].name}: ${SPELLS[k].desc} Key ${i + 1}"><img src="${SPELL_ART[k]}" alt="" draggable="false"><span class="sp-n">${SPELLS[k].name}</span><span class="sp-t"></span><kbd>${i + 1}</kbd></button>`).join('');
 }
-// the bar shows in a played battle; each button's dial sweeps away as it recharges (none before wave 1)
+// the bar shows in a played battle, except Millbrook, which teaches no spells; each button's dial sweeps away as it recharges (none before wave 1)
 function updateSpellBar() {
   const bar = $('spells');
-  bar.hidden = !(game.spells && game.spells.length) || $('ctrl').hidden || game.mode !== 'play' || game.state !== 'play';
+  bar.hidden = !(game.spells && game.spells.length) || tutorOn() || $('ctrl').hidden || game.mode !== 'play' || game.state !== 'play';
   if (bar.hidden) return;
   for (const k of game.spells) {
     const b = $('sp-' + k); if (!b) continue;
@@ -3832,7 +3833,7 @@ function spellTip(b) {
 $('spells').addEventListener('pointerover', e => { const b = e.target.closest('.sp'); if (b && e.pointerType === 'mouse' && !ui.spot && !ui.sel) spellTip(b); });
 $('spells').addEventListener('pointerout', e => { if (!e.relatedTarget?.closest?.('.sp') && !ui.spot && !ui.sel) tipEl.hidden = true; });
 function pickSpell(k) {
-  if (game.mode !== 'play' || game.state !== 'play' || !(game.spells || []).includes(k)) return;
+  if (game.mode !== 'play' || game.state !== 'play' || tutorOn() || !(game.spells || []).includes(k)) return;
   if (game.wave < 1) { msg('Spells are ready once you call the first wave'); return; }
   if ((game.scd[k] || 0) > 0) { msg(`${SPELLS[k].name} is ready in ${Math.ceil(game.scd[k])} s`); return; }
   if (ui.spell === k) { ui.spell = null; spellRing.visible = false; renderSpells(); return; }
@@ -3910,7 +3911,7 @@ function handleTap(x, y, type) {
     ? spots.find(s => Math.abs(p.x - s.x) <= 1 && Math.abs(p.z - s.z) <= .9)
     : spots.find(s => gx >= s.gx && gx <= s.gx + 1 && gz >= s.gz && gz <= s.gz + 1);
   if (s) {
-    if (tutorBlocksBuild(s)) return;
+    if (tutorBlocksBuild(s, tutor.step?.build)) return;
     const t2 = towers.find(t => t.spot === s);
     if (t2) { selectTower(t2); return; }
     if (ui.spot === s) closeMenus(); else openBuild(s);
@@ -4002,7 +4003,7 @@ ringBtns.forEach((b, i) => {
 });
 ringEl.querySelector('.x').addEventListener('click', () => { if (!fresh()) closeMenus(); });
 function layoutRing() {
-  const ok = (game.gate || UNLOCKS[4]).towers, vis = ringBtns.filter(b => ok.includes(b.dataset.t));
+  const ok = (game.gate || UNLOCKS[4]).towers.filter(t => !tutorOn() || t === 'arrow' || (t === 'cannon' && tutorKnows('mill.cannon'))), vis = ringBtns.filter(b => ok.includes(b.dataset.t));
   ringBtns.forEach(b => { const on = ok.includes(b.dataset.t); b.hidden = !on; ringEl.querySelector(`[data-tag="${b.dataset.t}"]`).hidden = !on; });
   vis.forEach((b, i) => { const a = -Math.PI / 2 + i * Math.PI * 2 / vis.length, x = Math.cos(a) * 96, y = Math.sin(a) * 96; b.style.left = x + 'px'; b.style.top = y + 'px'; const tg = ringEl.querySelector(`[data-tag="${b.dataset.t}"]`); tg.style.left = x + 'px'; tg.style.top = (y + 30) + 'px'; });
 }
@@ -4050,7 +4051,7 @@ function selectTower(t) {
 function renderRing(force) {
   const t = ui.sel; if (!t) return;
   const A = towerActs(t), focus = TR.armed || TR.hover;
-  const key = `${t.haste}|${rallyBoost(t)}|${t.rngB}|${t.lvl}|${t.spec}|${t.rank}|${t.mode}|${focus}|${TR.armed}|${game.gold >= A.upCostNow}|${game.gold >= SPEC[t.type].a.cost}|${A.refund}`;
+  const key = `${tutorKnows('mill.cannon')}|${t.haste}|${rallyBoost(t)}|${t.rngB}|${t.lvl}|${t.spec}|${t.rank}|${t.mode}|${focus}|${TR.armed}|${game.gold >= A.upCostNow}|${game.gold >= SPEC[t.type].a.cost}|${A.refund}`;
   // range ring previews the next range while an upgrade is focused
   let nextSt = null;
   if (focus === 'up' && !A.max) nextSt = t.spec ? specStat(t.type, t.spec, t.rank + 1) : tStat(t.type, t.lvl + 1);
@@ -4067,7 +4068,7 @@ function renderRing(force) {
     tg.textContent = d.cost; tg.classList.toggle('poor', game.gold < d.cost);
   }
   const ub = trBtn('up'), ut = trTag('up');
-  ub.hidden = ut.hidden = A.choose;
+  ub.hidden = ut.hidden = A.choose || !tutorKnows('mill.cannon');
   ub.innerHTML = A.max ? svg('max', 34, 2.8) : badge('action-upgrade'); ub.classList.toggle('bd', !A.max); ub.disabled = A.max;
   ub.classList.toggle('poor', !A.max && game.gold < A.upCostNow); ub.classList.toggle('sel', TR.armed === 'up');
   ub.setAttribute('aria-label', A.max ? 'Fully upgraded' : `Upgrade for ${A.upCostNow} gold`);
@@ -4098,7 +4099,7 @@ function ringAct(k) {
   const id = t.src.id;
   if (k === 'aim') { eIn.push({ do: 'aim', tower: id }); t.mode = MODES[(MODES.indexOf(t.mode) + 1) % MODES.length]; }
   else if (k === 'sell') { eIn.push({ do: 'sell', tower: id }); closeMenus(); return; }
-  else if (k === 'up') { if (A.max || game.gold < A.upCostNow) { if (!A.max) msg(`Not enough gold (${A.upCostNow})`); return; } eIn.push({ do: 'upgrade', tower: id }); }
+  else if (k === 'up') { if (!tutorKnows('mill.cannon')) return; if (A.max || game.gold < A.upCostNow) { if (!A.max) msg(`Not enough gold (${A.upCostNow})`); return; } eIn.push({ do: 'upgrade', tower: id }); }
   else { const sk = k === 'specA' ? 'a' : 'b', d = SPEC[t.type][sk]; if (!A.choose || game.gold < d.cost) { msg(`Not enough gold for ${d.name} (${d.cost})`); return; } eIn.push({ do: 'specialise', tower: id, k: sk }); }
   TR.armed = null; renderRing(true);
 }
@@ -4128,9 +4129,12 @@ function closeMenus() {
 // --- wave controls
 const DOT = { runner: '#6cbf4a', soldier: '#8a8f99', knight: '#dde0e6', shaman: '#4aaa6a', brute: '#a99bb4', golem: '#3ae0ff', flyer: '#7a3aa0', wraith: '#a8d8ff', boss: '#ffc830', rider: '#a0643a', gruk: '#6f9a4a', sapper: '#c8302a' };
 const NAMES = { runner: ['goblin', 'goblins'], soldier: ['orc', 'orcs'], knight: ['knight', 'knights'], shaman: ['shaman', 'shamans'], brute: ['ogre', 'ogres'], golem: ['golem', 'golems'], flyer: ['bat', 'bats'], wraith: ['wraith', 'wraiths'], boss: ['Warlord', 'Warlords'], rider: ['boar rider', 'boar riders'], gruk: ['Gruk', 'Gruk'], sapper: ['sapper', 'sappers'] };
+// One chip per enemy type in a wave: its art and how many, for the Send wave card and the lane icons' preview.
+const waveChips = wc => Object.entries(wc).filter(([, c]) => c).map(([k, c]) => `<span title="${c} ${NAMES[k][c > 1 ? 1 : 0]}">${ALM_ART['e:' + k] ? `<img src="${ALM_ART['e:' + k]}" alt="">` : `<i style="background:${DOT[k]}"></i>`}×${c}</span>`).join('');
 function sendWave(early) {
   if (game.mode !== 'play' || game.state !== 'play' || game.spawnQ.length || game.wave >= MAP.waves) return;
-  const bonus = early && game.wave > 0 && !G.holdWaves ? Math.max(0, Math.round(game.countdown * 2 * (skH('kingdom.early') ? 1.25 : 1))) : 0; // the engine pays it
+  if (roadBusy(G)) return;
+  const bonus = early && game.wave > 0 ? Math.max(0, Math.round(game.countdown * 2 * (skH('kingdom.early') ? 1.25 : 1))) : 0; // the engine pays it
   const skip = early && game.wave > 0 ? Math.max(0, game.countdown) : 0, cooling = skip >= 1 && Object.values(game.scd).some(v => v > 0);
   eIn.push({ do: 'callWave' });
   if (bonus) msg(`Wave ${game.wave + 1} sent early  +${bonus} gold${cooling ? `, spells ${Math.round(skip)} s closer` : ''}`);
@@ -4169,19 +4173,24 @@ let ctrlCache = '';
 function updateCtrl() {
   const n = game.wave + 1, spawning = game.spawnQ.length > 0, done = game.wave >= MAP.waves;
   const cd = Math.ceil(Math.max(0, game.countdown)), bonus = Math.round(Math.max(0, game.countdown) * 2);
-  const key = `${n}|${spawning}|${done}|${cd}|${game.speed}|${game.paused}|${game.state}|${G?.holdWaves}`;
+  const busy = !!G && roadBusy(G); // too many on the road to call the next wave (src/engine/game.ts)
+  const noSpeed = game.mode === 'play' && MAP.key === 'mill'; // Millbrook has no speed button: it's taught later
+  if (noSpeed) game.speed = 1;
+  const key = `${n}|${spawning}|${done}|${cd}|${game.speed}|${game.paused}|${game.state}|${busy}|${noSpeed}`;
   if (key === ctrlCache) return; ctrlCache = key;
   const send = $('bsend');
+  send.classList.toggle('gone', spawning || busy); // shows only when a wave can be called
+  if (spawning || busy) peek.flow = null;
   send.disabled = spawning || done || game.state !== 'play';
   if (done) { $('bsendl').textContent = 'Final wave'; $('bsends').textContent = 'Defeat every enemy to win'; $('bprev').innerHTML = ''; }
   else if (spawning) { $('bsendl').textContent = `Wave ${game.wave} marching`; $('bsends').textContent = `${game.spawnQ.length} still to come`; $('bprev').innerHTML = ''; }
   else {
     $('bsendl').textContent = n === 1 ? 'Start wave 1' : `Send wave ${n}`;
-    $('bsends').textContent = n === 1 ? 'Build your defences, then start' : G?.holdWaves ? 'Starts when you are ready' : `+${bonus} gold early · starts in ${cd} s`;
+    $('bsends').textContent = n === 1 ? 'Build your defences, then start' : `+${bonus} gold early · starts in ${cd} s`;
     const wc = waveCounts(n);
-    $('bprev').innerHTML = Object.entries(wc).filter(([, c]) => c).map(([k, c]) => `<span title="${c} ${NAMES[k][c > 1 ? 1 : 0]}">${ALM_ART['e:' + k] ? `<img src="${ALM_ART['e:' + k]}" alt="">` : `<i style="background:${DOT[k]}"></i>`}×${c}</span>`).join('');
+    $('bprev').innerHTML = waveChips(wc);
   }
-  $('bspeed').textContent = `${game.speed}×`;
+  $('bspeed').textContent = `${game.speed}×`; $('bspeed').hidden = noSpeed;
   $('bpause').innerHTML = game.paused ? '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>' : '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>';
   $('bpause').setAttribute('aria-label', game.paused ? 'Resume' : 'Pause');
 }
@@ -4528,7 +4537,7 @@ function openBrief(i) {
   $('bEnemies').innerHTML = en.map(({ t, isNew }) => `<span class="b-en" title="${ED[t].title}"><img alt="" src="${almEArt(t)}">${isNew ? '<i>New</i>' : ''}<small>${ED[t].title}</small></span>`).join('');
   { const tk = trackOf(s, L.map), cl = s.claims[L.map] || [0, 0, 0];
     $('bBest').innerHTML = `<span class="b-trk">${DIFFS.map((D, di) => `<span class="b-tr${tk[di] ? '' : ' off'}" title="${D.name}: ${tk[di]} of 3 stars${BOUNTY[di] ? (cl[di] ? ', first-clear bounty claimed' : `, first clear gives +${BOUNTY[di]} skill point${BOUNTY[di] > 1 ? 's' : ''}`) : ''}">${crestSVG(di, 15)}${starsHTML(tk[di], di)}</span>`).join('')}</span>`; }
-  renderDiff(s.diff);
+  renderDiff(casualOnly(camp.level) ? 'casual' : s.diff);
   // A first visit to the tutorial battle asks no questions: it plays on Normal until it has been won once.
   for (const id of ['bDiffSect', 'bDiff', 'bDiffNote']) $(id).hidden = firstVisit(i);
   renderHeroPicker('briefHeroes');
@@ -4537,16 +4546,19 @@ function openBrief(i) {
   $('bClose').focus({ preventScroll: true });
 }
 const firstVisit = i => !!LEVELS[i]?.tut && !levelStars(loadSave(), LEVELS[i]);
+// Millbrook Lane is Casual only for now: Normal and Impossible are shown but closed.
+const casualOnly = i => LEVELS[i]?.map === 'mill';
 function renderDiff(k) {
-  $('bDiff').innerHTML = DIFFS.map(d => `<button type="button" data-k="${d.k}" aria-pressed="${d.k === k}" class="${d.k === k ? 'on' : ''}">${d.name}</button>`).join('');
-  $('bDiffNote').textContent = (DIFFS.find(d => d.k === k) || DIFFS[1]).note;
+  const locked = casualOnly(camp.level);
+  $('bDiff').innerHTML = DIFFS.map(d => `<button type="button" data-k="${d.k}" aria-pressed="${d.k === k}" class="${d.k === k ? 'on' : ''}"${locked && d.k !== 'casual' ? ' disabled title="Not open on this battle yet"' : ''}>${d.name}</button>`).join('');
+  $('bDiffNote').textContent = locked ? 'Casual only for now. Normal and Impossible open later.' : (DIFFS.find(d => d.k === k) || DIFFS[1]).note;
 }
-$('bDiff').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const s = loadSave(); s.diff = b.dataset.k; writeSave(s); renderDiff(s.diff); });
+$('bDiff').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; const s = loadSave(); s.diff = b.dataset.k; writeSave(s); renderDiff(s.diff); });
 $('bClose').addEventListener('click', () => { $('brief').hidden = true; });
 $('brief').addEventListener('click', e => { if (e.target === $('brief')) $('brief').hidden = true; });
 $('bStart').addEventListener('click', () => {
   const L = LEVELS[camp.level], s = loadSave();
-  { const D = firstVisit(camp.level) ? DIFFS[1] : DIFFS.find(d => d.k === s.diff) || DIFFS[1]; playDiff = D.mul; playDmg = D.dmg; game.diffI = DIFFS.indexOf(D); }
+  { const D = casualOnly(camp.level) ? DIFFS[0] : firstVisit(camp.level) ? DIFFS[1] : DIFFS.find(d => d.k === s.diff) || DIFFS[1]; playDiff = D.mul; playDmg = D.dmg; game.diffI = DIFFS.indexOf(D); }
   hideWorld(); $('brief').hidden = true; startPlay(mapIndexOf(L.map));
 });
 $('wback').addEventListener('click', () => { hideWorld(); showTitle(); });
@@ -5453,7 +5465,7 @@ function tutReset() { tut.i = 0; tut.shown = -1; tut.t = 0; $('tut').hidden = tr
 function tutTick(dt) {
   talkTick(dt); wantedTick();
   if (tutorOn()) { tutorTick(dt); return; }
-  document.body.classList.remove('tut-lock', 'tut-wave', 'tut-dim', 'tut-build', 'tut-quiet'); tutor.pan = tutor.flow = null; tutFlow.hidden = true;
+  document.body.classList.remove('tut-lock', 'tut-wave', 'tut-dim', 'tut-build', 'tut-quiet'); delete document.body.dataset.tutBuild; tutor.pan = tutor.flow = null; tutFlow.hidden = true;
   const TL = TUTS[MAP.key], on = TL && game.mode === 'play' && game.state === 'play' && !game.paused;
   if (!on) { if (!$('tut').hidden && game.state !== 'play') $('tut').hidden = true; return; }
   const step = TL[tut.i]; if (!step) return;
@@ -5474,6 +5486,14 @@ tutPtr.id = 'tutPtr'; tutPtr.className = 'ui'; tutPtr.hidden = true; tutPtr.setA
 const tutFlow = document.createElement('div');
 tutFlow.id = 'tutFlow'; tutFlow.className = 'ui'; tutFlow.hidden = true; tutFlow.setAttribute('aria-hidden', 'true');
 document.body.append(tutPtr, tutFlow);
+// ---- hovering the Send wave card runs chevrons along the roads the next wave will take
+const peek = { flow: null };
+// The lanes wave n walks: on the painted Millbrook only the lower road until the split, else every road.
+const waveLanes = n => G.map.paths.map((_, i) => i).filter(i => !(G.wideRoad && G.def.painted && n < G.def.painted.split) || i === 0);
+// A whole lane for the chevrons: the hand-traced route where the map has one, else the engine's road.
+const laneRoute = i => { const R = PAN_ROUTES[MAP.key]?.[i], P = G.map.paths[i]; return polyline(R ? R.map(([x, z]) => ({ x, z })) : Array.from({ length: 61 }, (_, k) => roadPoint(P, P.len * .97 * k / 60))); };
+$('bsend').addEventListener('pointerenter', () => { if (game.mode === 'play' && G && !$('bsend').classList.contains('gone')) peek.flow = { routes: waveLanes(game.wave + 1).map(laneRoute), phase: 0 }; });
+$('bsend').addEventListener('pointerleave', () => { peek.flow = null; });
 const tutorOn = () => game.mode === 'play' && MAP.key === 'mill' && game.state === 'play';
 function tutorStart() {
   // Replay tutorial (Settings, testing mode) makes the next Millbrook battle ignore what's learned. The save keeps it:
@@ -5482,8 +5502,7 @@ function tutorStart() {
   if (replay) tutor.replay = false;
   tutor.learned = new Set(replay ? [] : loadSave().learned || []); tutor.acked.clear();
   tutor.step = tutor.pan = tutor.flow = null; tutor.hold = false; tutPtr.hidden = tutFlow.hidden = true; talkClose(); wanted.q.length = 0; wantedClose();
-  document.body.classList.remove('tut-lock', 'tut-wave', 'tut-dim', 'tut-build', 'tut-quiet');
-  if (game.mode === 'play' && MAP.key === 'mill') eIn.push({ do: 'holdWaves', on: holdsWaves('mill', tutor.learned, null) });
+  document.body.classList.remove('tut-lock', 'tut-wave', 'tut-dim', 'tut-build', 'tut-quiet'); delete document.body.dataset.tutBuild;
 }
 function tutorLearn(ids) {
   if (!ids.length) return;
@@ -5495,25 +5514,29 @@ function tutorAck() {
 }
 function tutorSnap() {
   const cost = Math.min(...towers.map(t => { const A = towerActs(t); return A.max || A.choose ? Infinity : A.upCostNow; }));
-  return { map: MAP.key, wave: G.wave, spawning: G.spawnQ.length > 0, calm: !G.spawnQ.length && !G.enemies.length, towers: G.towers.length,
+  return { map: MAP.key, wave: G.wave, spawning: G.spawnQ.length > 0, calm: !G.spawnQ.length && !G.enemies.length, callable: !G.spawnQ.length && !roadBusy(G), towers: G.towers.length, types: [...new Set(G.towers.map(t => t.type))],
     topLevel: Math.max(0, ...G.towers.map(t => t.lvl)), gold: G.gold, upgradeCost: cost, enemies: [...new Set(G.enemies.map(e => e.type))] };
 }
 const toScreen = (x, z, y = 1) => { const v = new V3(x, y, z).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; };
 const rectPoint = el => { const r = el?.getBoundingClientRect(); return r && r.width ? [r.left + r.width / 2, r.top] : null; };
-// The free plot nearest the first bend of the lower road: where a first tower does the most good.
+// The plot a build step points at: the step's own pad if it's free, else the free plot nearest the lower road's first bend.
 function tutorPlot() {
+  const pad = spots[tutor.step?.pad];
+  if (pad && !pad.used) return pad;
   const P = G.map.paths[0], bend = roadPoint(P, P.len * .3);
   return spots.filter(s => !s.used).sort((a, b) => Math.hypot(a.x - bend.x, a.z - bend.z) - Math.hypot(b.x - bend.x, b.z - bend.z))[0];
 }
 function tutorPoint(target) {
   if (target === 'wave') return rectPoint($('bsend'));
   if (target === 'plot') {
-    if (ui.spot) return rectPoint(ringEl.querySelector('button[data-t="arrow"]'));
+    if (ui.spot) return rectPoint(ringEl.querySelector(`button[data-t="${tutor.step?.build || 'arrow'}"]`));
     const s = tutorPlot(); return s && toScreen(s.x, s.z, 1.6);
   }
   if (target === 'tower') {
-    if (ui.sel) return rectPoint(trBtn('up'));
-    const t = [...towers].sort((a, b) => towerActs(a).upCostNow - towerActs(b).upCostNow)[0]; return t && toScreen(t.x, t.z, 2.4);
+    // Hessa asks for the Archer's upgrade: point at an Archer first, then at its upgrade button once it's selected.
+    const ok = t => !towerActs(t).max && !towerActs(t).choose, t = towers.filter(ok).sort((a, b) => (a.type !== 'arrow') - (b.type !== 'arrow') || towerActs(a).upCostNow - towerActs(b).upCostNow)[0];
+    if (ui.sel && ui.sel === t) return rectPoint(trBtn('up'));
+    return t && toScreen(t.x, t.z, 2.4);
   }
   return null; // a pan step's road is shown by the pan and its arrows; its card only needs Next
 }
@@ -5552,15 +5575,17 @@ function tutorPanTick(dt) {
 const FLOW_N = 16, FLOW_SPEED = 2.4; // chevrons spread along a route, and how fast they march (world units/s)
 const calmMotion = matchMedia('(prefers-reduced-motion: reduce)');
 function tutorFlowTick(dt) {
-  const f = tutor.flow; tutFlow.hidden = !f || !flatActive(); if (tutFlow.hidden) return;
-  const gap = f.route.len / FLOW_N, n = FLOW_N;
-  if (!calmMotion.matches) f.phase = (f.phase + dt * FLOW_SPEED) % gap;
-  while (tutFlow.children.length < n) tutFlow.append(document.createElement('i'));
-  [...tutFlow.children].forEach((el, i) => {
-    const d = i * gap + f.phase; el.hidden = i >= n || d > f.route.len; if (el.hidden) return;
-    const p = routeAt(f.route, d), q = routeAt(f.route, d + .4), a = toScreen(p.x, p.z, .3), b = toScreen(q.x, q.z, .3);
+  const f = tutor.flow || peek.flow; tutFlow.hidden = !f || !flatActive(); if (tutFlow.hidden) return; // the tutor's road, or a wave preview's
+  const routes = f.routes || [f.route], n = FLOW_N;
+  if (!calmMotion.matches) f.phase += dt * FLOW_SPEED;
+  while (tutFlow.children.length < n * routes.length) tutFlow.append(document.createElement('i'));
+  [...tutFlow.children].forEach((el, j) => {
+    const r = routes[Math.floor(j / n)], i = j % n;
+    el.hidden = !r; if (!r) return;
+    const gap = r.len / n, d = i * gap + f.phase % gap; el.hidden = d > r.len; if (el.hidden) return;
+    const p = routeAt(r, d), q = routeAt(r, d + .4), a = toScreen(p.x, p.z, .3), b = toScreen(q.x, q.z, .3);
     el.style.transform = `translate(${a[0]}px,${a[1]}px) rotate(${Math.atan2(b[1] - a[1], b[0] - a[0])}rad)`;
-    el.style.opacity = Math.min(1, d / 1.5, (f.route.len - d) / 1.5); // fade in at the entrance, out at the Keep
+    el.style.opacity = Math.min(1, d / 1.5, (r.len - d) / 1.5); // fade in at the entrance, out at the Keep
   });
 }
 function tutorTick(dt) {
@@ -5583,11 +5608,9 @@ function tutorTick(dt) {
   if (tutor.leave != null && (tutor.leave -= dt) <= 0) { tutor.leave = null; tutorAck(); }
   const card = step?.talk ? null : step;
   tutor.hold = !!step?.hold;
-  const holdW = holdsWaves(MAP.key, tutor.learned, step);
-  if (holdW !== G.holdWaves) eIn.push({ do: 'holdWaves', on: holdW });
   // body classes for the tutor's styles: lock the view during a pan, spotlight Start wave, dim towers not taught yet
   const bc = document.body.classList;
-  bc.toggle('tut-lock', !!tutor.pan); bc.toggle('tut-wave', card?.target === 'wave'); bc.toggle('tut-dim', card?.id === 'mill.wave'); bc.toggle('tut-build', card?.id === 'mill.build'); bc.toggle('tut-quiet', !tutor.learned.has('mill.build') && !G.towers.length); // Start wave waits for the first tower
+  bc.toggle('tut-lock', !!tutor.pan); bc.toggle('tut-wave', card?.target === 'wave'); bc.toggle('tut-dim', card?.id === 'mill.wave' || card?.id === 'mill.early'); bc.toggle('tut-build', !!card?.build); if (card?.build) document.body.dataset.tutBuild = card.build; else delete document.body.dataset.tutBuild; bc.toggle('tut-quiet', !tutor.learned.has('mill.build') && !G.towers.length || card?.id === 'mill.cannon' || card?.id === 'mill.upgrade'); // Start wave waits for the first tower, and for the Cannon and upgrade steps
   const el = $('tut');
   el.hidden = !card;
   if (card) {
@@ -5600,10 +5623,16 @@ function tutorTick(dt) {
   tutPtr.hidden = !at;
   if (at) tutPtr.style.transform = `translate(${at[0]}px,${at[1]}px)`;
 }
-// Until the build step is learned, Millbrook builds nothing: then only an Archer, on the pad Hessa points at.
+// Millbrook opens what it has taught: Archers from the build step, Cannons and upgrades from the step that offers them
+// (mill.cannon: "Build one here, or upgrade your Archer"). Other towers stay hidden through the battle.
+const tutorKnows = id => !tutorOn() || tutor.learned.has(id) || tutor.step?.id === id;
+// Until the build step is learned, Millbrook builds nothing. A build step (an Archer first, a Cannon before the orcs)
+// opens only the pad Hessa points at, and only for the tower it teaches.
 function tutorBlocksBuild(s, type = 'arrow') {
-  if (!tutorOn() || tutor.learned.has('mill.build')) return false;
-  return tutor.step?.id !== 'mill.build' || s !== tutorPlot() || type !== 'arrow';
+  if (!tutorOn()) return false;
+  const b = tutor.step?.build;
+  if (b) return s !== tutorPlot() || type !== b;
+  return !tutor.learned.has('mill.build');
 }
 // An auto card fades up and away, then counts as clicked. A key or a click on the map or the card sends it early.
 function tutorLeave() {
@@ -5631,7 +5660,6 @@ const talk = { id: null, i: 0, n: 0, then: null };
 const talkEl = $('talk'), talkLine = () => SCENES[talk.id][talk.i];
 function talkPlay(id, then) {
   if (!SCENES[id]) { then?.(); return; }
-  talkEl.classList.toggle('road-cue', id === 'talk.mill.road2');
   Object.assign(talk, { id, i: 0, n: 0, then }); talkEl.hidden = false; talkShow();
 }
 function talkShow() {

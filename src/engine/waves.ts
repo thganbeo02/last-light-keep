@@ -12,10 +12,10 @@ export interface Spawn { type: EnemyType; delay: number; path: number; lane?: nu
 export const hpMul = (map: MapDef, n: number, diff: number, watch = false) =>
   map.hpBase * Math.pow(map.growth[watch ? 1 : 0], n - 1) * diff;
 
-/** Enemy counts for wave n: each unit type is [first wave, base count, extra per wave]; bosses are listed by wave. */
+/** Enemy counts for wave n: a map's written `script` if it has one, else each unit type's [first wave, base count, extra per wave]; bosses are listed by wave. */
 export function waveCounts(map: MapDef, n: number): Record<string, number> {
-  const out: Record<string, number> = {};
-  for (const [k, [start, base, grow]] of Object.entries(map.units) as [string, number[]][]) out[k] = n >= start ? Math.round(base + grow * (n - start + 1)) : 0;
+  const out: Record<string, number> = {}, script = (map as { script?: Record<string, number>[] }).script?.[n - 1];
+  for (const [k, [start, base, grow]] of Object.entries(map.units) as [string, number[]][]) out[k] = script ? script[k] || 0 : n >= start ? Math.round(base + grow * (n - start + 1)) : 0;
   out.boss = (map.bosses as Record<number, number>)[n] || 0;
   return out;
 }
@@ -30,10 +30,16 @@ export function waveGroups(map: MapDef, n: number, rng: Rng, wideRoad = false): 
   }
   for (let i = groups.length - 1; i > 0; i--) { const j = int(rng, 0, i); [groups[i], groups[j]] = [groups[j], groups[i]]; }
   for (let i = 0; i < counts.boss; i++) groups.push(['boss', 1, 4]);
+  // The painted Millbrook from its split on: a fixed split, not a coin flip per group. About a third of the wave takes the
+  // upper (orchard) road: the orcs together, on the lower road in odd waves and the upper in even ones, then goblin rows
+  // up to that third. Ogres and bosses keep to the lower road.
+  const fixed = wideRoad && !!map.painted && n >= map.painted.split, orcRoad = n % 2 === 0 ? 1 : 0;
+  const share = Math.round(groups.reduce((a, [, c]) => a + c, 0) / 3);
+  let top = orcRoad ? counts.soldier || 0 : 0;
   const q: Spawn[] = [];
   for (const [type, c, gap] of groups) {
     const lanes = wideRoad && map.painted ? (n >= map.painted.split ? map.painted.lanes.length : 1) : map.paths.length;
-    const path = int(rng, 0, lanes - 1);
+    let path = fixed ? (type === 'soldier' ? orcRoad : 0) : int(rng, 0, lanes - 1);
     // Millbrook's wave 1 walks single file, 1.6 s apart, so the one archer the tutorial asks for can stop it.
     const trickle = wideRoad && n === 1;
     if (!wideRoad || trickle || (type !== 'runner' && type !== 'soldier')) {
@@ -42,6 +48,7 @@ export function waveGroups(map: MapDef, n: number, rng: Rng, wideRoad = false): 
     }
     for (let i = 0; i < c; i += 3) {
       const size = Math.min(3, c - i);
+      if (fixed && type === 'runner') { path = top + size <= share + 1 ? 1 : 0; if (path) top += size; }
       for (let j = 0; j < size; j++) {
         q.push({ type, delay: j > 0 ? 0 : i === 0 ? 2 : 3 * gap, path, lane: (j - (size - 1) / 2) * 0.94 });
       }

@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-08 — Millbrook playtest, version 0.3
+
+- **Version 0.3, "Hessa's Pace":** a patch note covers the batch below. The 0.2 entry is back to what shipped in 82e3342.
+- **Waves:** Millbrook's waves are written out (`script` in `src/content/maps.ts`): 4; 5+2; 6+2; 7+3; 7+3; 7+3 and the ogre. Enemy health grows 18% a wave (was 30%). From wave 3, about a third of each wave takes the orchard road, with the orcs together on alternating roads (fixed in `waveGroups`, not a coin flip per group).
+- **Calling waves:** waves 2 and 3 come on the 20 s countdown. `callFrom: 4` and `callAt: 4` (engine, `roadBusy`) open early calls from wave 4 with 4 enemies or fewer on the road. The `holdWaves` input is gone.
+- **Tutorial:** a Cannon step on pad 0 ("or upgrade your Archer"). Towers and upgrades open only once taught. Frost, spells and the speed button are hidden on Millbrook, which is Casual only. Hovering Send wave runs chevrons along the next wave's roads. The ogre scene waits for wave 5 to clear, and the orchard scene uses the full card.
+- **Checks:** 180 tests, typecheck and `git diff --check` passed. A bot following only Hessa's path wins 20 of 20 Casual runs with the Keep at about 58 (it won 17 of 20 at about 9 with the old waves). Replayed the tutorial to wave 4 in the browser pane: build ring, upgrade lock, hidden spells, countdown waves and the orchard scene.
+- **Known limits:** `npm run sim` flags River Crossing, Highland Pass and Ember Crater as easier than 3.x, from the Archer buff (none is in the MVP). Nothing on screen counts down waves 2 and 3.
+
 ## 2026-12-07 — Millbrook balance: difficulty alone scales health
 
 - **No map modifier on Millbrook:** its enemy health is ×1, so only difficulty scales it (×1 Casual, ×1.25 Normal, ×1.5 Impossible). Gold stays 260.
