@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-08 — Version 0.4, "Painted Only"
+
+- **Version 0.4:** a patch note covers the 3D removal (`cedf907`): battles stay on the painted overhead map, the title demo plays Millbrook, the hero book shows painted art and hero ability areas show on the map. Dev notes carry the code details.
+- **Checks:** 181 tests, typecheck, `git diff --check` and the build passed. The 0.4 note renders on localhost with its hero portrait.
+
 ## 2026-12-08 — Patch notes for players, dev notes on localhost
 
 - **Patch notes:** the 0.3 and 0.2 entries keep to what players notice; reasons and fixes to unreleased work move to a `dev` section. A Dev notes tab shows it only on localhost, so the playtest shows players' notes alone.
