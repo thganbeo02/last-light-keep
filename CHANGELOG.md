@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-09 — Millbrook's last push without the ogre
+
+- **Wave 6:** the Ogre Brute, a mini-boss, leaves Millbrook Lane and debuts in River Crossing. The last wave is 8 goblins and 4 orcs (1,217 health at Casual, against 1,663). The orcs march first, one up the orchard road and three low, and the goblins set off 5 s later and catch them mid-road. Hessa's ogre scene becomes `talk.mill.last`, and the briefing and wanted posters no longer show the ogre.
+- **Checks:** 181 tests, typecheck and `git diff --check` passed. A bot following Hessa's path wins 20 of 20 Casual seeds (Keep about 51 with an orchard archer, about 31 without).
+- **Known limits:** `npm run sim` now flags Millbrook's Watch win length (about 115 s, against 149 s before and 156 s in 3.x), because the slow ogre no longer ends the battle. Win rate and castle health still match. Ember Crater's castle-hp gap predates this.
+
 ## 2026-12-09 — Ogre walk, and new art in the Asset Workshop
 
 - **Ogre Brute walk:** a 12-frame walk sheet (`src/art/battle/ogre-walk.webp`, from the Veo clip) and a new almanac portrait from the approved concept. Battles draw him walking.

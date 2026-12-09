@@ -25,9 +25,9 @@ export const SCENES: Record<string, Line[]> = {
     { who: 'tam', mood: 'alarmed', text: "Some of them are cutting through the orchard!" },
     { who: 'hessa', mood: 'worried', text: "That's the old cart track, a second road. Put towers there too." },
   ],
-  'talk.mill.ogre': [
-    { who: 'tam', mood: 'alarmed', text: 'Hessa, look at the size of that one!' },
-    { who: 'hessa', mood: 'calm', text: "An ogre, their last push. Slow it with frost, or it'll smash the gate." },
+  'talk.mill.last': [
+    { who: 'tam', mood: 'alarmed', text: "That's all of them, Hessa. Orcs in front, goblins behind!" },
+    { who: 'hessa', mood: 'calm', text: 'Their last push, on both roads. Hold them and the cart gets through.' },
   ],
   'talk.mill.win': [
     { who: 'hessa', mood: 'relieved', text: "The cart's at the Keep. We'll have seed for spring." },

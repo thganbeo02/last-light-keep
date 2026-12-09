@@ -77,7 +77,7 @@ export const STEPS: Record<string, Step[]> = {
       when: s => s.wave === 0, done: s => s.towers > 0 },
     { id: 'mill.wave', line: 'Ready when you are. Call the first wave.', target: 'wave',
       when: s => s.towers > 0, done: s => s.wave > 0 },
-    // Orcs arrive in wave 2 and the ogre in wave 6, so their warnings play in the quiet before.
+    // Orcs arrive in wave 2 and the last push in wave 6, so their warnings play in the quiet before.
     { id: 'talk.mill.orcs', talk: true, line: '', hold: true, ack: true,
       when: s => s.wave >= 1 && s.calm, done: s => s.wave >= 3 },
     // Pad 0, by the barrels: with the Archer upgraded too, it stops every wave 2 leak in 20 test runs (the pad above it: 6 of 20 leak).
@@ -92,7 +92,7 @@ export const STEPS: Record<string, Step[]> = {
     // Once wave 3 is out and thinned to 4 on the road (`callAt`): waves 2 and 3 come on their countdown (`callFrom`).
     { id: 'mill.early', line: 'Call the next wave early for bonus gold.', target: 'wave',
       when: s => s.wave >= 3 && s.callable, done: s => s.wave >= 4 },
-    { id: 'talk.mill.ogre', talk: true, line: '', hold: true, ack: true,
+    { id: 'talk.mill.last', talk: true, line: '', hold: true, ack: true,
       when: s => (s.wave === 5 && s.calm) || s.wave >= 6 }, // once wave 5 is cleared, or as wave 6 starts if it was called early
   ],
 };

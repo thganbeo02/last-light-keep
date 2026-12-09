@@ -59,8 +59,8 @@ describe('the Millbrook tutorial', () => {
     expect(id(snap({ wave: 1, calm: false, spawning: true, towers: 1 }), base)).toBeUndefined();
     const late = [...base, 'talk.mill.orcs', 'mill.cannon', 'mill.upgrade', 'talk.mill.road2', 'mill.early'];
     expect(id(snap({ wave: 5, calm: false, towers: 3, topLevel: 2 }), late)).toBeUndefined(); // wave 5 still on the road
-    expect(id(snap({ wave: 5, towers: 3, topLevel: 2 }), late)).toBe('talk.mill.ogre');
-    expect(id(snap({ wave: 6, calm: false, spawning: true, towers: 3, topLevel: 2 }), late)).toBe('talk.mill.ogre');
+    expect(id(snap({ wave: 5, towers: 3, topLevel: 2 }), late)).toBe('talk.mill.last');
+    expect(id(snap({ wave: 6, calm: false, spawning: true, towers: 3, topLevel: 2 }), late)).toBe('talk.mill.last');
   });
   it('gives every scene step a script, and scenes hold the battle until clicked through', () => {
     for (const st of STEPS.mill.filter(st => st.talk)) { expect(SCENES[st.id]?.length).toBeGreaterThan(0); expect(st.hold && st.ack).toBe(true); }

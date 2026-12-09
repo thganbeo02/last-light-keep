@@ -20,9 +20,9 @@ describe('rng', () => {
 
 describe('waves', () => {
   it('counts follow a written script, else [first wave, base, extra per wave]', () => {
-    expect(waveCounts(mill, 6)).toEqual({ runner: 7, soldier: 3, brute: 1, boss: 0 });
-    expect(waveCounts(mill, 4)).toEqual({ runner: 7, soldier: 3, brute: 0, boss: 0 });
-    expect(waveCounts(mill, 1)).toEqual({ runner: 4, soldier: 0, brute: 0, boss: 0 });
+    expect(waveCounts(mill, 6)).toEqual({ runner: 8, soldier: 4, boss: 0 });
+    expect(waveCounts(mill, 4)).toEqual({ runner: 7, soldier: 3, boss: 0 });
+    expect(waveCounts(mill, 1)).toEqual({ runner: 4, soldier: 0, boss: 0 });
     for (const [k, [start, base, grow]] of Object.entries(crater.units) as [string, number[]][]) expect(waveCounts(crater, start)[k]).toBe(Math.round(base + grow));
     expect(waveCounts(crater, 15).boss).toBe(2);
   });
@@ -59,7 +59,12 @@ describe('waves', () => {
       for (const q of runs) {
         const top = q.filter(s => s.path === 1).length;
         expect(Math.abs(top - q.length / 3), `wave ${n}`).toBeLessThanOrEqual(2);
-        expect(new Set(q.filter(s => s.type === 'soldier').map(s => s.path))).toEqual(new Set([n % 2 === 0 ? 1 : 0]));
+        const orcs = q.filter(s => s.type === 'soldier');
+        if (n === mill.waves) { // the last push: a third of the orcs up the orchard, all of them leading
+          expect(orcs.filter(s => s.path === 1).length, `wave ${n}`).toBe(Math.round(orcs.length / 3));
+          expect(q.slice(0, orcs.length).every(s => s.type === 'soldier')).toBe(true);
+          expect(q[orcs.length].delay).toBe(5); // the goblins set off 5 s behind them
+        } else expect(new Set(orcs.map(s => s.path))).toEqual(new Set([n % 2 === 0 ? 1 : 0]));
         expect(q.filter(s => s.type === 'brute').every(s => s.path === 0)).toBe(true);
       }
     }

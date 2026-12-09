@@ -53,9 +53,9 @@ export const MAPS = [
       { runner: 6, soldier: 2 },
       { runner: 7, soldier: 3 },
       { runner: 7, soldier: 3 },
-      { runner: 7, soldier: 3, brute: 1 },
+      { runner: 8, soldier: 4 }, // the last push: the orcs lead on both roads, the goblins bunched behind them
     ],
-    units: { runner: [1, 0, 0], soldier: [2, 0, 0], brute: [6, 0, 0] },
+    units: { runner: [1, 0, 0], soldier: [2, 0, 0] }, // no ogre: he debuts in River Crossing
     bosses: {},
   },
   {
