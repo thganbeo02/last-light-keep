@@ -25,7 +25,7 @@ export const MAPS = [
       ],
     ],
     // The painted battle (the wide road): its lanes and pads in tile coordinates, traced from
-    // src/art/battle/millbrook-lane.jpg. Both lanes start off the board's west edge, so enemies walk in, and end at
+    // src/art/battle/millbrook-lane.webp. Both lanes start off the board's west edge, so enemies walk in, and end at
     // the Keep. The first runs under the orchard, the second over it. From wave `split`, each group picks a lane.
     painted: {
       split: 3,

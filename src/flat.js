@@ -8,7 +8,7 @@ import { CANNON_ART, CANNON_BOARD, CANNON_CELL, CANNON_SCALE, CANNON_VIEWS, GUNN
   cannonHeading, cannonMuzzle, cannonRecoil, cannonTier, gunnerFrame, turnCannon } from './cannon-battle.ts';
 import archerTowersUrl from './art/battle/archer-animation.webp';
 import archerCrewUrl from './art/battle/archer-crew.webp';
-import millbrookUrl from './art/battle/millbrook-lane.jpg';
+import millbrookUrl from './art/battle/millbrook-lane.webp';
 import { ENEMY_HEIGHT_DIVISOR, ENEMY_WALKS as enemyWalkArt } from './enemy-walks.js';
 import { BATTLE_ART_PIXELS_PER_TILE as S, ENEMY_HEIGHT, HERO_ART_HEIGHT, UNIT_SCALE } from './battle-unit-scale.js';
 
@@ -23,7 +23,7 @@ const ENEMY_WALKS = Object.fromEntries(Object.entries(enemyWalkArt).map(([key, w
   image.src = walk.url;
   return [key, { ...walk, image }];
 }));
-const millSprites = Object.fromEntries(Object.entries(import.meta.glob(['./art/battle/*.webp', '!./art/battle/{millbrook*,dirt,keep,archer-animation,archer-crew,ogre-walk}.webp'], { eager: true, import: 'default' })).map(([file, url]) => {
+const millSprites = Object.fromEntries(Object.entries(import.meta.glob(['./art/battle/*.webp', '!./art/battle/{millbrook*,dirt,keep,archer-animation,archer-crew,ogre-walk,runner-sprint,orc-march}.webp'], { eager: true, import: 'default' })).map(([file, url]) => {
   const img = new Image();
   img.src = url;
   return [file.split('/').pop().slice(0, -5), img];

@@ -1,5 +1,5 @@
-import runnerSprintUrl from './art/battle/runner-sprint.png';
-import orcMarchUrl from './art/battle/orc-march.png';
+import runnerSprintUrl from './art/battle/runner-sprint.webp';
+import orcMarchUrl from './art/battle/orc-march.webp';
 import ogreWalkUrl from './art/battle/ogre-walk.webp';
 
 // Divide the base size by this to get the sprite reference height in tiles.

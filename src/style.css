@@ -558,7 +558,7 @@ body.wm #hud,body.wm #einfo{display:none!important}
 .sgrid span{color:var(--gold);font-size:12px}
 .sgrid button.own{background:rgba(95,211,106,.14);border-color:#5fd36a;opacity:1!important}
 @media (prefers-reduced-motion:reduce){#fade{transition:none}}
-#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .9s;z-index:3}
+#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .9s;z-index:10}
 
 /* Hero selection, battle controls, and Almanac */
 .hero-picks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}

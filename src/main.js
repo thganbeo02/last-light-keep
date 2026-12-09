@@ -1,4 +1,4 @@
-import worldMapArt from './art/ashen-march-switchbacks.jpg';
+import worldMapArt from './art/ashen-march-switchbacks.webp';
 import millbrookBriefingArt from './art/millbrook-lane-briefing.jpg';
 import aldricSelectArt from './art/heroes/aldric-select.jpg';
 import { pick, clamp, smooth } from './utils.js';
@@ -665,7 +665,7 @@ const PROG_KEY = 'voxelSiege.stars.v1';
 function loadStars() { try { return JSON.parse(localStorage.getItem(PROG_KEY) || '{}') || {}; } catch (_) { return {}; } }
 function saveStars(key, n) { try { const p = loadStars(); if ((p[key] || 0) < n) { p[key] = n; localStorage.setItem(PROG_KEY, JSON.stringify(p)); } } catch (_) {} if (SAVE_MEM && (SAVE_MEM.stars[key] || 0) < n) SAVE_MEM.stars[key] = n; cloudPush(); }
 function showTitle() { $('titleHint').hidden = !Object.values(loadSave().stars || {}).some(Boolean); $('title').hidden = false; $('ctrl').hidden = true; hideEnd(); }
-function startPlay(i = mapIdx) { fadeTo(() => { $('title').hidden = true; $('ctrl').hidden = false; resetGame('play', i); }); }
+function startPlay(i = mapIdx) { fadeTo(() => { hideWorld(); $('brief').hidden = true; $('title').hidden = true; $('ctrl').hidden = false; resetGame('play', i); }); }
 $('bplay').addEventListener('click', showWorld);
 if (import.meta.env.DEV) {
   const workshop = document.createElement('a');
@@ -1022,7 +1022,7 @@ $('brief').addEventListener('click', e => { if (e.target === $('brief')) $('brie
 $('bStart').addEventListener('click', () => {
   const L = LEVELS[camp.level], s = loadSave();
   { const D = casualOnly(camp.level) ? DIFFS[0] : firstVisit(camp.level) ? DIFFS[1] : DIFFS.find(d => d.k === s.diff) || DIFFS[1]; playDiff = D.mul; playDmg = D.dmg; game.diffI = DIFFS.indexOf(D); }
-  hideWorld(); $('brief').hidden = true; startPlay(mapIndexOf(L.map));
+  startPlay(mapIndexOf(L.map));
 });
 $('wback').addEventListener('click', () => { hideWorld(); showTitle(); });
 $('wbook').addEventListener('click', () => openBook());
