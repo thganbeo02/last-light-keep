@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-09 — Version 0.5, "One Step at a Time"
+
+- **Version 0.5:** a patch note covers the one-lesson-at-a-time Millbrook tutorial, the orcs-first last push, Hessa's nags and the lighter file.
+- **Lighter file:** `millbrook-lane`, the world map, `runner-sprint` and `orc-march` are WebP now (4 files, 2.6 MB to 1.1 MB). The built file drops from 9.73 MB to 7.58 MB.
+- **Start battle blink:** the title's demo battle showed through for the 0.9 s fade. The map and briefing now hide under the fade (`#fade` sits above them).
+- **Checks:** 185 tests, typecheck, `git diff --check` and the build passed.
+- **Known limits:** the nag cards are covered by tests only, not played; the fade itself was not seen in the browser pane (its transitions did not run there).
+
 ## 2026-12-09 — Millbrook tutorial: one instruction at a time, and Hessa's nags
 
 - **Lock:** after wave 1 the Cannon comes first, then the Archer upgrade. Wave 2's countdown is frozen until the player follows each step (only while they can afford it, so it can't soft-lock), other plots stay closed, towers can be selected for stats and range but show no upgrade button except the Archer at the upgrade step, and Aim and Sell stay hidden until the orchard-road scene. The Cannon can't be upgraded in the lesson.
