@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-09 — Ogre walk, and new art in the Asset Workshop
+
+- **Ogre Brute walk:** a 12-frame walk sheet (`src/art/battle/ogre-walk.webp`, from the Veo clip) and a new almanac portrait from the approved concept. Battles draw him walking.
+- **Asset Workshop:** Battle Sprites gains the Ogre Brute walk. The Enemy Almanac shows the goblin, orc and ogre walk sheets from `src/enemy-walks.js`, walking on the selected enemy's stage, and marks enemies with new battle art in light green and the rest in light red.
+- **Removed:** the replaced goblin run sheets and the static goblin, orc and ogre battle sprites.
+- **Checks:** 181 tests, typecheck and `git diff --check` passed. Both workshop pages played in the browser pane with no console errors.
+- **Known limits:** the in-game almanac portraits for the goblin and orc are still the old paintings.
+
 ## 2026-12-08 — Version 0.4, "Painted Only"
 
 - **Version 0.4:** a patch note covers the 3D removal (`cedf907`): battles stay on the painted overhead map, the title demo plays Millbrook, the hero book shows painted art and hero ability areas show on the map. Dev notes carry the code details.

@@ -282,9 +282,11 @@ function addClip(container, unitId, name, atlas, art, clip) {
 
 const goblin = ENEMY_WALKS.runner;
 const orc = ENEMY_WALKS.soldier;
+const ogre = ENEMY_WALKS.brute;
 loadUnit('aldric', 'Aldric Vane', { ...ALDRIC_ART, url: aldricUrl, columns: 8 }, aldricClips);
 loadUnit('aldric', 'Aldric Vane', { url: chibiSheetUrl, columns: 6, width: 1254, height: 1254, baseline: 1179 }, [chibiIdle]);
 loadUnit('aldric', 'Aldric Vane', { url: chibiAttackSheetUrl, columns: 8, width: 540, height: 555, baseline: 525 }, [chibiAttack, chibiHit]);
 loadUnit('aldric', 'Aldric Vane', { url: chibiRunSheetUrl, columns: 4, width: 512, height: 469, rowOffsets: [0, 470] }, [chibiRun]);
 loadUnit('goblin', 'Goblin Raider', goblin, [loop('Sprint', 'sprint', goblin.frames, goblin.frameTime)]);
 loadUnit('orc', 'Orc Spearman', orc, [loop('March', 'march', orc.frames, orc.frameTime)]);
+loadUnit('ogre', 'Ogre Brute', ogre, [loop('Walk', 'walk', ogre.frames, ogre.frameTime)]);

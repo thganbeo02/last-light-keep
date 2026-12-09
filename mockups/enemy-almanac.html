@@ -37,8 +37,15 @@
   .enemy-name{font-weight:850;line-height:1.15}
   .enemy-kind{font-size:11px;line-height:1.2}
   img.portrait{width:100%;height:100%;object-fit:contain;display:block}
-  .sprite{display:block;aspect-ratio:1;background-image:url('../src/art/battle/runner-run.webp');background-size:300% 200%;background-repeat:no-repeat}
-  .enemy .sprite{width:100%;height:auto}
+  /* the battle walk sheet, one frame shown; the stage plays it (ENEMY_WALKS) */
+  .walk{display:block;height:100%;max-width:100%;margin:0 auto;background-repeat:no-repeat}
+  .stage span.walk.subject{width:auto;filter:drop-shadow(0 12px 7px #34201044)}
+  /* art status: green has its new battle art, red still shows the old portrait */
+  .art-key{display:flex;gap:6px;margin:12px 0 0}
+  .key{padding:2px 9px;border-radius:999px;font-size:11px;font-weight:750;color:#36291b}
+  .art-new{--art:#d6ebc4}.art-old{--art:#f4d3c9}
+  .key,.dossier .enemy .thumb{background:var(--art)}
+  .dossier .enemy .thumb{border-radius:6px}
   .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:0}
   .stats div{min-width:0;border-radius:6px;padding:8px 7px}
   .stats dt{font-size:11px;font-weight:700}
@@ -55,11 +62,6 @@
   .info-grid .attack{grid-column:1/-1}
   .stage{position:relative;isolation:isolate;overflow:hidden;display:grid;place-items:center}
   .stage .subject{width:232px;max-width:86%;height:100%}
-  .stage .sprite{height:auto;filter:drop-shadow(0 12px 7px #34201044)}
-  .preview-toggle{position:absolute;right:11px;bottom:10px;background:var(--surface);border-color:var(--line);z-index:1}
-  .stage:has(.sprite){cursor:default}
-  .stage .playing{animation:stride .48s steps(1,end) infinite}
-  @keyframes stride{0%{background-position:0 0}16.6667%{background-position:50% 0}33.3333%{background-position:100% 0}50%{background-position:0 100%}66.6667%{background-position:50% 100%}83.3333%{background-position:100% 100%}}
   .empty{padding:24px 8px;grid-column:1/-1}
 
   /* A campaign book with a plate index and one illustrated entry. */
@@ -74,6 +76,8 @@
   .guide .roster{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
   .guide .enemy{padding:6px;min-height:125px;text-align:center;background:linear-gradient(#f5e8c6,#e6d0a6);display:grid;place-items:center;grid-template-rows:82px 1fr}
   .guide .enemy:hover,.guide .enemy[aria-pressed=true]{background:linear-gradient(#ffefbf,#f3cf8b)}
+  .guide .enemy.art-new,.guide .enemy.art-old{background:var(--art)}
+  .guide .enemy:hover{filter:brightness(1.04)}
   .guide .enemy .thumb{width:min(82px,100%);aspect-ratio:1}
   .guide .enemy-name{font:700 13px/1.1 var(--serif)}
   .guide .stage{height:205px;margin-bottom:14px;border:1px solid #b69760;border-radius:8px;background:radial-gradient(ellipse at 50% 75%,#fff0b3,#d3bd83 78%)}
@@ -364,7 +368,8 @@
     "firstSeen": "Highland Pass, wave 6"
   }
 ]</script>
-<script>
+<script type="module">
+  import { ENEMY_WALKS } from '../src/enemy-walks.js';
   const enemies = JSON.parse(document.querySelector('#enemy-data').textContent);
   const page = document.querySelector('#page');
   const inspect = document.querySelector('#inspect');
@@ -384,9 +389,18 @@
   const tints = { Ground:'#e4dbc1', Flying:'#d8dcfa', Fast:'#f4dbab', Armored:'#cddeec', 'Magic resist':'#ded3ee', Boss:'#eed1c4' };
   let view, active = enemies[0], category = 'All', query = '', returnFocus;
   const tag = enemy => enemy.boss ? 'Boss' : enemy.air ? 'Flying' : enemy.armor >= .5 ? 'Armored' : enemy.mr >= .5 ? 'Magic resist' : enemy.speed >= 2 ? 'Fast' : 'Ground';
-  const art = (enemy, large = false) => enemy.id === 'runner'
-    ? `<span class="sprite${large ? ' subject' : ''}" aria-hidden="true"></span>`
-    : `<img class="portrait${large ? ' subject' : ''}" alt="" src="../src/art/almanac/e_${enemy.id}.webp">`;
+  const rows = walk => Math.ceil(walk.frames / walk.columns);
+  const at = (walk, frame) => {
+    const col = frame % walk.columns, row = Math.floor(frame / walk.columns), last = rows(walk) - 1;
+    return `${walk.columns > 1 ? col / (walk.columns - 1) * 100 : 0}% ${last ? row / last * 100 : 0}%`;
+  };
+  const status = enemy => ENEMY_WALKS[enemy.id] ? 'art-new' : 'art-old';
+  const art = (enemy, large = false) => {
+    const walk = ENEMY_WALKS[enemy.id];
+    return walk
+      ? `<span class="walk${large ? ' subject' : ''}" data-walk="${enemy.id}" aria-hidden="true" style="background-image:url(${walk.url});background-size:${walk.columns * 100}% ${rows(walk) * 100}%;background-position:${at(walk, 0)};aspect-ratio:${walk.width}/${walk.height}"></span>`
+      : `<img class="portrait${large ? ' subject' : ''}" alt="" src="../src/art/almanac/e_${enemy.id}.webp">`;
+  };
   const metrics = enemy => [
     ['Base health', enemy.hp, ''],
     ['Speed', enemy.speed, ' tiles/s'],
@@ -397,7 +411,7 @@
   function detail(enemy) {
     const resist = value => value ? `${Math.round(value * 100)}%` : 'None';
     return `<div class="stage" style="--tile:${tints[tag(enemy)]}">
-        ${art(enemy, true)}${enemy.id === 'runner' ? '<button class="preview-toggle" type="button" aria-pressed="false">Play run cycle</button>' : ''}
+        ${art(enemy, true)}
       </div>
       <div class="detail-copy">
         <div><span class="eyebrow">${enemy.air ? 'Flying' : 'Ground'}${enemy.boss ? ' · Boss' : ''}</span><h2 id="enemy-title">${enemy.title}</h2></div>
@@ -420,8 +434,8 @@
       const name = `<span class="enemy-name">${enemy.title}</span>`;
       const badge = `<span class="enemy-kind">${tag(enemy)}</span>`;
       const portrait = `<span class="thumb">${art(enemy)}</span>`;
-      return `<button class="enemy" type="button" data-enemy="${enemy.id}" ${view === 'cards' ? 'aria-haspopup="dialog"' : `aria-pressed="${enemy === active}"`}>
-        ${view === 'cards' ? `<span class="card-art" style="--tile:${tints[tag(enemy)]}">${portrait}</span><span class="card-label">${name}${badge}</span>` : `${portrait}${name}${view === 'dossier' ? `${badge}<span class="row-health">${enemy.hp} HP</span>` : ''}`}
+      return `<button class="enemy ${status(enemy)}" type="button" data-enemy="${enemy.id}" ${view === 'cards' ? 'aria-haspopup="dialog"' : `aria-pressed="${enemy === active}"`}>
+        ${view === 'cards' ? `<span class="card-art" style="--tile:var(--art)">${portrait}</span><span class="card-label">${name}${badge}</span>` : `${portrait}${name}${view === 'dossier' ? `${badge}<span class="row-health">${enemy.hp} HP</span>` : ''}`}
       </button>`;
     }).join('') || '<p class="empty">No enemies match your filters.</p>';
     const entry = page.querySelector('.detail');
@@ -442,6 +456,7 @@
         <span class="count" role="status"></span>
       </div>
       <div class="roster"></div>
+      <p class="art-key"><span class="key art-new">New battle art</span><span class="key art-old">Old art</span></p>
     </section>`;
     page.className = 'page ' + view;
     page.innerHTML = `<header class="page-head"><div><span class="eyebrow">${label}</span><h1>${title}</h1><p>${description}</p></div>
@@ -485,13 +500,15 @@
     }
   });
   inspect.addEventListener('close', () => returnFocus?.focus());
-  document.addEventListener('click', event => {
-    const button = event.target.closest('.preview-toggle');
-    if (!button) return;
-    const playing = button.parentElement.querySelector('.sprite').classList.toggle('playing');
-    button.setAttribute('aria-pressed', playing);
-    button.textContent = playing ? 'Pause run cycle' : 'Play run cycle';
-  });
+  // the selected enemy walks on its stage at battle speed
+  const tick = time => {
+    for (const el of document.querySelectorAll('.stage .walk')) {
+      const walk = ENEMY_WALKS[el.dataset.walk];
+      el.style.backgroundPosition = at(walk, Math.floor(time / 1000 / walk.frameTime) % walk.frames);
+    }
+    requestAnimationFrame(tick);
+  };
+  if (!matchMedia('(prefers-reduced-motion:reduce)').matches) requestAnimationFrame(tick);
   addEventListener('hashchange', render);
   render();
 </script>

@@ -23,7 +23,7 @@ const ENEMY_WALKS = Object.fromEntries(Object.entries(enemyWalkArt).map(([key, w
   image.src = walk.url;
   return [key, { ...walk, image }];
 }));
-const millSprites = Object.fromEntries(Object.entries(import.meta.glob(['./art/battle/*.webp', '!./art/battle/{millbrook*,dirt,keep,archer-animation,archer-crew,runner-run*}.webp'], { eager: true, import: 'default' })).map(([file, url]) => {
+const millSprites = Object.fromEntries(Object.entries(import.meta.glob(['./art/battle/*.webp', '!./art/battle/{millbrook*,dirt,keep,archer-animation,archer-crew,ogre-walk}.webp'], { eager: true, import: 'default' })).map(([file, url]) => {
   const img = new Image();
   img.src = url;
   return [file.split('/').pop().slice(0, -5), img];
