@@ -4,7 +4,7 @@ import aldricSelectArt from './art/heroes/aldric-select.jpg';
 import { pick, clamp, smooth } from './utils.js';
 import PATCHES from './patches.json';
 import { mergeSave as mergeSaves } from './save.ts';
-import { enemyPips, enemyTraits, needsAck, newEnemies, nextStep, PAN_ROUTES, TUTOR_PAN_SECONDS, easeTutorView, tutorPanView } from './tutorial.ts';
+import { enemyPips, enemyTraits, nagFor, needsAck, newEnemies, nextStep, PAN_ROUTES, TUTOR_PAN_SECONDS, easeTutorView, tutorPanView } from './tutorial.ts';
 import { SCENES, SPEAKERS } from './content/dialogue.ts';
 import { smoothPath as roadPoint, W, H } from './engine/map.ts';
 import { makeFlat } from './flat.js';
@@ -103,7 +103,12 @@ function victory() { game.state = 'victory'; game.stateT = 0; msg(`Victory! All 
 // ================================================================ main update
 function updateGame(dt) {
   game.time += dt;
+  // Millbrook's tutor: after wave 1, wave 2 waits for the Cannon, then the upgrade (the engine sends it 3 s after that upgrade).
+  // It only holds while the player can afford the next instruction, so it can't soft-lock.
+  const wait = tutorOn() && G.wave === 1 && !G.spawnQ.length && tutorLessonOpen() && !G.towers.some(t => t.type === 'arrow' && t.lvl >= 2)
+    && G.gold >= (G.towers.some(t => t.type === 'cannon') ? tutorSnap().upgradeCost : 100), cd = G.countdown;
   engineStep(dt);
+  if (wait && !G.towers.some(t => t.type === 'arrow' && t.lvl >= 2)) game.countdown = G.countdown = cd;
   if (game.state === 'play') return;
   game.stateT += dt; // the endings: the end screen, or the next Watch map
   if (game.mode === 'play') { if (game.stateT > (game.state === 'fallen' ? 3.5 : 3) && !ui.endShown && !talk.id) endScene(); }
@@ -368,7 +373,7 @@ function handleTap(x, y, type) {
   }
   const r = FLAT.pick(x, y);
   if (r && G.hero && r === G.hero.unit) { pickHeroAction('move'); return; }
-  if (r && towers.includes(r)) { selectTower(r); return; }
+  if (r && towers.includes(r)) { if (tutorBlocksBuild(spots[r.plot], tutor.step?.build)) return; selectTower(r); return; } // the tutor locks towers too
   if (r && soldiers.includes(r)) { selectSoldier(r); return; }
   if (r && enemies.includes(r)) { selectEnemy(r); return; }
   const p = groundAt(x, y);
@@ -508,7 +513,7 @@ function selectTower(t) {
 function renderRing(force) {
   const t = ui.sel; if (!t) return;
   const A = towerActs(t), focus = TR.armed || TR.hover;
-  const key = `${tutorKnows('mill.cannon')}|${t.haste}|${rallyBoost(t)}|${t.rngB}|${t.lvl}|${t.spec}|${t.rank}|${t.mode}|${focus}|${TR.armed}|${game.gold >= A.upCostNow}|${game.gold >= SPEC[t.type].a.cost}|${A.refund}`;
+  const key = `${tutorKnows('mill.cannon')}${tutorUpgradeOpen(t)}|${t.haste}|${rallyBoost(t)}|${t.rngB}|${t.lvl}|${t.spec}|${t.rank}|${t.mode}|${focus}|${TR.armed}|${game.gold >= A.upCostNow}|${game.gold >= SPEC[t.type].a.cost}|${A.refund}`;
   // range ring previews the next range while an upgrade is focused
   let nextSt = null;
   if (focus === 'up' && !A.max) nextSt = t.spec ? specStat(t.type, t.spec, t.rank + 1) : tStat(t.type, t.lvl + 1);
@@ -526,7 +531,7 @@ function renderRing(force) {
     tg.textContent = d.cost; tg.classList.toggle('poor', game.gold < d.cost);
   }
   const ub = trBtn('up'), ut = trTag('up');
-  ub.hidden = ut.hidden = A.choose || !tutorKnows('mill.cannon');
+  ub.hidden = ut.hidden = A.choose || !tutorUpgradeOpen(t);
   ub.innerHTML = A.max ? svg('max', 34, 2.8) : badge('action-upgrade'); ub.classList.toggle('bd', !A.max); ub.disabled = A.max;
   ub.classList.toggle('poor', !A.max && game.gold < A.upCostNow); ub.classList.toggle('sel', TR.armed === 'up');
   ub.setAttribute('aria-label', A.max ? 'Fully upgraded' : `Upgrade for ${A.upCostNow} gold`);
@@ -551,13 +556,14 @@ function renderRing(force) {
 }
 function ringAct(k) {
   const t = ui.sel; if (!t) return;
+  if ((k === 'aim' || k === 'sell') && tutorBasicRing()) return;
   const A = towerActs(t);
   if (k === 'aim' && t.type === 'barracks') { closeMenus(); ui.rally = t; showRange(t.x, t.z, 3.2); msg('Tap the road to set the rally point: green flag = a valid spot'); return; }
   // the action is an input; the engine updates the tower on its next step
   const id = t.id;
   if (k === 'aim') { eIn.push({ do: 'aim', tower: id }); t.mode = MODES[(MODES.indexOf(t.mode) + 1) % MODES.length]; }
   else if (k === 'sell') { eIn.push({ do: 'sell', tower: id }); closeMenus(); return; }
-  else if (k === 'up') { if (!tutorKnows('mill.cannon')) return; if (A.max || game.gold < A.upCostNow) { if (!A.max) msg(`Not enough gold (${A.upCostNow})`); return; } eIn.push({ do: 'upgrade', tower: id }); }
+  else if (k === 'up') { if (!tutorUpgradeOpen(t)) return; if (A.max || game.gold < A.upCostNow) { if (!A.max) msg(`Not enough gold (${A.upCostNow})`); return; } eIn.push({ do: 'upgrade', tower: id }); }
   else { const sk = k === 'specA' ? 'a' : 'b', d = SPEC[t.type][sk]; if (!A.choose || game.gold < d.cost) { msg(`Not enough gold for ${d.name} (${d.cost})`); return; } eIn.push({ do: 'specialise', tower: id, k: sk }); }
   TR.armed = null; renderRing(true);
 }
@@ -1674,7 +1680,7 @@ function tutReset() { tut.i = 0; tut.shown = -1; tut.t = 0; $('tut').hidden = tr
 function tutTick(dt) {
   talkTick(dt); wantedTick();
   if (tutorOn()) { tutorTick(dt); return; }
-  document.body.classList.remove('tut-lock', 'tut-wave', 'tut-dim', 'tut-build', 'tut-quiet'); delete document.body.dataset.tutBuild; tutor.pan = tutor.flow = null; tutFlow.hidden = true;
+  document.body.classList.remove('tut-lock', 'tut-wave', 'tut-dim', 'tut-build', 'tut-quiet', 'tut-basic'); delete document.body.dataset.tutBuild; tutor.pan = tutor.flow = null; tutFlow.hidden = true;
   const TL = TUTS[MAP.key], on = TL && game.mode === 'play' && game.state === 'play' && !game.paused;
   if (!on) { if (!$('tut').hidden && game.state !== 'play') $('tut').hidden = true; return; }
   const step = TL[tut.i]; if (!step) return;
@@ -1688,7 +1694,7 @@ $('tutOk').addEventListener('click', () => {
 });
 
 // ---- the first-time tutor (src/tutorial.ts, docs/TUTORIAL.md): Hessa's card, a pointer, holds and camera pans
-const tutor = { learned: new Set(), acked: new Set(), step: null, pan: null, hold: false, replay: false, autoT: 0, leave: null };
+const tutor = { learned: new Set(), acked: new Set(), nags: 0, nag: null, step: null, pan: null, hold: false, replay: false, autoT: 0, leave: null };
 const tutPtr = document.createElement('div');
 tutPtr.id = 'tutPtr'; tutPtr.className = 'ui'; tutPtr.hidden = true; tutPtr.setAttribute('aria-hidden', 'true');
 // While a pan step is up, small chevrons stream along its road to show which way the enemies march.
@@ -1709,9 +1715,9 @@ function tutorStart() {
   // clearing save.learned wouldn't last, because mergeSave() merges the cloud copy's steps back in.
   const replay = tutor.replay && game.mode === 'play' && MAP.key === 'mill';
   if (replay) tutor.replay = false;
-  tutor.learned = new Set(replay ? [] : loadSave().learned || []); tutor.acked.clear();
+  tutor.learned = new Set(replay ? [] : loadSave().learned || []); tutor.acked.clear(); tutor.nags = 0; tutor.nag = null;
   tutor.step = tutor.pan = tutor.flow = null; tutor.hold = false; tutPtr.hidden = tutFlow.hidden = true; talkClose(); wanted.q.length = 0; wantedClose();
-  document.body.classList.remove('tut-lock', 'tut-wave', 'tut-dim', 'tut-build', 'tut-quiet'); delete document.body.dataset.tutBuild;
+  document.body.classList.remove('tut-lock', 'tut-wave', 'tut-dim', 'tut-build', 'tut-quiet', 'tut-basic'); delete document.body.dataset.tutBuild;
 }
 function tutorLearn(ids) {
   if (!ids.length) return;
@@ -1722,9 +1728,9 @@ function tutorAck() {
   if (tutor.step && needsAck(tutor.step)) tutor.acked.add(tutor.step.id);
 }
 function tutorSnap() {
-  const cost = Math.min(...towers.map(t => { const A = towerActs(t); return A.max || A.choose ? Infinity : A.upCostNow; }));
+  const cost = Math.min(...towers.filter(t => t.type === 'arrow').map(t => { const A = towerActs(t); return A.max || A.choose ? Infinity : A.upCostNow; }));
   return { map: MAP.key, wave: G.wave, spawning: G.spawnQ.length > 0, calm: !G.spawnQ.length && !G.enemies.length, callable: !G.spawnQ.length && !roadBusy(G), towers: G.towers.length, types: [...new Set(G.towers.map(t => t.type))],
-    topLevel: Math.max(0, ...G.towers.map(t => t.lvl)), gold: G.gold, upgradeCost: cost, enemies: [...new Set(G.enemies.map(e => e.type))] };
+    topLevel: Math.max(0, ...G.towers.filter(t => t.type === 'arrow').map(t => t.lvl)), gold: G.gold, upgradeCost: cost, enemies: [...new Set(G.enemies.map(e => e.type))], freePlots: spots.filter(s => !s.used).length };
 }
 const toScreen = flatXY;
 const rectPoint = el => { const r = el?.getBoundingClientRect(); return r && r.width ? [r.left + r.width / 2, r.top] : null; };
@@ -1803,6 +1809,7 @@ function tutorTick(dt) {
   const step = r.step;
   if (step !== tutor.step) {
     tutorReturnView();
+    if (step?.id === 'mill.cannon') closeMenus(); // an Archer picked earlier must not keep its upgrade button open
     tutor.step = step; tutor.flow = null; tutor.autoT = 0; tutor.leave = null;
     const el = $('tut'); if (el.classList.contains('leaving')) { el.classList.remove('leaving'); el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; } // replay the slide-in
     const road = step?.target?.pan;
@@ -1815,10 +1822,14 @@ function tutorTick(dt) {
   tutorPanTick(dt); tutorFlowTick(dt);
   if (step?.auto && (!tutor.pan || tutor.pan.t >= TUTOR_PAN_SECONDS) && tutor.leave == null && (tutor.autoT += dt) >= step.auto) tutorLeave();
   if (tutor.leave != null && (tutor.leave -= dt) <= 0) { tutor.leave = null; tutorAck(); }
-  const card = step?.talk ? null : step;
+  // Hessa's nag: a card on the free top slot once the lesson is done and no step is up; it fades by itself after 6 s
+  if (!step && !tutor.nag && tutor.learned.has('mill.upgrade')) { const line = nagFor(tutorSnap(), tutor.nags); if (line) { tutor.nags++; tutor.nag = { line, t: 6 }; } }
+  if (tutor.nag && (step || (tutor.nag.t -= dt) <= 0)) tutor.nag = null;
+  const card = step?.talk ? null : step || (tutor.nag && { line: tutor.nag.line, auto: 1 });
   tutor.hold = !!step?.hold;
   // body classes for the tutor's styles: lock the view during a pan, spotlight Start wave, dim towers not taught yet
   const bc = document.body.classList;
+  bc.toggle('tut-basic', tutorBasicRing());
   bc.toggle('tut-lock', !!tutor.pan); bc.toggle('tut-wave', card?.target === 'wave'); bc.toggle('tut-dim', card?.id === 'mill.wave' || card?.id === 'mill.early'); bc.toggle('tut-build', !!card?.build); if (card?.build) document.body.dataset.tutBuild = card.build; else delete document.body.dataset.tutBuild; bc.toggle('tut-quiet', !tutor.learned.has('mill.build') && !G.towers.length || card?.id === 'mill.cannon' || card?.id === 'mill.upgrade'); // Start wave waits for the first tower, and for the Cannon and upgrade steps
   const el = $('tut');
   el.hidden = !card;
@@ -1833,14 +1844,22 @@ function tutorTick(dt) {
   if (at) tutPtr.style.transform = `translate(${at[0]}px,${at[1]}px)`;
 }
 // Millbrook opens what it has taught: Archers from the build step, Cannons and upgrades from the step that offers them
-// (mill.cannon: "Build one here, or upgrade your Archer"). Other towers stay hidden through the battle.
+// (mill.cannon, then mill.upgrade: upgrades stay locked until the Cannon is built). Other towers stay hidden through the battle.
+// During the Cannon-then-upgrade lesson only the Archer can be upgraded, and only at the upgrade step.
+const tutorUpgradeOpen = t => !tutorOn() || !tutorLessonOpen() || (tutor.step?.id === 'mill.upgrade' && t?.type === 'arrow');
+// The Cannon-then-upgrade lesson after wave 1 is still unfinished (a save can hold one step without the other).
+const tutorLessonOpen = () => tutorOn() && G.wave <= 1 && !(tutor.learned.has('mill.cannon') && tutor.learned.has('mill.upgrade'));
+// Millbrook hides Aim and Sell until wave 2 is cleared (the orchard-road scene), so the first towers teach build and upgrade only.
+const tutorBasicRing = () => tutorOn() && G.wave <= 2 && !tutor.learned.has('talk.mill.road2');
 const tutorKnows = id => !tutorOn() || tutor.learned.has(id) || tutor.step?.id === id;
 // Until the build step is learned, Millbrook builds nothing. A build step (an Archer first, a Cannon before the orcs)
 // opens only the pad Hessa points at, and only for the tower it teaches.
 function tutorBlocksBuild(s, type = 'arrow') {
-  if (!tutorOn()) return false;
+  if (!tutorOn() || s?.used) return false; // built towers can always be selected to read their stats and range
   const b = tutor.step?.build;
   if (b) return s !== tutorPlot() || type !== b;
+  // One instruction at a time: no new towers through wave 1 until the upgrade is done (towers already built stay selectable).
+  if (tutorLessonOpen() && tutor.learned.has('mill.build')) return !(s.used && tutor.step?.id === 'mill.upgrade');
   return !tutor.learned.has('mill.build');
 }
 // An auto card fades up and away, then counts as clicked. A key or a click on the map or the card sends it early.

@@ -8,6 +8,7 @@ export const MAPS = [
     gold: 260, // towers only, no hero (was 200 with Aldric); difficulty alone scales enemy health
     hpBase: 1,
     callFrom: 4, // waves 2 and 3 come on their countdown; calling early opens with wave 4 (the tutorial's mill.early step)
+    upgradeRush: 3, // upgrading a tower between waves 1 and 2 sends wave 2 in 3 s, not the full countdown
     callAt: 4, // and only with 4 enemies or fewer on the road
     growth: [1.18, 1.36], // health per wave in play (was 1.3: a new player's two towers lost half their runs in wave 3), then Watch
     plots: 12,

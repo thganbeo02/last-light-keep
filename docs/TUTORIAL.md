@@ -49,8 +49,8 @@ I played a fresh save at 1024 × 768 on 2026-12-06.
 | 2 | After the pan | A plot at the first bend, then the Archer in the ring | "Build on a marked plot. Archers are cheap and quick." | The Archer is built on that plot. Until this step, no plot opens; during it, only the pointed plot and the Archer do. Start wave stays hidden until this first tower. |
 | 3 | After the first build | **Start wave 1** (hovering it runs chevrons along the road the wave takes) | "Ready when you are. Call the first wave." | Wave 1 is called |
 | 4 | During wave 1 | (none: let them watch) | | |
-| 4b | Between waves 1 and 2, after the orc scene, with 100 gold | Plot 0, by the barrels, then the Cannon in the ring (every other tower dimmed, other plots closed). Start wave stays hidden until this step and the upgrade step are done. | "Cannon blasts break orc shields. Build one here, or upgrade your Archer." | A Cannon is built or the Archer is upgraded. No hold: between waves nothing moves, and a hold would freeze the new tower before it rises. Cannon plus upgrade: no wave 2 leaks in 20 Casual runs (the plot above it: 6 of 20 leak). |
-| 5 | Between waves 1 and 2, once there's gold for an upgrade | The tower, then the upgrade button | "Your archers can do better. Upgrade the tower." | Any upgrade, or the player builds a second tower instead and the step repeats before wave 3 |
+| 4b | Between waves 1 and 2, after the orc scene, with 100 gold | Plot 0, by the barrels, then the Cannon in the ring (every other tower dimmed, other plots closed). Towers can be selected for stats and range, but have no upgrade button, and Aim and Sell stay hidden until the orchard-road scene. | "Cannon blasts break orc shields. Build one here." | A Cannon is built. No hold: between waves nothing moves, and a hold would freeze the new tower before it rises. Cannon plus upgrade: no wave 2 leaks in 20 Casual runs (the plot above it: 6 of 20 leak). |
+| 5 | After the Cannon, once there's gold for an upgrade | The tower, then the upgrade button (Archer only; the Cannon can't be upgraded yet) | "Your archers can do better. Upgrade the tower." | The Archer reaches level 2. Until then wave 2's countdown stays frozen (while the player can afford the next step); the upgrade sends wave 2 in 3 s (`upgradeRush`). |
 | 6 | Once wave 3 is out | The wave panel | "Call the next wave early for bonus gold." | Waves 2 and 3 come on the 20 s countdown and can't be called early; from wave 4 the player can call once 4 or fewer enemies are on the road. |
 | 7 | Before wave 3 can be called | The camera pans to the orchard road, with a ghost arrow and the nearest free plot | LLK-5: "They've found the orchard track. Watch the upper road too." | Any tower near that road, or **Start wave 3** |
 
@@ -122,3 +122,7 @@ A portrait panel across the bottom carries the story and the enemy warnings. The
 - **Lane route:** the chevrons follow a hand-traced route (`PAN_ROUTES` in `src/tutorial.ts`), not the engine's path, so they stay in the middle of the painted road. The orchard pan's chevrons use the engine's path.
 - **No Keep sprite:** painted maps no longer draw the Keep at the end of the lane. Hessa's lines and the briefing still mention it.
 - **Spotlights:** the camera pans lock map input, the call-wave cards pulse Start wave (the first also dims the battlefield), and the build card dims every tower but the Archer.
+
+## Nags (Stubborn as a Mule)
+
+After the lesson, a player with 60+ gold, a free plot and only Archers and Cannons gets a short Hessa card (6 s, never holds) once wave 3 is reached and again at wave 5 (`nagFor` in `src/tutorial.ts`). Any other tower type ends them. The achievement itself is planned in `docs/ACHIEVEMENTS.md`, not built.

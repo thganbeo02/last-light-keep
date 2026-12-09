@@ -429,6 +429,7 @@ body.tut-quiet #bsend,#bsend.gone{visibility:hidden}
 /* tutor spotlights: Start wave pulses (and the battlefield dims on the first call); untaught towers fade in the build ring */
 body.tut-wave #bsend{position:relative;z-index:41;animation:tutGlow 1.1s ease-in-out infinite}
 body.tut-dim canvas{filter:brightness(.5) saturate(.8);transition:filter .4s}
+body.tut-basic #tring .rb.aim,body.tut-basic #tring .rb.sell,body.tut-basic #tring [data-tag="aim"],body.tut-basic #tring [data-tag="sell"]{display:none}
 body[data-tut-build="arrow"] #ring .rb[data-t]:not([data-t="arrow"]),body[data-tut-build="arrow"] #ring .tag:not([data-tag="arrow"]),
 body[data-tut-build="cannon"] #ring .rb[data-t]:not([data-t="cannon"]),body[data-tut-build="cannon"] #ring .tag:not([data-tag="cannon"]){opacity:.35;filter:grayscale(.8)}
 /* untaught towers take no clicks, so a pad under them can still be picked */

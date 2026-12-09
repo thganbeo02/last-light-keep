@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { easeTutorView, enemyPips, enemyTraits, newEnemies, nextStep, STEPS, TUTOR_PAN_SECONDS, tutorPanView, type Snap } from '../src/tutorial.ts';
+import { easeTutorView, enemyPips, enemyTraits, nagFor, newEnemies, nextStep, STEPS, TUTOR_PAN_SECONDS, tutorPanView, type Snap } from '../src/tutorial.ts';
 import { ED } from '../src/content/enemies.ts';
 import { SCENES } from '../src/content/dialogue.ts';
 
 const snap = (o: Partial<Snap> = {}): Snap => ({
-  map: 'mill', wave: 0, spawning: false, calm: true, callable: true, towers: 0, types: [], topLevel: 0, gold: 200, upgradeCost: Infinity, enemies: [], ...o,
+  map: 'mill', wave: 0, spawning: false, calm: true, callable: true, towers: 0, types: [], topLevel: 0, gold: 200, upgradeCost: Infinity, enemies: [], freePlots: 3, ...o,
 });
 const id = (s: Snap, learned: string[] = [], acked: string[] = []) => nextStep(s, new Set(learned), new Set(acked)).step?.id;
 
@@ -36,15 +36,15 @@ describe('the Millbrook tutorial', () => {
     const learned = ['mill.look', 'mill.build', 'mill.wave', 'talk.mill.orcs'];
     const s = nextStep(snap({ wave: 1, towers: 1, types: ['arrow'], topLevel: 1, gold: 224, upgradeCost: 70 }), new Set(learned)).step;
     expect([s?.id, s?.build, s?.target, s?.pad, s?.hold]).toEqual(['mill.cannon', 'cannon', 'plot', 0, undefined]);
-    expect(nextStep(snap({ wave: 1, towers: 1, types: ['arrow'], topLevel: 2, gold: 154 }), new Set(learned)).done).toContain('mill.cannon'); // or an upgrade
-    expect(id(snap({ wave: 1, towers: 1, types: ['arrow'], topLevel: 1, gold: 99, upgradeCost: 70 }), learned)).toBe('mill.upgrade'); // can't afford one
+    expect(nextStep(snap({ wave: 1, towers: 1, types: ['arrow'], topLevel: 2, gold: 154 }), new Set(learned)).done).not.toContain('mill.cannon'); // an upgrade alone doesn't count
+    expect(id(snap({ wave: 1, towers: 1, types: ['arrow', 'cannon'], topLevel: 1, gold: 224, upgradeCost: 70 }), ['mill.look', 'mill.build', 'mill.wave', 'talk.mill.orcs', 'mill.cannon'])).toBe('mill.upgrade'); // the Cannon is skipped only once learned
     expect(id(snap({ wave: 1, towers: 2, types: ['arrow', 'cannon'], topLevel: 1, gold: 124, upgradeCost: 70 }), learned)).toBe('mill.upgrade');
   });
   it('asks for an upgrade between waves, only when there is gold for one, without holding the battle', () => {
     const learned = ['mill.look', 'mill.build', 'mill.wave', 'talk.mill.orcs'];
     expect(id(snap({ wave: 1, towers: 1, topLevel: 1, gold: 50, upgradeCost: 70 }), learned)).toBeUndefined();
     expect(id(snap({ wave: 1, towers: 1, topLevel: 1, gold: 50, upgradeCost: 70, calm: false }), learned)).toBeUndefined();
-    const s = nextStep(snap({ wave: 1, towers: 1, topLevel: 1, gold: 90, upgradeCost: 70 }), new Set(learned)).step;
+    const s = nextStep(snap({ wave: 1, towers: 2, types: ['arrow', 'cannon'], topLevel: 1, gold: 90, upgradeCost: 70 }), new Set(learned)).step;
     expect(s?.id).toBe('mill.upgrade'); expect(s?.hold).toBeUndefined(); // waves already wait, and a hold would freeze a tower mid-rise
   });
   it('warns about the second road before wave 3 even without an upgrade', () => {
@@ -55,7 +55,7 @@ describe('the Millbrook tutorial', () => {
   });
   it('warns about orcs once wave 1 is clear, before the upgrade, and the ogre before wave 6', () => {
     const base = ['talk.mill.open', 'mill.look', 'mill.build', 'mill.wave'];
-    expect(id(snap({ wave: 1, towers: 1, topLevel: 1, gold: 90, upgradeCost: 70 }), base)).toBe('talk.mill.orcs');
+    expect(id(snap({ wave: 1, towers: 2, types: ['arrow', 'cannon'], topLevel: 1, gold: 90, upgradeCost: 70 }), base)).toBe('talk.mill.orcs');
     expect(id(snap({ wave: 1, calm: false, spawning: true, towers: 1 }), base)).toBeUndefined();
     const late = [...base, 'talk.mill.orcs', 'mill.cannon', 'mill.upgrade', 'talk.mill.road2', 'mill.early'];
     expect(id(snap({ wave: 5, calm: false, towers: 3, topLevel: 2 }), late)).toBeUndefined(); // wave 5 still on the road
@@ -88,5 +88,20 @@ describe('the wanted poster (LLK-8)', () => {
     expect(enemyPips(ED.runner)).toEqual([['Health', 1], ['Speed', 4], ['Armour', 0]]);
     expect(enemyPips(ED.shaman).map(r => r[0])).toContain('Magic resist');
     for (const e of Object.values(ED)) for (const [, n] of enemyPips(e)) expect(n).toBeGreaterThanOrEqual(0), expect(n).toBeLessThanOrEqual(4);
+  });
+});
+
+describe('Hessa nags', () => {
+  const s = { map: 'mill', wave: 3, spawning: false, calm: true, callable: true, towers: 2, types: ['arrow', 'cannon'], topLevel: 2, gold: 80, upgradeCost: 90, enemies: [], freePlots: 3 };
+  it('nags twice for a two-tower player with gold to spend, then stops', () => {
+    expect(nagFor(s, 0)).toMatch(/gold/);
+    expect(nagFor(s, 1)).toBeNull(); // the second waits for wave 5
+    expect(nagFor({ ...s, wave: 5 }, 1)).toMatch(/begging/);
+    expect(nagFor({ ...s, wave: 5 }, 2)).toBeNull();
+  });
+  it('stays quiet when broke, full, or a third tower type is built', () => {
+    expect(nagFor({ ...s, gold: 59 }, 0)).toBeNull();
+    expect(nagFor({ ...s, freePlots: 0 }, 0)).toBeNull();
+    expect(nagFor({ ...s, types: ['arrow', 'cannon', 'drum'] }, 0)).toBeNull();
   });
 });

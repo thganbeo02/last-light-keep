@@ -12,10 +12,11 @@ export interface Snap {
   callable: boolean; // the next wave could be called once the tutorial's hold lifts: nothing left to send, and no more than the map's `callAt` on the road
   towers: number;
   types: string[]; // tower types built
-  topLevel: number; // the highest tower level built
+  topLevel: number; // the highest Archer level built
   gold: number;
-  upgradeCost: number; // the cheapest upgrade available now (Infinity when none)
+  upgradeCost: number; // the cheapest Archer upgrade available now (Infinity when none)
   enemies: string[]; // enemy types on the road
+  freePlots: number; // plots with no tower
 }
 
 /** Where the pointer goes: main.js resolves these to the screen. A `pan` moves the camera along that road first. */
@@ -80,12 +81,13 @@ export const STEPS: Record<string, Step[]> = {
     // Orcs arrive in wave 2 and the last push in wave 6, so their warnings play in the quiet before.
     { id: 'talk.mill.orcs', talk: true, line: '', hold: true, ack: true,
       when: s => s.wave >= 1 && s.calm, done: s => s.wave >= 3 },
+    // One instruction at a time: the Cannon first (upgrades stay locked), then the upgrade; wave 2 waits for both.
     // Pad 0, by the barrels: with the Archer upgraded too, it stops every wave 2 leak in 20 test runs (the pad above it: 6 of 20 leak).
     // No hold on this step or the next: between waves nothing moves anyway, and a held battle freezes a new tower before it rises.
-    { id: 'mill.cannon', line: 'Cannon blasts break orc shields. Build one here, or upgrade your Archer.', target: 'plot', build: 'cannon', pad: 0,
-      when: s => s.wave >= 1 && s.calm && s.gold >= 100, done: s => s.types.includes('cannon') || s.topLevel >= 2 },
+    { id: 'mill.cannon', line: 'Cannon blasts break orc shields. Build one here.', target: 'plot', build: 'cannon', pad: 0,
+      when: s => s.wave >= 1 && s.calm && s.gold >= 100, done: s => s.types.includes('cannon') },
     { id: 'mill.upgrade', line: 'Your archers can do better. Upgrade the tower.', target: 'tower',
-      when: s => s.wave >= 1 && s.calm && s.gold >= s.upgradeCost, done: s => s.topLevel >= 2 },
+      when: s => s.wave >= 1 && s.calm && s.types.includes('cannon') && s.gold >= s.upgradeCost, done: s => s.topLevel >= 2 },
     // Once wave 2 is cleared; if its countdown sends wave 3 first, as wave 3 starts (the scene holds the battle).
     { id: 'talk.mill.road2', talk: true, line: '', target: { pan: 1 }, hold: true, ack: true,
       when: s => (s.wave === 2 && s.calm) || s.wave >= 3 },
@@ -96,6 +98,17 @@ export const STEPS: Record<string, Step[]> = {
       when: s => (s.wave === 5 && s.calm) || s.wave >= 6 }, // once wave 5 is cleared, or as wave 6 starts if it was called early
   ],
 };
+
+/** Hessa's two nags for a player sitting on gold with only the Archer and Cannon built (docs/ACHIEVEMENTS.md, Stubborn as a Mule). Never held, never saved. */
+export const NAGS = [
+  { wave: 3, line: "You're sitting on gold. Build something!" },
+  { wave: 5, line: 'Another tower. I\'m begging you.' },
+];
+/** The nag due now, given how many were shown this battle; null when none. Anyone with a third tower type is never nagged. */
+export function nagFor(s: Snap, shown: number) {
+  const n = NAGS[shown];
+  return n && s.map === 'mill' && s.wave >= n.wave && s.gold >= 60 && s.freePlots > 0 && s.types.every(t => t === 'arrow' || t === 'cannon') ? n.line : null;
+}
 
 /** Steps that wait for the player to click the card instead of acting in the battle. */
 export const needsAck = (step: Step) => !!step.ack;

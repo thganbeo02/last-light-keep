@@ -155,6 +155,8 @@ export function upgradeTower(g: Game, t: Tower): boolean {
   g.gold -= A.upCostNow; t.spend += A.upCostNow; g.report.gold.upgraded += A.upCostNow;
   if (t.spec) t.rank++; else t.lvl++;
   t.ab = abilities(g, t); if (t.type === 'barracks') refreshSoldiers(g, t); if (t.type === 'drum') refreshDrum(g, t); g.events.push({ t: 'upgrade', tower: t });
+  const rush = (g.def as { upgradeRush?: number }).upgradeRush; // the first Archer upgrade between waves 1 and 2 sends wave 2 after `rush` s
+  if (rush != null && t.type === 'arrow' && g.wave === 1 && !g.spawnQ.length) g.countdown = Math.min(g.countdown, rush);
   return true;
 }
 

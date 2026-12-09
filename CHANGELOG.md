@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-09 — Millbrook tutorial: one instruction at a time, and Hessa's nags
+
+- **Lock:** after wave 1 the Cannon comes first, then the Archer upgrade. Wave 2's countdown is frozen until the player follows each step (only while they can afford it, so it can't soft-lock), other plots stay closed, towers can be selected for stats and range but show no upgrade button except the Archer at the upgrade step, and Aim and Sell stay hidden until the orchard-road scene. The Cannon can't be upgraded in the lesson.
+- **Rush:** upgrading the Archer between waves 1 and 2 sends wave 2 after 3 s (`upgradeRush` in `src/content/maps.ts`, applied in `upgradeTower`).
+- **Nags:** two non-blocking Hessa cards (waves 3 and 5) for a player sitting on gold with only an Archer and a Cannon. Groundwork for the Stubborn as a Mule secret, which is planned in `docs/ACHIEVEMENTS.md` and not built.
+- **Checks:** 185 tests, typecheck and `git diff --check` passed; lock and rush played in the browser pane. The nag cards are covered by tests only, not played.
+- **Known limits:** the nags earn nothing yet (no `achievements` in the save).
+
 ## 2026-12-09 — Millbrook's last push without the ogre
 
 - **Wave 6:** the Ogre Brute, a mini-boss, leaves Millbrook Lane and debuts in River Crossing. The last wave is 8 goblins and 4 orcs (1,217 health at Casual, against 1,663). The orcs march first, one up the orchard road and three low, and the goblins set off 5 s later and catch them mid-road. Hessa's ogre scene becomes `talk.mill.last`, and the briefing and wanted posters no longer show the ogre.

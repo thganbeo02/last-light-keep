@@ -73,6 +73,19 @@ describe('waves', () => {
     expect(g.countdown).toBeCloseTo(20, 0);
     run(g, 20.2); expect(g.wave).toBe(2);
   });
+  it('upgrading a tower between waves 1 and 2 sends wave 2 in 3 s, not the full countdown', () => {
+    const g = game(); run(g, 0.1, [{ do: 'callWave' }, { do: 'build', type: 'arrow', plot: 0 }]);
+    for (let i = 0; i < 30 * 60 && g.spawnQ.length; i++) tick(g);
+    g.gold = 500; run(g, 1, [{ do: 'upgrade', tower: g.towers[0].id }]);
+    expect(g.towers[0].lvl).toBe(2); expect(g.wave).toBe(1);
+    run(g, 3); expect(g.wave).toBe(2);
+  });
+  it('a Cannon upgrade between waves 1 and 2 doesn’t rush wave 2', () => {
+    const g = game(); run(g, 0.1, [{ do: 'callWave' }, { do: 'build', type: 'cannon', plot: 0 }]);
+    for (let i = 0; i < 30 * 60 && g.spawnQ.length; i++) tick(g);
+    g.gold = 500; run(g, 1, [{ do: 'upgrade', tower: g.towers[0].id }]);
+    expect(g.towers[0].lvl).toBe(2); expect(g.countdown).toBeGreaterThan(10);
+  });
   it('Millbrook’s wide road spawns three abreast (from wave 2) without changing the wave count', () => {
     const wide = game({ wideRoad: true }), standard = game();
     for (const g of [wide, standard]) { tick(g, [{ do: 'devWave', n: 2 }]); run(g, 20 + 1.1); } // wave 2 (wave 1 walks single file), sent by its 20 s countdown
