@@ -19,11 +19,11 @@
 }
 body { background: var(--bg); color: var(--fg); font-family: var(--body); }
 .wrap { max-width: 1320px; margin: 0 auto; padding-block: 28px 48px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 18px; }
-h1 { font-family: var(--display); font-weight: 400; font-size: clamp(28px, 4vw, 44px); letter-spacing: .02em; margin: 0; color: var(--gold); text-shadow: 0 3px 0 #3a3524; text-wrap: balance; }
+h1 { font-family: var(--display); font-weight: 400; font-size: clamp(28px, 4vw, 44px); letter-spacing: .02em; margin: 0; color: var(--gold); text-shadow: 0 3px 0 var(--ws-pressed); text-wrap: balance; }
 .sub { margin: 4px 0 0; color: var(--muted); max-width: 70ch; line-height: 1.5; }
 .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .tab, .tog { font: 700 14px var(--body); color: var(--fg); background: var(--panel); border: 2px solid var(--line); border-radius: 10px; padding: 7px 12px; cursor: pointer; }
-.tab[aria-pressed="true"] { background: #3a3524; border-color: var(--gold); color: #fff3d6; }
+.tab[aria-pressed="true"] { background: var(--ws-pressed); border-color: var(--gold); color: #fff3d6; }
 .tab:focus-visible, .tog:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 .tog { margin-left: auto; }
 .stage { position: relative; border: 1px solid var(--ws-line); border-radius: 14px; overflow: hidden; box-shadow: 0 10px 30px #0008; background: #000; }

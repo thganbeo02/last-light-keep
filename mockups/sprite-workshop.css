@@ -7,7 +7,7 @@
 .sprite-version-picker { display: flex; gap: 6px; margin-bottom: 12px; }
 .sprite-version-picker button { font: inherit; font-size: .9rem; color: var(--gold); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 6px 12px; cursor: pointer; }
 .sprite-version-picker button:hover { border-color: var(--gold); }
-.sprite-version-picker button[aria-pressed="true"] { color: #121916; background: var(--gold); border-color: var(--gold); }
+.sprite-version-picker button[aria-pressed="true"] { color: var(--ws-bg); background: var(--gold); border-color: var(--gold); }
 .sprite-version-picker button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .sprite-version-row { margin-bottom: 12px; }
 .sprite-clip {

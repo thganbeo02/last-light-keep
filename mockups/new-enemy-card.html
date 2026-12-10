@@ -9,15 +9,15 @@
 <style>
   :root { --f: "Skranji", system-ui, sans-serif; --ink: #3a2414; --dark: #1d1006; }
   * { box-sizing: border-box; }
-  body { margin: 0; background: #121916; color: #f2f3ee; font: 15px/1.45 system-ui, sans-serif; }
+  body { margin: 0; background: var(--ws-bg); color: var(--ws-text); font: 15px/1.45 system-ui, sans-serif; }
   main { max-width: 1060px; margin: auto; padding: 28px 22px 60px; }
-  a { color: #f2ce85; }
+  a { color: var(--ws-gold); }
   h1 { font: 600 40px/1.1 Georgia, serif; margin: 14px 0 6px; }
-  h2 { font: 600 24px Georgia, serif; margin: 0 0 4px; color: #f2ce85; }
-  .lede, .note { color: #b2beb5; margin: 0 0 10px; max-width: 70ch; }
+  h2 { font: 600 24px Georgia, serif; margin: 0 0 4px; color: var(--ws-gold); }
+  .lede, .note { color: var(--ws-muted); margin: 0 0 10px; max-width: 70ch; }
   section { margin-top: 40px; }
   /* each design sits on the real Millbrook painting, dimmed the way the game would dim it */
-  .stage { position: relative; height: 540px; border-radius: 12px; overflow: hidden; border: 1px solid #3d5044;
+  .stage { position: relative; height: 540px; border-radius: 12px; overflow: hidden; border: 1px solid var(--ws-line);
     background: url(../src/art/battle/millbrook-lane.webp) center/cover; display: grid; place-items: center; }
   .stage::before { content: ""; position: absolute; inset: 0; background: rgba(15, 9, 3, .45); }
   .stage > * { position: relative; }

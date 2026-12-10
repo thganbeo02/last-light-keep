@@ -9,19 +9,19 @@
 <style>
   :root { --f: "Skranji", system-ui, sans-serif; --ink: #3a2414; --dark: #1d1006; --edge: #4a2f14; --paper: #f6ebcd; --hessa: #4f8f28; --tam: #b5773a; }
   * { box-sizing: border-box; }
-  body { margin: 0; background: #121916; color: #f2f3ee; font: 15px/1.45 system-ui, sans-serif; }
+  body { margin: 0; background: var(--ws-bg); color: var(--ws-text); font: 15px/1.45 system-ui, sans-serif; }
   main { max-width: 1180px; margin: auto; padding: 28px 22px 60px; }
-  a { color: #f2ce85; }
+  a { color: var(--ws-gold); }
   h1 { font: 600 40px/1.1 Georgia, serif; margin: 14px 0 6px; }
-  h2 { font: 600 24px Georgia, serif; margin: 0 0 4px; color: #f2ce85; }
-  .lede, .note { color: #b2beb5; margin: 0 0 10px; max-width: 78ch; }
-  .note b { color: #f2f3ee; }
+  h2 { font: 600 24px Georgia, serif; margin: 0 0 4px; color: var(--ws-gold); }
+  .lede, .note { color: var(--ws-muted); margin: 0 0 10px; max-width: 78ch; }
+  .note b { color: var(--ws-text); }
   section { margin-top: 44px; }
   .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
   .pair > div > h3 { margin: 0 0 6px; font: 600 13px system-ui; letter-spacing: .12em; text-transform: uppercase; color: #8fa196; }
   .pair > div:last-child > h3 { color: #9fd67a; }
   /* each sketch sits on the real Millbrook painting, at a 16:10 game window */
-  .stage { position: relative; aspect-ratio: 16 / 10; border-radius: 10px; overflow: hidden; border: 1px solid #3d5044;
+  .stage { position: relative; aspect-ratio: 16 / 10; border-radius: 10px; overflow: hidden; border: 1px solid var(--ws-line);
     background: url(../src/art/battle/millbrook-lane.webp) var(--pos, 40% 55%) / 170% auto; font-family: var(--f); container-type: inline-size; }
   .stage * { position: absolute; }
   .tag { position: static; display: inline-block; font: 600 11px system-ui; padding: 1px 6px; border-radius: 4px; background: #2a3a30; color: #cfe3d4; margin-right: 4px; }

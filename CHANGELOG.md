@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-10 — Asset Workshop: remaining pages on the shared tokens (LLK-37)
+
+- **Chrome on tokens:** New Enemy Card, Tutorial Polish, Map Study, Movement Pacing, Aldric and the almanac switcher read their background, text, gold and line colours from `workshop.css` (new `--ws-pressed` and `--ws-gold-hi`). Aldric's duplicate primary-button colours are gone.
+- **Left as they are on purpose:** the colours of the thing each page studies (the game-UI mockups, the almanac's per-enemy themes, the map canvas, the pacing grid, road-editor and checkerboard stages).
+- **Checks:** 193 tests, typecheck, the single-file build and `git diff --check` passed. All six pages were opened in the browser pane with no console errors.
+
 ## 2026-12-10 — Asset Workshop: one shell, stale pages retired (LLK-32 to LLK-39)
 
 - **Shared shell:** `mockups/workshop.css` (the "Keep at Night" tokens), `shell.js` (top bar, status badge) and `pages.js` (the page list that drives Home). Home has a sidebar, search and status filters. Tower Animation, Aldric, Enemy Sprites, Millbrook Fields and Road Editor use the shell; every page has a "Page · Asset Workshop" title and a back link, and text and image links open inline.
