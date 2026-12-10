@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-10 — Millbrook Fields on the 4K plate, and Aldric V2 in battle (LLK-15)
+
+- **The right map:** 1-2 now uses `millbrook-fields-4k` (source in `docs/art/map-direction/millbrook-fields-4k.png`). Its roads and 10 pads were retraced from the plate's colours; the earlier painted-terrain plate is no longer used.
+- **Aldric V2:** painted battles draw the chibi Aldric from the Asset Workshop (`src/art/battle/aldric-v2-{idle,run,attack}.webp`, packed from `mockups/art/aldric-v2/`) instead of the V1 atlas. `aldricPoseV2` in `src/aldric-battle.ts` picks the cel. The slash plays at 5/9 speed so its blade lands on the engine's .15 s contact. A hit holds the ready cel with the recoil and a code white flash (there is no hit sheet).
+- **Checks:** 189 tests, typecheck and `git diff --check` passed. In the browser pane, wave 8 walked both traced roads on the 4K plate.
+- **Known limits:** the V1 atlas stays for the workshop pages, which still label V1 as the game's sprites.
+
 ## 2026-12-10 — Millbrook Fields on its painted map (LLK-15)
 
 - **1-2 is playable:** Millbrook Fields gets its painted plate (`src/art/battle/millbrook-fields.webp`, from `docs/art/map-direction/millbrook-fields-1-2-painted-terrain.png`). The west and north roads meet at a Y-junction and share one road east. The north road opens at wave 3. The 10 painted pads are the build spots. Roads and pads were traced from the plate's road and pad colours, not by eye.

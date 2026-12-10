@@ -2,7 +2,7 @@
 // It only reads the engine's battle (G) and plays a few of its events; main.js passes the same world-to-screen
 // mapping it uses for taps, menus and the HUD, so they line up. See mockups/map-study.html for the look it comes from.
 import { W, H } from './engine/map.ts';
-import { ALDRIC_ART, aldricPose } from './aldric-battle.ts';
+import { ALDRIC_V2, aldricPoseV2 } from './aldric-battle.ts';
 import { ARCHER_CELL, ARCHER_BOARD, ARCHER_RELEASE, ARCHER_SCALE, ARCHER_WAIST, ARCHER_TIERS, archerFrame, archerSlot, archerTier } from './archer-battle.ts';
 import { CANNON_ART, CANNON_BOARD, CANNON_CELL, CANNON_SCALE, CANNON_VIEWS, GUNNER_FOOT, GUNNER_SCALE,
   cannonHeading, cannonMuzzle, cannonRecoil, cannonTier, gunnerFrame, turnCannon } from './cannon-battle.ts';
@@ -24,7 +24,7 @@ const ENEMY_WALKS = Object.fromEntries(Object.entries(enemyWalkArt).map(([key, w
   image.src = walk.url;
   return [key, { ...walk, image }];
 }));
-const millSprites = Object.fromEntries(Object.entries(import.meta.glob(['./art/battle/*.webp', '!./art/battle/{millbrook*,dirt,keep,archer-animation,archer-crew,ogre-walk,runner-sprint,orc-march}.webp'], { eager: true, import: 'default' })).map(([file, url]) => {
+const millSprites = Object.fromEntries(Object.entries(import.meta.glob(['./art/battle/*.webp', '!./art/battle/{millbrook*,dirt,keep,archer-animation,archer-crew,ogre-walk,runner-sprint,orc-march,aldric-animation}.webp'], { eager: true, import: 'default' })).map(([file, url]) => {
   const img = new Image();
   img.src = url;
   return [file.split('/').pop().slice(0, -5), img];
@@ -337,21 +337,24 @@ function tower(t, time, painted, shot, battleTime, cannon) {
   }
   ctx.restore();
 }
+// Aldric V2 (the chibi sheets): one cel from src/art/battle/aldric-v2-<sheet>.webp, feet on the ground point
+const flashCv = document.createElement('canvas'), flashCx = flashCv.getContext('2d');
 function paintAldric(pose, height) {
-  const atlas = millSprites['aldric-animation'];
-  if (!atlas.naturalWidth) return false;
-  const { width, height: cellHeight, baseline, contactHeight } = ALDRIC_ART;
-  const scale = height / contactHeight;
-  const layer = (column, row) => ctx.drawImage(atlas, column * width, row * cellHeight, width, cellHeight,
-    -width * scale / 2, -baseline * scale, width * scale, cellHeight * scale);
+  const img = millSprites[`aldric-v2-${pose.sheet}`], art = ALDRIC_V2[pose.sheet];
+  if (!img?.naturalWidth) return false;
+  const scale = height / art.contactHeight, sx = (pose.frame % art.columns) * art.width, sy = Math.floor(pose.frame / art.columns) * art.height;
+  const w = art.width * scale, h = art.height * scale, left = -art.anchorX * scale, top = -art.baseline * scale;
   ctx.save();
   ctx.translate(-pose.side * pose.recoil, 0);
   ctx.scale(pose.side, 1);
   ctx.imageSmoothingQuality = 'high';
-  layer(pose.frame, pose.row);
-  if (pose.flash > 0) {
-    ctx.globalAlpha = pose.flash;
-    layer(0, 4);
+  ctx.drawImage(img, sx, sy, art.width, art.height, left, top, w, h);
+  if (pose.flash > 0) { // white flash on a hit, cut to the cel's own shape
+    flashCv.width = art.width; flashCv.height = art.height;
+    flashCx.drawImage(img, sx, sy, art.width, art.height, 0, 0, art.width, art.height);
+    flashCx.globalCompositeOperation = 'source-atop'; flashCx.fillStyle = '#fff'; flashCx.fillRect(0, 0, art.width, art.height);
+    flashCx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = pose.flash; ctx.drawImage(flashCv, left, top, w, h);
   }
   ctx.restore();
   return true;
@@ -556,7 +559,7 @@ export function makeFlat(after) {
           const view = aldricView(s);
           const horizontal = s.atk ? s.atk.e.x - s.x : Math.sin(s.heading);
           if (Math.abs(horizontal) > .15) view.side = Math.sign(horizontal);
-          pose = { ...aldricPose(G.time, s.atk?.t, G.hero.route.length > 0, G.report.hero.walked,
+          pose = { ...aldricPoseV2(G.time, s.atk?.t, G.hero.route.length > 0, G.report.hero.walked,
             G.time - view.hurtAt, !!s.target), side: view.side };
         }
         at(s.x, s.z, () => mob(s, time, true, hero, G.wideRoad, pose));
