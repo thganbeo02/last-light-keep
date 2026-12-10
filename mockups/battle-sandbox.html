@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Battle Sandbox · Asset Workshop</title>
+  <link rel="stylesheet" href="./workshop.css">
+  <style>
+    .ws main { max-width: 1500px; margin: 18px auto; padding: 0 16px; }
+    .help { margin: 0 0 12px; }
+    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-bottom: 12px; }
+    .controls label { display: inline-flex; align-items: center; gap: 6px; }
+    canvas { display: block; width: 100%; height: auto; border-radius: 6px; background: #24301d; cursor: crosshair; }
+    .row { display: grid; grid-template-columns: 1fr 340px; gap: 14px; align-items: start; }
+    .panel { background: var(--ws-panel); border: 1px solid var(--ws-line); border-radius: 8px; padding: 12px 14px; }
+    .panel h2 { font-size: 20px; margin: 0 0 8px; }
+    dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0 0 10px; font-family: var(--ws-mono); font-size: 13px; }
+    dt { color: var(--ws-muted); } dd { margin: 0; text-align: right; }
+    #verdict { font-weight: 700; } #verdict.ok { color: var(--ws-live); } #verdict.off { color: var(--ws-bad); }
+    ol { margin: 0; padding-left: 22px; font-family: var(--ws-mono); font-size: 12px; color: var(--ws-muted); max-height: 220px; overflow: auto; }
+    @media (max-width: 1100px) { .row { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body class="ws">
+  <header id="ws-top"></header>
+  <main>
+    <p class="help">The real battle engine, with one tower. A wave walks the painted roads at game speed, the tower picks its own targets and fires at its game rate, and the panel checks the shot timing against the tower's stats. Click a pad to move the tower there.</p>
+    <div class="controls">
+      <label>Map <select id="map"></select></label>
+      <label>Tower <select id="form"></select></label>
+      <label>Aim <select id="aim"><option>first</option><option>last</option><option>strong</option><option>close</option></select></label>
+      <label>Wave <select id="wave"></select></label>
+      <label>Speed <select id="speed"><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
+      <label><input type="checkbox" id="ring" checked> Range ring</label>
+      <button type="button" id="pause">Pause</button>
+      <button type="button" id="restart">Restart wave</button>
+    </div>
+    <div class="row">
+      <canvas id="view" aria-label="A wave walking past one tower on a painted map"></canvas>
+      <div class="panel">
+        <h2>Shot timing</h2>
+        <dl>
+          <dt>Damage</dt><dd id="sDmg"></dd>
+          <dt>Range</dt><dd id="sRange"></dd>
+          <dt>Cooldown (rate)</dt><dd id="sRate"></dd>
+          <dt>Shots fired</dt><dd id="sShots"></dd>
+          <dt>Gap between shots</dt><dd id="sGap"></dd>
+          <dt>Enemies in range</dt><dd id="sIn"></dd>
+        </dl>
+        <p id="verdict"></p>
+        <h2>Last shots</h2>
+        <ol id="log" reversed></ol>
+      </div>
+    </div>
+  </main>
+  <script type="module" src="./shell.js"></script>
+  <script type="module" src="./battle-sandbox.js"></script>
+</body>
+</html>

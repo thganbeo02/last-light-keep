@@ -3,12 +3,10 @@ import { ENEMY_CY } from '../../src/content/enemy-dims.ts';
 import { MUZZLE_Y } from '../../src/content/tower-dims.ts';
 import { TT } from '../../src/content/towers.ts';
 import { BATTLE_ART_PIXELS_PER_TILE as TILE_ART, ENEMY_HEIGHT, UNIT_SCALE } from '../../src/battle-unit-scale.js';
-import { ARCHER_BOARD, ARCHER_RELEASE, ARCHER_SCALE, ARCHER_CELL, ARCHER_TIERS, ARCHER_WAIST } from '../../src/archer-battle.ts';
-import archerCrewUrl from '../../src/art/battle/archer-crew.webp';
-import archerTowersUrl from '../../src/art/battle/archer-animation.webp';
-import { CANNON_ART, CANNON_BOARD, CANNON_CELL, CANNON_SCALE, CANNON_VIEWS, GUNNER_FOOT, GUNNER_SCALE, cannonMuzzle, cannonRecoil } from '../../src/cannon-battle.ts';
-import cannonCrewUrl from '../../src/art/battle/cannon-crew.webp';
+import { ARCHER_RELEASE, ARCHER_SCALE, ARCHER_TIERS, ARCHER_WAIST, ARCHER_BOARD } from '../../src/archer-battle.ts';
+import { CANNON_ART, CANNON_SCALE, cannonMuzzle } from '../../src/cannon-battle.ts';
 import { FROST_SPIRE, TOWER_ART, TOWER_FRAMES } from './forms.js';
+import { MAGE_TIP, archerArt, archerCrewUrl, archerTowersUrl, cannonArt, cannonCrewUrl, mageCell, mageSheet, mageSize, mageWaist, paintArcher, paintCannon, paintSpire, RELEASE_FRAME, size, towerScale, spireArt, spireSize, spireX, spireY } from './paint.js';
 
 const $ = id => document.getElementById(id);
 const stage = $('stage').getContext('2d');
@@ -17,15 +15,7 @@ const toggles = Object.fromEntries([...document.querySelectorAll('[data-layer]')
 const layerLabels = Object.fromEntries(['base', 'rail'].map(key => [key, toggles[key].nextElementSibling]));
 const allLayers = Object.fromEntries(Object.keys(toggles).map(key => [key, { checked: true }]));
 const play = $('play'), fire = $('fire'), scrub = $('scrub'), robe = $('robe');
-const size = 512;
-const mageCell = 384;
-const mageWaist = 278;
-const mageSize = ARCHER_BOARD * ARCHER_TIERS[0].crew[0][2];
-const MAGE_TIP = [338, 222]; // the staff crystal in the burst frame (frame 4) of the 384px crew cell
-const mageSheet = '../../docs/art/ice-mage-crew-sheet.png';
 const mageGif = '../../docs/art/ice-mage-cast.gif';
-const [spireX, spireY, spireSize] = FROST_SPIRE.bounds;
-const spireScale = spireSize / FROST_SPIRE.sourceSize;
 const fx = $('fx').getContext('2d');
 const enemyImages = Object.fromEntries(Object.entries(ENEMY_WALKS).map(([key, w]) => {
   const image = new Image(); image.src = w.url; return [key, image];
@@ -33,95 +23,12 @@ const enemyImages = Object.fromEntries(Object.entries(ENEMY_WALKS).map(([key, w]
 const FX_W = 3 * size;
 // Enemy position in tiles from the tower's foot (dx right, dz down-screen), as the game's flat view lays out the ground.
 const target = { kind: 'soldier', dx: 4, dz: .4, hit: -1e9 };
-const RELEASE_FRAME = { Archer: 4, Cannon: 2, 'Frost Spire': 4 };
 const RANGE = { 'arrow-a': 11, 'cannon-a': 12, 'cannon-b': 4.5 };
 const RING = { arrow: '#3f8f3f', cannon: '#4a4f5a', frost: '#5fd0ff' };
 const GROUND_Y = 1.05, LIFT = .8; // world y of the road, and screen height per world y (the game's H3)
 let shot = null;
 let selected, art, sequence, frame = 0, elapsed = 0, pending = 0, last = null, once = false;
 
-async function loadImage(url, width, height) {
-  const image = new Image();
-  image.src = url;
-  await image.decode();
-  if (image.naturalWidth !== width || image.naturalHeight !== height) throw new Error('Invalid atlas dimensions');
-  return image;
-}
-const archerArt = Promise.all([
-  loadImage(archerTowersUrl, 2 * ARCHER_CELL, ARCHER_TIERS.length * ARCHER_CELL),
-  loadImage(archerCrewUrl, 6 * ARCHER_CELL, 2 * ARCHER_CELL),
-]).then(([towers, crew]) => ({ towers, crew }));
-const cannonUrls = import.meta.glob('../../src/art/battle/{cannon-1,cannon-2,twin-battery,siege-mortar,scattershot}-battle.webp', { eager: true, import: 'default' });
-const cannonCrew = loadImage(cannonCrewUrl, 6 * CANNON_CELL, 4 * CANNON_CELL);
-const cannonArt = CANNON_ART.map(({ key }, row) => {
-  const url = cannonUrls[`../../src/art/battle/${key}.webp`];
-  return Promise.all([
-    loadImage(url, 3 * CANNON_CELL, (row >= 3 ? 5 : 3) * CANNON_CELL),
-    cannonCrew,
-  ]).then(([mount, crew]) => ({ mount, crew, url }));
-});
-const mageCrew = loadImage(mageSheet, mageCell * 6, mageCell * 2);
-const spireArt = FROST_SPIRE.levels.map(({ file, mageY, rim }) => {
-  const url = `../../docs/art/${file}`;
-  const front = new Path2D();
-  rim.forEach(([x, y], index) => {
-    front[index === 0 ? 'moveTo' : 'lineTo'](spireX + x * spireScale, spireY + y * spireScale);
-  });
-  front.closePath();
-  const withoutRim = new Path2D(front);
-  withoutRim.rect(0, 0, size, size);
-  return Promise.all([
-    loadImage(url, FROST_SPIRE.sourceSize, FROST_SPIRE.sourceSize),
-    mageCrew,
-  ]).then(([base, crew]) => ({ base, crew, front, withoutRim, mageY, url }));
-});
-
-function paintArcher(ctx, tower, images, index, layers) {
-  const tier = ARCHER_TIERS[tower.archerRow];
-  const layer = column => ctx.drawImage(images.towers, column * ARCHER_CELL, tower.archerRow * ARCHER_CELL,
-    ARCHER_CELL, ARCHER_CELL, 0, 0, ARCHER_BOARD, ARCHER_BOARD);
-  if (layers.base.checked) layer(0);
-  if (layers.crew.checked) {
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(0, 0, ARCHER_BOARD, tier.cutoff);
-    ctx.clip();
-    tier.crew.forEach(([x, y, scale], slot) => {
-      const pose = slot === 0 || (tower.id === 'arrow-b' && slot === 1 && index >= 4) ? index : 0;
-      ctx.drawImage(images.crew, pose * ARCHER_CELL, tier.color * ARCHER_CELL, ARCHER_CELL, ARCHER_CELL,
-        x - ARCHER_BOARD * scale / 2, y - ARCHER_WAIST * scale, ARCHER_BOARD * scale, ARCHER_BOARD * scale);
-    });
-    ctx.restore();
-  }
-  if (layers.rail.checked) layer(1);
-}
-function paintCannon(ctx, tower, images, index, layers) {
-  const { crew, foot } = CANNON_ART[tower.cannonRow];
-  const heading = 0;
-  const [barrel] = CANNON_VIEWS[heading];
-  const [rx, ry] = cannonRecoil(heading, index);
-  ctx.save();
-  // Leave room for the gunner, whose feet sit beyond the mount's artboard.
-  ctx.translate(70, 18);
-  ctx.scale(.83, .83);
-  const layer = (cell, x = 0, y = 0) => ctx.drawImage(images.mount,
-    cell % 3 * CANNON_CELL, Math.floor(cell / 3) * CANNON_CELL, CANNON_CELL, CANNON_CELL,
-    x, y, CANNON_BOARD, CANNON_BOARD);
-  if (layers.base.checked) {
-    layer(0);
-    if (tower.cannonRow >= 3) layer(7 + heading);
-  }
-  if (layers.weapon.checked) layer(barrel, rx, ry);
-  if (layers.rail.checked) layer(1);
-  if (layers.crew.checked) {
-    const scale = GUNNER_SCALE / CANNON_SCALE;
-    const crewSize = CANNON_BOARD * scale;
-    ctx.drawImage(images.crew, index * CANNON_CELL, crew * CANNON_CELL, CANNON_CELL, CANNON_CELL,
-      (CANNON_BOARD - crewSize) / 2 - 42 / CANNON_SCALE,
-      foot + 8 / CANNON_SCALE - GUNNER_FOOT * scale, crewSize, crewSize);
-  }
-  ctx.restore();
-}
 function show(src, label) {
   const img = new Image(); img.src = src; img.alt = label;
   const caption = document.createElement('p'); caption.textContent = `${label} — right-click the image, Copy Image`;
@@ -157,27 +64,9 @@ function addExport(tower, images, render, label, frameCount) {
   });
   $('links').append(button);
 }
-function paintSpire(ctx, images, index, layers) {
-  if (layers.base.checked) {
-    ctx.save();
-    if (!layers.rail.checked) ctx.clip(images.withoutRim, 'evenodd');
-    ctx.drawImage(images.base, spireX, spireY, spireSize, spireSize);
-    ctx.restore();
-  }
-  if (layers.crew.checked) {
-    ctx.drawImage(images.crew, index * mageCell, Number(robe.value) * mageCell, mageCell, mageCell,
-      FROST_SPIRE.mageX - mageSize / 2, images.mageY - mageWaist * mageSize / mageCell, mageSize, mageSize);
-  }
-  if (layers.rail.checked) {
-    ctx.save();
-    ctx.clip(images.front);
-    ctx.drawImage(images.base, spireX, spireY, spireSize, spireSize);
-    ctx.restore();
-  }
-}
 function paint(ctx, index, layers) {
   ctx.clearRect(0, 0, size, size);
-  if (selected.spireLevel !== undefined) paintSpire(ctx, art, index, layers);
+  if (selected.spireLevel !== undefined) paintSpire(ctx, art, index, layers, Number(robe.value));
   else if (selected.cannonRow !== undefined) paintCannon(ctx, selected, art, index, layers);
   else paintArcher(ctx, selected, art, index, layers);
 }
@@ -187,19 +76,18 @@ function rig(tower) {
   const key = spec ? form : Number(form);
   if (tower.archerRow !== undefined) {
     const tier = ARCHER_TIERS[tower.archerRow], [x, y, scale] = tier.crew[0];
-    return { type: 'arrow', u: 1 / ARCHER_SCALE, foot: [256, tier.foot], range: RANGE[tower.id] ?? TT.arrow.range, my: MUZZLE_Y.arrow[key],
+    return { type: 'arrow', ...towerScale(tower), range: RANGE[tower.id] ?? TT.arrow.range, my: MUZZLE_Y.arrow[key],
       speed: form === 'a' ? 26 : 17, big: form === 'a', from: [x + (ARCHER_RELEASE[0] - ARCHER_BOARD / 2) * scale, y + (ARCHER_RELEASE[1] - ARCHER_WAIST) * scale] };
   }
   if (tower.cannonRow !== undefined) {
-    const u = .83 / CANNON_SCALE, foot = [70 + .83 * 256, 18 + .83 * CANNON_ART[tower.cannonRow].foot], [mx, my] = cannonMuzzle(tower.cannonRow, 0);
+    const { u, foot } = towerScale(tower), [mx, my] = cannonMuzzle(tower.cannonRow, 0);
     return { type: 'cannon', u, foot, range: RANGE[tower.id] ?? TT.cannon.range, my: MUZZLE_Y.cannon[key], from: [foot[0] + mx * u, foot[1] + my * u],
       splash: form === 'a' ? 3 : form === 'b' ? 0 : TT.cannon.splash + .25 * tower.cannonRow, mortar: form === 'a', cone: form === 'b' };
   }
-  // ponytail: the Frost Spire mage art isn't in the game yet; it borrows the archer scale and the frost muzzle height
-  const u = 1 / ARCHER_SCALE, k = mageSize / mageCell, { mageY } = FROST_SPIRE.levels[tower.spireLevel];
+  const { u, foot } = towerScale(tower), k = mageSize / mageCell, { mageY } = FROST_SPIRE.levels[tower.spireLevel];
   // the shard leaves the staff crystal; pathAt adds .3 tile to `from`, so take it off here
   const from = [FROST_SPIRE.mageX - mageSize / 2 + MAGE_TIP[0] * k, mageY - mageWaist * k + MAGE_TIP[1] * k - .3 * 40 * u];
-  return { type: 'frost', u, foot: [256, 480], range: TT.frost.range, my: MUZZLE_Y.frost[key], from };
+  return { type: 'frost', u, foot, range: TT.frost.range, my: MUZZLE_Y.frost[key], from };
 }
 const tileOf = r => 40 * r.u;
 function updateReadout() {

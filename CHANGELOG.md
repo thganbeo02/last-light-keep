@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-10 — Battle Sandbox (LLK-40)
+
+- **New page:** `mockups/battle-sandbox.html` runs the real engine with one tower on a painted map. A wave walks the roads at game speed, the tower picks its own targets and fires at its stat cooldown, and several enemies share the road. It offers both Millbrook maps, 13 painted forms, aim mode, wave, speed and a range ring. A panel checks the shortest gap between shots against the cooldown.
+- **Shared tower painting:** the Tower Animation page's art loading and drawing moved to `mockups/tower-animation/paint.js`, with each form's scale and foot (`towerScale`) and release frame. Both pages use it, so a tower looks the same in each.
+- **Test:** `test/shot-timing.test.ts` checks that every attack form with back-to-back shots fires at its cooldown rounded up to one 1/30 s step (14 of 20 forms measured).
+- **Checks:** 194 tests, typecheck, the single-file build and `git diff --check` passed. Archer, cannon and Frost Spire drawn in the sandbox, and Tower Animation reloaded with no console errors.
+- **Known limits:** Frost Spire scale is still borrowed from the archer (LLK-43). The cannon faces east (LLK-41). Enemies without a walk sheet show as circles. Tesla and Flame have no painted form yet, so they are not in the picker.
+
 ## 2026-12-10 — Asset Workshop: remaining pages on the shared tokens (LLK-37)
 
 - **Chrome on tokens:** New Enemy Card, Tutorial Polish, Map Study, Movement Pacing, Aldric and the almanac switcher read their background, text, gold and line colours from `workshop.css` (new `--ws-pressed` and `--ws-gold-hi`). Aldric's duplicate primary-button colours are gone.
