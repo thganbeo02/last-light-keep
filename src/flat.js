@@ -310,7 +310,9 @@ function tower(t, time, painted, shot, battleTime, cannon) {
   const art = archerTowers.naturalWidth && archerCrew.naturalWidth && archerArt(t);
   const st = '#d8cfbd', sh = '#aaa192', lvl = t.spec ? 4 : t.lvl, k = art || cannon ? 1 : towerScale(lvl);
   ell(0, 0, 39, 7, '#00000032');
-  ctx.save(); ctx.scale(k, k * Math.min(1, t.buildT ?? 1));
+  const b = t.buildT ?? 1, rise = 1 - (1 - b) ** 3; // a new tower settles in from just above and fades up, with a dust ring; no squashing
+  if (b < 1) ell(0, 0, 39 + 26 * b, 7 + 5 * b, `rgba(214,198,168,${.45 * (1 - b)})`);
+  ctx.save(); ctx.scale(k, k); ctx.translate(0, -(1 - rise) * 24); ctx.globalAlpha = Math.min(1, b * 3);
   if (art) paintArcher(t, art, shot, battleTime);
   if (cannon) paintCannon(t, cannonArt(t), cannon, battleTime);
   const hasArt = art || cannon || (painted && !t.spec && paintSprite(t.type, 96, 119));

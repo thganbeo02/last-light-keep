@@ -49,8 +49,14 @@
   <div class="tr">
     <button id="bspeed" class="sq" aria-label="Game speed">1&#xd7;</button>
     <button id="bview" class="sq" aria-label="Reset camera" title="Reset camera"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><circle cx="12" cy="12" r="3"/></svg></button>
+    <button id="bopt" class="sq" aria-label="View options" aria-expanded="false" title="View options"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button>
     <button id="bpause" class="sq" aria-label="Pause"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg></button>
   </div>
+<div id="vopt" class="ui" hidden>
+  <label><input type="checkbox" data-o="routes"> Road traces <kbd>R</kbd></label>
+  <label><input type="checkbox" data-o="ranges"> Tower ranges <kbd>T</kbd></label>
+  <small>The line is the road. The pale band is where enemies spread.</small>
+</div>
 </div>
 <div id="pausec" class="ui" hidden><div class="pz" role="dialog" aria-modal="true" aria-labelledby="pzTitle" aria-describedby="pzName">
   <header class="pz-head">

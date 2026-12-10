@@ -99,9 +99,10 @@ describe('Hessa nags', () => {
     expect(nagFor({ ...s, wave: 5 }, 1)).toMatch(/begging/);
     expect(nagFor({ ...s, wave: 5 }, 2)).toBeNull();
   });
-  it('stays quiet when broke, full, or a third tower type is built', () => {
+  it('stays quiet when broke, full, or a third tower is built', () => {
     expect(nagFor({ ...s, gold: 59 }, 0)).toBeNull();
     expect(nagFor({ ...s, freePlots: 0 }, 0)).toBeNull();
-    expect(nagFor({ ...s, types: ['arrow', 'cannon', 'drum'] }, 0)).toBeNull();
+    expect(nagFor({ ...s, types: ['arrow', 'cannon', 'drum'], towers: 3 }, 0)).toBeNull();
+    expect(nagFor({ ...s, towers: 3 }, 0)).toBeNull(); // a second Archer counts
   });
 });

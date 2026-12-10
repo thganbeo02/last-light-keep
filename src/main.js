@@ -1968,6 +1968,33 @@ function endScene() {
 // ================================================================ loop
 resetGame('auto');
 let last = performance.now();
+// Battle view options (the options button, hotkeys R and T), remembered per browser. View-only: the engine never reads them.
+const VOPT_KEY = 'lastLight.view.v1', vopt = { routes: false, ranges: false, ...JSON.parse(localStorage.getItem(VOPT_KEY) || '{}') };
+const routeDbg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+routeDbg.id = 'routeDbg'; routeDbg.setAttribute('aria-hidden', 'true'); document.body.append(routeDbg);
+function voptSet(k, on) {
+  vopt[k] = on; try { localStorage.setItem(VOPT_KEY, JSON.stringify(vopt)); } catch {}
+  $('vopt').querySelector(`[data-o=${k}]`).checked = on;
+  if (k === 'routes' && !on) routeDbg.replaceChildren();
+}
+$('vopt').addEventListener('change', e => voptSet(e.target.dataset.o, e.target.checked));
+$('bopt').addEventListener('click', () => { const o = $('vopt'); o.hidden = !o.hidden; $('bopt').setAttribute('aria-expanded', !o.hidden); });
+addEventListener('keydown', e => {
+  if (game.mode !== 'play' || e.ctrlKey || e.metaKey || e.altKey || e.target instanceof HTMLInputElement) return;
+  const k = { KeyR: 'routes', KeyT: 'ranges' }[e.code]; if (k) voptSet(k, !vopt[k]);
+});
+for (const k in vopt) voptSet(k, vopt[k]);
+const allRanges = [];
+function routeDbgDraw() {
+  if (!vopt.routes || game.mode !== 'play' || !G) return;
+  const px = flatXY(1, 0)[0] - flatXY(0, 0)[0]; // screen pixels per world unit
+  const line = (pts, color, w, op = 1) => `<polyline fill="none" stroke="${color}" stroke-opacity="${op}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" points="${pts.map(({ x, z }) => flatXY(x, z).map(Math.round)).join(' ')}"/>`;
+  // the lane enemies walk, with a lighter band for where they spread: their sideways offset plus wander (about 1 tile each way)
+  routeDbg.innerHTML = G.map.paths.map((P, i) => {
+    const pts = Array.from({ length: 121 }, (_, k) => roadPoint(P, P.len * k / 120)), c = ['#ffd23f', '#3fd9ff'][i] || '#f0f';
+    return line(pts, c, 2 * px, .38) + line(pts, c, 3);
+  }).join('');
+}
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(.05, (now - last) / 1000); last = now;
@@ -1981,8 +2008,11 @@ function frame(now) {
   updateHUD(dt);
   updatePlayUI(dt);
   tutTick(dt);
-  const rings = [rangeG, deadG, spellRing, eRing, rallyGhost].filter(o => o.visible).concat(heroRings());
+  allRanges.length = 0;
+  if (vopt.ranges && game.mode === 'play') for (const t of towers) if (t !== ui.sel) allRanges.push({ visible: true, x: t.type === 'barracks' ? t.rally.x : t.x, z: t.type === 'barracks' ? t.rally.z : t.z, r: towerStat(t).range, color: '#fff6c8' });
+  const rings = [rangeG, deadG, spellRing, eRing, rallyGhost].filter(o => o.visible).concat(heroRings(), allRanges);
   FLAT.draw(G, dt * sub, flatXY, rings, ui.spot || ui.sel);
+  routeDbgDraw();
 }
 requestAnimationFrame(t => { last = t; frame(t); });
 

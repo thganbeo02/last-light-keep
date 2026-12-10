@@ -155,3 +155,13 @@ describe('specials', () => {
     const d1 = s.d; run(g, s, 0.5); expect(s.d).toBeGreaterThan(d1); // then walks on
   });
 });
+
+describe('wander on the painted road', () => {
+  it('drifts sideways along the lane, within a band, and is the same every run', () => {
+    const run = () => { const g = game({ wideRoad: true }), e = spawnEnemy(g, 'runner', 0, 1), xs: number[] = []; for (let d = 2; d < 40; d += 1) { e.d = d; updateEnemy(g, e, 0); const on = smoothPath(g.map.paths[1], d); xs.push(Math.hypot(e.x - on.x, e.z - on.z)); } return xs; };
+    const a = run();
+    expect(a).toEqual(run());
+    expect(Math.max(...a)).toBeLessThan(1.6);
+    expect(new Set(a.map(v => v.toFixed(2))).size).toBeGreaterThan(10); // it moves, not a fixed offset
+  });
+});

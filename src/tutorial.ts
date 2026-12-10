@@ -1,6 +1,7 @@
 // First-time teaching steps (docs/TUTORIAL.md). Pure: main.js builds a Snap from the engine's battle each frame, asks
 // nextStep() what to show, then draws the card and pointer and holds the battle when a step says so.
 
+import { MAPS } from './content/maps.ts';
 import { lerp, smooth } from './engine/math.ts';
 
 /** What the steps look at, read from the engine battle (G) by main.js. */
@@ -26,13 +27,8 @@ export type Target = 'plot' | 'wave' | 'tower' | { pan: 0 | 1 };
  * Hand-traced chevron routes (world x, z), by map and road. A road without one uses the engine's path.
  */
 export const PAN_ROUTES: Record<string, Record<number, [number, number][]>> = {
-  mill: {
-    0: [[-31.5, 6.7], [-30, 6.9], [-28.5, 7.1], [-26.9, 7.1], [-25.4, 7.1], [-23.9, 6.9], [-22.3, 6.7], [-20.8, 6.4], [-19.2, 5.8],
-      [-17.7, 5], [-16.2, 4.2], [-14.6, 3.6], [-13.1, 3.5], [-11.6, 3.7], [-10, 4.2], [-8.5, 5.2], [-7.3, 7], [-7, 8.5],
-      [-6.2, 10.5], [-5, 11.9], [-3.5, 12.8], [-2, 13.3], [-0.4, 13.5], [1.1, 13.3], [2.7, 12.9], [4.2, 12.1], [5.7, 11.5],
-      [7.3, 11.2], [8.8, 11.3], [11.1, 11.4], [12.6, 11.1], [14.4, 10.3], [15.6, 9.1], [16.3, 7.6], [16.3, 5.7], [15.7, 4.1],
-      [14.7, 3], [13.6, 1.8], [13.1, 0.3], [13.3, -1.2], [14.6, -2.8], [16.2, -3.9], [17.9, -5.1], [18.3, -5.4]],
-  },
+  // The painted Millbrook's lanes are the routes: the same hand trace, so the arrows and the enemies agree (tile -> world).
+  mill: Object.fromEntries((MAPS.find(m => m.key === 'mill')?.painted?.lanes ?? []).map((l, i) => [i, l.map(([x, z]) => [x - 22.5, z - 15.5] as [number, number])])),
 };
 
 interface TutorView { x: number; z: number; zoom: number }
@@ -104,10 +100,10 @@ export const NAGS = [
   { wave: 3, line: "You're sitting on gold. Build something!" },
   { wave: 5, line: 'Another tower. I\'m begging you.' },
 ];
-/** The nag due now, given how many were shown this battle; null when none. Anyone with a third tower type is never nagged. */
+/** The nag due now, given how many were shown this battle; null when none. Any third tower, or any other type, stops the nags. */
 export function nagFor(s: Snap, shown: number) {
   const n = NAGS[shown];
-  return n && s.map === 'mill' && s.wave >= n.wave && s.gold >= 60 && s.freePlots > 0 && s.types.every(t => t === 'arrow' || t === 'cannon') ? n.line : null;
+  return n && s.map === 'mill' && s.wave >= n.wave && s.gold >= 60 && s.freePlots > 0 && s.towers <= 2 && s.types.every(t => t === 'arrow' || t === 'cannon') ? n.line : null;
 }
 
 /** Steps that wait for the player to click the card instead of acting in the battle. */

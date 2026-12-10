@@ -38,10 +38,13 @@ export interface Enemy {
 
 const _p = { x: 0, z: 0 }, _dir = { x: 0, z: 0 };
 
+/** Sideways drift as an enemy walks: two slow waves along the road, phased by its seed. Wide wandering for the small, little for the big. */
+export const wander = (e: Enemy, d: number) => (Math.sin(d * 0.55 + e.seed) + 0.6 * Math.sin(d * 0.23 + e.seed * 1.7)) * (e.type === 'boss' || e.type === 'gruk' ? 0.08 : e.def.air ? 0.25 : 0.38);
+
 /** Puts an enemy at its distance along its road, spread sideways across it, and turns it (snap: no easing). */
 export function place(g: Game, e: Enemy, dt: number, snap = false) {
   smoothPath(g.map.paths[e.path], e.d, _p, _dir);
-  const x = _p.x + _dir.z * e.lat, z = _p.z - _dir.x * e.lat;
+  const lat = e.lat + (g.wideRoad ? wander(e, e.d) : 0), x = _p.x + _dir.z * lat, z = _p.z - _dir.x * lat;
   if (g.wideRoad && !snap) e.walked += Math.hypot(x - e.x, z - e.z);
   e.x = x; e.z = z;
   e.y = e.def.air ? (e.type === 'wraith' ? 2.4 : 2.7) + Math.sin(g.time * 2.2 + e.seed) * 0.3 : groundY(g, e.x, e.z);

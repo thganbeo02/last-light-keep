@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-10 — Millbrook polish: nags, tower build, one set of roads, wander, view options
+
+- **Nags:** Hessa stops nagging once the player has built a third tower or a second Archer (`towers <= 2` in `nagFor`).
+- **Tower build:** a new tower settles in from just above and fades up with a dust ring, with no squashing (`tower()` in `src/flat.js`).
+- **Roads:** the hand-traced roads are now Millbrook's lanes in `src/content/maps.ts`, and `PAN_ROUTES` reads them. The chevrons, the wave preview and the enemies follow one path per road; the lower road shares the orchard road's first stretch.
+- **Wander:** enemies on the painted road drift sideways along it (`wander()` in `src/engine/enemies.ts`, seeded, so battles stay deterministic). Arrow and cannon shots lead the drifted position.
+- **View options:** a battle HUD button opens a strip with Road traces (`R`: the lane and a pale band for where enemies spread) and Tower ranges (`T`). Both are remembered under `lastLight.view.v1`; the save keys are untouched.
+- **Checks:** 186 tests, typecheck and `git diff --check` passed (the staged change was also tested on its own). The wave preview, wander and strip were seen in the browser pane, but no wave was watched walking the lanes.
+- **Known limits:** `npm run sim` ignores the wide road, so it can't see these changes; its existing gaps (Millbrook win length, Highland Pass, Ember Crater) are unchanged. The 0.5 artifact is live without the nag, build and road fixes.
+
 ## 2026-12-09 — Version 0.5, "One Step at a Time"
 
 - **Version 0.5:** a patch note covers the one-lesson-at-a-time Millbrook tutorial, the orcs-first last push, Hessa's nags and the lighter file.

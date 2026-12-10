@@ -2,7 +2,7 @@
 // Ported from main.js (class Arrow, Cannonball, Bomblet, Shard, freezeEnemy, and the patch loops in updateGame).
 // Each projectile is a timer or a homing point, so its hit lands on the same tick as in 3.x; the renderer draws it
 // from the fields kept here (start, aim, progress).
-import { centreDist2, hurt, type Enemy } from './enemies.ts';
+import { centreDist2, hurt, wander, type Enemy } from './enemies.ts';
 import { smoothPath } from './map.ts';
 import { next, range } from './rng.ts';
 import { groundY, has, type Game } from './state.ts';
@@ -50,7 +50,7 @@ export function fireBall(g: Game, t: Tower, e: Enemy, dmg: number, splash: numbe
   const ahead = smoothPath(P, Math.min(fd, P.len - 0.5), undefined, dir);
   const on = smoothPath(P, e.d);
   const aim = g.wideRoad
-    ? { x: ahead.x + dir.z * e.lat, y: 0, z: ahead.z - dir.x * e.lat }
+    ? { x: ahead.x + dir.z * (e.lat + wander(e, fd)), y: 0, z: ahead.z - dir.x * (e.lat + wander(e, fd)) }
     : { x: ahead.x + (e.x - on.x), y: 0, z: ahead.z + (e.z - on.z) };
   aim.y = groundY(g, aim.x, aim.z) + 0.2;
   if (arcMul > 1) T *= 1.25;
