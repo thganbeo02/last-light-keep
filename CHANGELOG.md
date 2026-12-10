@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-10 — Sandbox cannon and archer accuracy (LLK-41, LLK-42)
+
+- **Cannon:** the Battle Sandbox turns the barrel through the game's eight headings at its step rate (`cannonHeading`, `turnCannon`), snaps to the target on a shot, and draws the mirrored views and the specialised mount layer. The ball leaves the heading's muzzle (`cannonMuzzle`) and flies to the engine's lead point, so it lands where the enemy will be. `paintCannon` takes a heading (default 0, so Tower Animation is unchanged).
+- **Archers:** each crew slot faces its target, rotates through the firing slot with `archerSlot`, and only the slots that released play the shot. Level 3 and Volley show their second arrow at another enemy. `paintArcher` takes an optional `fire` ({slots, sides}).
+- **Checks:** typecheck, 194 tests, build and `git diff --check`. In the browser, Fortified Archer Tower showed slots cycling 0, 1, 2 with two-arrow volleys and mixed left and right facings, and the Twin Battery ball left the muzzle. No console errors.
+- **Known limits:** the facing and heading are checked in the browser, not by a test, because the painting is canvas code.
+
 ## 2026-12-10 — Battle Sandbox (LLK-40)
 
 - **New page:** `mockups/battle-sandbox.html` runs the real engine with one tower on a painted map. A wave walks the roads at game speed, the tower picks its own targets and fires at its stat cooldown, and several enemies share the road. It offers both Millbrook maps, 13 painted forms, aim mode, wave, speed and a range ring. A panel checks the shortest gap between shots against the cooldown.

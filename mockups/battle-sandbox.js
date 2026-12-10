@@ -9,6 +9,8 @@ import { DT, tick } from '../src/engine/game.ts';
 import { H, W } from '../src/engine/map.ts';
 import { makeGame } from '../src/engine/state.ts';
 import { buildTower, specialise, stats, upgradeTower } from '../src/engine/towers.ts';
+import { cannonHeading, cannonMuzzle, turnCannon } from '../src/cannon-battle.ts';
+import { ARCHER_BOARD, ARCHER_SCALE, ARCHER_TIERS, archerSlot } from '../src/archer-battle.ts';
 import { TOWER_ART, TOWER_FRAMES } from './tower-animation/forms.js';
 import { ALL_LAYERS, RELEASE_FRAME, size, towerArt, towerScale, paintTower } from './tower-animation/paint.js';
 import millUrl from '../src/art/battle/millbrook-lane.webp';
@@ -28,6 +30,7 @@ const walkImg = Object.fromEntries(Object.entries(ENEMY_WALKS).map(([k, w]) => {
 const painted = MAPS.map((m, i) => [m, i]).filter(([m]) => m.painted && PLATE_URL[m.key]);
 
 let mapIdx, plate, g, t, pad = null, acc = 0, last = performance.now(), paused = false, s = 10;
+let volley = { slots: new Set([0]), sides: [], at: -1e9 }, aim = { heading: 0, nextStep: null, shot: -1e9 }, muzzles = new Map();
 let shots = [], prevX = new Map(), idleAt = -1, castAt = -1e9, form, art = null;
 
 $('map').innerHTML = painted.map(([m, i]) => `<option value="${i}">${m.name}</option>`).join('');
@@ -56,7 +59,14 @@ function restart() {
   t.mode = $('aim').value;
   tick(g, [{ do: 'devWave', n: Number($('wave').value) }]);
   g.countdown = 0; // the wave sets off on the next step
-  shots = []; prevX.clear(); acc = 0; idleAt = -1; castAt = -1e9;
+  aim = { heading: 0, nextStep: null, shot: -1e9 }; volley = { slots: new Set([0]), sides: [], at: -1e9 }; muzzles.clear(); shots = []; prevX.clear(); acc = 0; idleAt = -1; castAt = -1e9;
+}
+const slotX = slot => t.x + (ARCHER_TIERS[form.archerRow].crew[slot][0] - ARCHER_BOARD / 2) * ARCHER_SCALE / 40;
+/** Each slot faces its target: the side it fired to for a moment, then whatever the tower is aiming at, else the way it last faced. */
+function crewSides() {
+  const n = ARCHER_TIERS[form.archerRow].crew.length;
+  return Array.from({ length: n }, (_, i) => g.time - volley.at < .19 && volley.sides[i] ? volley.sides[i]
+    : t.target?.alive ? (t.target.x < slotX(i) ? -1 : 1) : volley.sides[i] ?? 1);
 }
 const durations = () => TOWER_FRAMES[form.family].map(([, ms]) => ms * (form.tempo ?? 1));
 const frameStart = n => durations().slice(0, n).reduce((a, d) => a + d, 0);
@@ -69,7 +79,18 @@ function frameNow() {
 function step() {
   g.hp = g.maxHp; // a test walk never loses
   for (const e of g.enemies) prevX.set(e, e.x);
-  for (const ev of tick(g)) if (ev.t === 'fire' && ev.tower === t) { castAt = g.time - frameStart(RELEASE_FRAME[form.family]) / 1000; shots.push({ at: g.time, cont: shots.length > 0 && idleAt < shots[shots.length - 1].at }); }
+  for (const ev of tick(g)) if (ev.t === 'fire' && ev.tower === t) {
+    if (form.cannonRow !== undefined) { // the barrel snaps to the shot, and the ball leaves its muzzle
+      aim.heading = cannonHeading(ev.target.x - t.x, ev.target.z - t.z); aim.nextStep = null; aim.shot = g.time;
+      if (ev.ball) muzzles.set(ev.ball, cannonMuzzle(form.cannonRow, aim.heading));
+    }
+    if (ev.arrows) { // each arrow leaves a crew slot, which turns to face its target
+      const n = ARCHER_TIERS[form.archerRow].crew.length;
+      volley = { slots: new Set(), sides: [], at: g.time };
+      ev.arrows.forEach((a, i) => { const slot = archerSlot(t.shots - 1, n, i); volley.slots.add(slot); volley.sides[slot] ??= a.last.x < slotX(slot) ? -1 : 1; });
+    }
+    castAt = g.time - frameStart(RELEASE_FRAME[form.family]) / 1000; shots.push({ at: g.time, cont: shots.length > 0 && idleAt < shots[shots.length - 1].at }); }
+  if (form.cannonRow !== undefined && g.time - aim.shot >= .175) turnCannon(aim, t.target?.alive && t.stunT <= 0 ? cannonHeading(t.target.x - t.x, t.target.z - t.z) : null, g.time);
   if (!t.target) idleAt = g.time; // a step with nothing to aim at: the gap after it is waiting, not cooling down
   if (g.wave >= Number($('wave').value) && !g.spawnQ.length && !g.enemies.some(e => e.alive) && !g.projs.length) restart();
 }
@@ -100,7 +121,7 @@ function draw() {
   items.push([t.z, () => {
     if (!art) return;
     const { u, foot } = towerScale(form), k = s / (40 * u); // one tile is 40 art units
-    bctx.clearRect(0, 0, size, size); paintTower(bctx, form, art, frameNow(), ALL_LAYERS);
+    bctx.clearRect(0, 0, size, size); paintTower(bctx, form, art, frameNow(), ALL_LAYERS, 0, aim.heading, form.archerRow !== undefined ? { slots: volley.slots, sides: crewSides() } : null);
     ctx.drawImage(board, tx - foot[0] * k, ty - foot[1] * k, size * k, size * k);
   }]);
   for (const e of g.enemies) if (e.alive) items.push([e.z, () => drawEnemy(e)]);
@@ -130,7 +151,10 @@ function drawProj(p) {
   if (p.k === 'shard') { const [a, b] = px(p.p.x, p.p.z); dot(a, b - lift(p.p.y), s * .22, '#bfe8ff'); return; }
   const q = Math.min(1, p.t / p.T), to = p.k === 'arrow' ? p.last : p.aim, arc = p.k === 'bomblet' ? 1.2 : p.k === 'boulder' ? 8 : p.arc;
   const x = p.s.x + (to.x - p.s.x) * q, z = p.s.z + (to.z - p.s.z) * q;
-  const y = p.s.y + (to.y - p.s.y) * q + arc * 4 * q * (1 - q), [a, b] = px(x, z);
+  const y = p.s.y + (to.y - p.s.y) * q + arc * 4 * q * (1 - q);
+  let [a, b] = px(x, z);
+  const m = muzzles.get(p); // a cannonball starts at the barrel's muzzle, then flies to where the enemy will be
+  if (m) { const [sx, sy] = px(t.x, t.z + .3), [ex, ey] = px(p.s.x, p.s.z); a += (sx + m[0] * s / 40 - ex) * (1 - q); b += (sy + m[1] * s / 40 - ey + lift(p.s.y)) * (1 - q); }
   if (p.k === 'arrow') {
     const [a2, b2] = px(to.x, to.z), ang = Math.atan2(b2 - lift(to.y) - (b - lift(y)), a2 - a);
     ctx.save(); ctx.translate(a, b - lift(y)); ctx.rotate(ang); ctx.strokeStyle = '#3a2414'; ctx.lineWidth = 3 * (p.big ? 1.2 : 1);

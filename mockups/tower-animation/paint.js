@@ -61,7 +61,8 @@ export const spireArt = FROST_SPIRE.levels.map(({ file, mageY, rim }) => {
   ]).then(([base, crew]) => ({ base, crew, front, withoutRim, mageY, url }));
 });
 
-export function paintArcher(ctx, tower, images, index, layers) {
+/** `fire` ({slots, sides}) is the game's split fire: the crew slots that released, and each slot's facing (-1 left, 1 right). */
+export function paintArcher(ctx, tower, images, index, layers, fire = null) {
   const tier = ARCHER_TIERS[tower.archerRow];
   const layer = column => ctx.drawImage(images.towers, column * ARCHER_CELL, tower.archerRow * ARCHER_CELL,
     ARCHER_CELL, ARCHER_CELL, 0, 0, ARCHER_BOARD, ARCHER_BOARD);
@@ -72,18 +73,20 @@ export function paintArcher(ctx, tower, images, index, layers) {
     ctx.rect(0, 0, ARCHER_BOARD, tier.cutoff);
     ctx.clip();
     tier.crew.forEach(([x, y, scale], slot) => {
-      const pose = slot === 0 || (tower.id === 'arrow-b' && slot === 1 && index >= 4) ? index : 0;
+      const pose = (fire ? fire.slots.has(slot) : slot === 0 || (tower.id === 'arrow-b' && slot === 1 && index >= 4)) ? index : 0;
+      ctx.save(); ctx.translate(x, 0); ctx.scale(fire?.sides[slot] ?? 1, 1);
       ctx.drawImage(images.crew, pose * ARCHER_CELL, tier.color * ARCHER_CELL, ARCHER_CELL, ARCHER_CELL,
-        x - ARCHER_BOARD * scale / 2, y - ARCHER_WAIST * scale, ARCHER_BOARD * scale, ARCHER_BOARD * scale);
+        -ARCHER_BOARD * scale / 2, y - ARCHER_WAIST * scale, ARCHER_BOARD * scale, ARCHER_BOARD * scale);
+      ctx.restore();
     });
     ctx.restore();
   }
   if (layers.rail.checked) layer(1);
 }
-export function paintCannon(ctx, tower, images, index, layers) {
+/** `heading` is the barrel's 0-7 compass step (cannonHeading); 0 faces east. */
+export function paintCannon(ctx, tower, images, index, layers, heading = 0) {
   const { crew, foot } = CANNON_ART[tower.cannonRow];
-  const heading = 0;
-  const [barrel] = CANNON_VIEWS[heading];
+  const [barrel, side] = CANNON_VIEWS[heading];
   const [rx, ry] = cannonRecoil(heading, index);
   ctx.save();
   // Leave room for the gunner, whose feet sit beyond the mount's artboard.
@@ -96,7 +99,10 @@ export function paintCannon(ctx, tower, images, index, layers) {
     layer(0);
     if (tower.cannonRow >= 3) layer(7 + heading);
   }
-  if (layers.weapon.checked) layer(barrel, rx, ry);
+  if (layers.weapon.checked) { // the mirrored views flip about the board's middle, as the game does
+    ctx.save(); ctx.translate(CANNON_BOARD / 2 + rx, ry); ctx.scale(side, 1);
+    layer(barrel, -CANNON_BOARD / 2, 0); ctx.restore();
+  }
   if (layers.rail.checked) layer(1);
   if (layers.crew.checked) {
     const scale = GUNNER_SCALE / CANNON_SCALE;
@@ -128,9 +134,9 @@ export function paintSpire(ctx, images, index, layers, robe = 0) {
 
 /** The loaded art for one form (a promise): its painted layers and crew. */
 export const towerArt = tower => tower.spireLevel !== undefined ? spireArt[tower.spireLevel] : tower.cannonRow !== undefined ? cannonArt[tower.cannonRow] : archerArt;
-export function paintTower(ctx, tower, art, index, layers = ALL_LAYERS, robe = 0) {
+export function paintTower(ctx, tower, art, index, layers = ALL_LAYERS, robe = 0, heading = 0, fire = null) {
   if (tower.spireLevel !== undefined) paintSpire(ctx, art, index, layers, robe);
-  else if (tower.cannonRow !== undefined) paintCannon(ctx, tower, art, index, layers);
-  else paintArcher(ctx, tower, art, index, layers);
+  else if (tower.cannonRow !== undefined) paintCannon(ctx, tower, art, index, layers, heading);
+  else paintArcher(ctx, tower, art, index, layers, fire);
 }
 export { archerCrewUrl, archerTowersUrl, cannonCrewUrl };
