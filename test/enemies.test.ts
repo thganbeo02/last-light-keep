@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ED } from '../src/content/enemies.ts';
-import { centreDist2, hurt, killReward, spawnEnemy, updateEnemy, type Enemy } from '../src/engine/enemies.ts';
+import { centreDist2, hurt, killReward, spawnEnemy, updateEnemy, wander, WANDER, type Enemy } from '../src/engine/enemies.ts';
 import { smoothPath } from '../src/engine/map.ts';
 import { makeGame, type Game, type GameOptions } from '../src/engine/state.ts';
 import { buildTower } from '../src/engine/towers.ts';
@@ -163,5 +163,15 @@ describe('wander on the painted road', () => {
     expect(a).toEqual(run());
     expect(Math.max(...a)).toBeLessThan(1.6);
     expect(new Set(a.map(v => v.toFixed(2))).size).toBeGreaterThan(10); // it moves, not a fixed offset
+  });
+});
+
+describe('wander on a painted road', () => {
+  it("scales ground enemies' sideways drift by the map's amplitude, and leaves the big ones alone", () => {
+    const g = game({ wideRoad: true }), e = spawnEnemy(g, 'runner', 0, 0, 0), boss = spawnEnemy(g, 'boss', 0, 0, 0);
+    expect(wander(e, 3.7, 0.76)).toBeCloseTo(2 * wander(e, 3.7, 0.38));
+    expect(wander(e, 3.7)).toBeCloseTo(wander(e, 3.7, WANDER));
+    expect(wander(boss, 3.7, 0.76)).toBeCloseTo(wander(boss, 3.7, 0.38));
+    expect(g.def.painted?.wander).toBe(WANDER);
   });
 });

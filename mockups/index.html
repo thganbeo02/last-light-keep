@@ -3,136 +3,101 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="dark">
-<title>Asset Workshop | Last Light Keep</title>
-<link rel="stylesheet" href="./sprite-workshop.css">
-<script type="module" src="./sprite-workshop.js"></script>
+<title>Home · Asset Workshop</title>
+<link rel="stylesheet" href="./workshop.css">
 <style>
-  :root { font: 16px system-ui, sans-serif; color: #f2f3ee; background: #121916; --muted: #b2beb5; --line: #3d5044; --gold: #f2ce85; --panel: #1b2520; }
-  * { box-sizing: border-box; }
-  body { margin: 0; }
-  main { max-width: 1100px; margin: auto; padding: clamp(20px, 5vw, 56px) clamp(18px, 4vw, 42px); }
-  header, nav { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; }
-  header { justify-content: space-between; }
-  a { color: var(--gold); text-underline-offset: 3px; }
-  a:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
-  h1, h2 { font-family: Georgia, serif; font-weight: 600; }
-  h1 { font-size: clamp(38px, 7vw, 66px); line-height: 1; margin: 18px 0 12px; }
-  h2 { font-size: 28px; margin: 0 0 15px; }
-  p { color: var(--muted); line-height: 1.5; margin: 0; }
-  section { margin-top: 35px; scroll-margin-top: 20px; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 238px), 1fr)); gap: 12px; }
-  .card { min-width: 0; padding: 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
-  a.card { text-decoration: none; color: inherit; }
-  a.card:hover, a.card:focus-visible { border-color: var(--gold); }
-  h3 { font-size: 1.05rem; margin: 0 0 6px; }
-  a.card h3 { color: var(--gold); }
-  .card p, .links, header { font-size: .9rem; }
-  .links { display: flex; flex-wrap: wrap; gap: 5px 14px; }
+  body { min-height: 100vh; }
+  .layout { display: flex; flex-wrap: wrap; min-height: 100vh; }
+  .side { flex: 1 1 240px; max-width: 280px; padding: 26px 16px; display: flex; flex-direction: column; gap: 20px; background: var(--ws-panel); border-right: 1px solid var(--ws-line); }
+  .side .brand { display: grid; gap: 2px; }
+  .side .brand strong { font: 400 26px/1.1 var(--ws-title); color: var(--ws-gold); }
+  .side label { display: grid; gap: 6px; font-size: 12px; }
+  .side input { width: 100%; background: var(--ws-bg); font-weight: 400; }
+  .side nav { display: grid; gap: 2px; }
+  .side nav a { display: flex; justify-content: space-between; align-items: center; min-height: 40px; padding: 0 12px; border-radius: 8px; color: var(--ws-text); text-decoration: none; font-weight: 600; font-size: .9rem; }
+  .side nav a:hover { background: var(--ws-raised); }
+  .side nav a[aria-current=true] { background: var(--ws-raised); color: var(--ws-gold); }
+  .side nav .n { font: 500 12px var(--ws-mono); color: var(--ws-muted); }
+  .side .back { margin-top: auto; font-size: .9rem; }
+  .content { flex: 999 1 560px; min-width: 0; padding: 34px clamp(18px, 4vw, 48px) 48px; display: grid; gap: 26px; align-content: start; }
+  .head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 14px; }
+  .head h1 { margin: 0 0 4px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chips button { border-radius: 999px; padding: 0 14px; font-size: .8rem; }
+  .group { display: grid; gap: 12px; }
+  .group h2 { margin: 0; font: 600 12px var(--ws-body); letter-spacing: .08em; text-transform: uppercase; color: var(--ws-gold); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr)); gap: 12px; }
+  a.card { display: flex; flex-direction: column; overflow: hidden; text-decoration: none; color: inherit; }
+  a.card:hover, a.card:focus-visible { border-color: var(--ws-gold); }
+  .thumb { height: 120px; display: grid; place-items: center; border-bottom: 1px solid var(--ws-line); overflow: hidden; }
+  .thumb img { max-width: 100%; max-height: 100%; object-fit: contain; image-rendering: auto; }
+  .thumb .mark { font: 400 40px var(--ws-title); color: #ffffffd0; text-shadow: 0 2px 0 #00000040; }
+  .body { padding: 14px 16px 16px; display: grid; gap: 8px; }
+  .row { display: flex; justify-content: space-between; align-items: start; gap: 10px; }
+  .row strong { font-size: 16px; line-height: 1.3; }
+  .body p { font-size: .85rem; line-height: 1.45; }
+  .empty { padding: 24px; border: 1px dashed var(--ws-line); border-radius: 12px; }
 </style>
 </head>
-<body>
-<main>
-  <header>
-    <a href="/">← Last Light Keep</a>
-    <nav aria-label="Workshop sections">
-      <a href="#motion">Animation</a>
-      <a href="#characters">Characters</a>
-      <a href="#sprites">Sprites</a>
-      <a href="#environment">Environment</a>
-    </nav>
-  </header>
-  <h1>Asset Workshop</h1>
-  <p>Developer previews for Last Light Keep.</p>
+<body class="ws">
+<div class="layout">
+  <aside class="side">
+    <div class="brand"><span class="ws-eyebrow">Last Light Keep</span><strong>Asset Workshop</strong></div>
+    <label>Search pages<input id="q" type="search" placeholder="Tower, ogre, road…" autocomplete="off"></label>
+    <nav id="sections" aria-label="Sections"></nav>
+    <a class="back" href="/">← Back to the game</a>
+  </aside>
+  <main class="content">
+    <header class="head">
+      <div><h1>All pages</h1><p>Previews and tools for every unit, tower and map in the game.</p></div>
+      <div class="chips" id="chips" role="group" aria-label="Filter by status"></div>
+    </header>
+    <div id="groups" aria-live="polite"></div>
+  </main>
+</div>
+<script type="module">
+import { PAGES, SECTIONS } from './pages.js';
 
-  <section id="motion" aria-labelledby="motion-heading">
-    <h2 id="motion-heading">Animation</h2>
-    <div class="grid">
-      <a class="card" href="./movement-pacing.html"><h3>Movement Pacing</h3><p>Compare speed and cadence on two tracks. Step through frames and pin a point to check foot sliding.</p></a>
-      <a class="card" href="./attack-pacing.html"><h3>Attack Pacing</h3><p>Try Aldric’s attack speed and swing length against an orc, at battle size.</p></a>
-      <a class="card" href="./movement-pacing.html#height-comparison"><h3>Unit Heights</h3><p>Line up every enemy and hero on one tile grid.</p></a>
-      <a class="card" href="./new-enemy-card.html"><h3>New Enemy Card</h3><p>Three designs for the card that introduces an enemy: wanted poster, field journal and herald plaque.</p></a>
-      <a class="card" href="./aldric-choreography.html"><h3>Aldric Choreography</h3><p>Watch V1 and V2 idle, run, attack and take a hit side by side, at game speed.</p></a>
-      <a class="card" href="#aldric-sprites"><h3>Aldric’s Animations</h3><p>Inspect the in-game idle, run, attack, and hit sprite sheets.</p></a>
-      <a class="card" href="./tower-animation/"><h3>Tower Animation Workshop</h3><p>Browse tower forms and preview their actions.</p></a>
-    </div>
-  </section>
+const $ = id => document.getElementById(id);
+const statuses = ['All', ...new Set(PAGES.map(page => page.status))];
+const state = { status: 'All', section: 'All pages', q: '' };
 
-  <section id="characters" aria-labelledby="characters-heading">
-    <h2 id="characters-heading">Characters</h2>
-    <div class="grid">
-      <a class="card" href="./enemy-almanac.html"><h3>Enemy Almanac</h3><p>Browse enemy art, stats, and behavior.</p></a>
-    </div>
-  </section>
+const el = (tag, props = {}, ...kids) => { const node = Object.assign(document.createElement(tag), props); node.append(...kids); return node; };
 
-  <section id="sprites" aria-labelledby="sprites-heading">
-    <h2 id="sprites-heading">Battle Sprites</h2>
-    <p>Play each sequence or select a frame to inspect it. PNG sheets export at their source resolution.</p>
-    <nav class="sprite-nav" aria-label="Battle sprite characters">
-      <a href="#aldric-sprites">Aldric Vane</a>
-      <a href="#goblin-sprites">Goblin Raider</a>
-      <a href="#orc-sprites">Orc Spearman</a>
-      <a href="#ogre-sprites">Ogre Brute</a>
-    </nav>
-    <section class="sprite-unit" id="aldric-sprites" aria-labelledby="aldric-sprites-heading">
-      <div class="sprite-heading">
-        <h3 id="aldric-sprites-heading">Aldric Vane</h3>
-        <div class="links"><a href="../src/art/battle/aldric-animation.webp">Game atlas</a><a href="./aldric-choreography.html">Choreography</a></div>
-      </div>
-      <div class="sprite-version-picker" role="group" aria-label="Aldric sprite versions">
-        <button type="button" data-select-aldric="game" aria-label="V1 · Current game sprites" aria-pressed="false" aria-controls="aldric-idle-game aldric-run-game aldric-attack-game aldric-hit-game">V1</button>
-        <button type="button" data-select-aldric="chibi" aria-label="V2 · Chibi sprites" aria-pressed="true" aria-controls="aldric-idle-chibi aldric-run-chibi aldric-attack-chibi aldric-hit-chibi">V2</button>
-      </div>
-      <div class="sprite-version-row">
-        <div id="aldric-idle-game" data-aldric-version="game" hidden></div>
-        <div id="aldric-idle-chibi" data-aldric-version="chibi"></div>
-      </div>
-      <div class="sprite-version-row">
-        <div id="aldric-run-game" data-aldric-version="game" hidden></div>
-        <div id="aldric-run-chibi" data-aldric-version="chibi"></div>
-      </div>
-      <div class="sprite-version-row">
-        <div id="aldric-attack-game" data-aldric-version="game" hidden></div>
-        <div id="aldric-attack-chibi" data-aldric-version="chibi"></div>
-      </div>
-      <div class="sprite-version-row">
-        <div id="aldric-hit-game" data-aldric-version="game" hidden></div>
-        <div id="aldric-hit-chibi" data-aldric-version="chibi"></div>
-      </div>
-      <div class="sprite-clips"></div>
-    </section>
-    <section class="sprite-unit" id="goblin-sprites" aria-labelledby="goblin-sprites-heading">
-      <div class="sprite-heading">
-        <h3 id="goblin-sprites-heading">Goblin Raider</h3>
-        <div class="links"><a href="../src/art/battle/runner-sprint.webp">Game atlas</a><a href="../docs/art/goblin-run/preview.gif">Original run GIF</a></div>
-      </div>
-      <div class="sprite-clips"></div>
-    </section>
-    <section class="sprite-unit" id="orc-sprites" aria-labelledby="orc-sprites-heading">
-      <div class="sprite-heading">
-        <h3 id="orc-sprites-heading">Orc Spearman</h3>
-        <div class="links"><a href="../src/art/battle/orc-march.webp">Game atlas</a><a href="../docs/art/orc-march/preview.gif">Original march GIF</a></div>
-      </div>
-      <div class="sprite-clips"></div>
-    </section>
-    <section class="sprite-unit" id="ogre-sprites" aria-labelledby="ogre-sprites-heading">
-      <div class="sprite-heading">
-        <h3 id="ogre-sprites-heading">Ogre Brute</h3>
-        <div class="links"><a href="../src/art/battle/ogre-walk.webp">Game atlas</a><a href="../docs/art/ogre-brute-walk.gif">Original walk GIF</a></div>
-      </div>
-      <div class="sprite-clips"></div>
-    </section>
-    <noscript><p>Enable JavaScript to preview animations and export sheets.</p></noscript>
-  </section>
+function card(page) {
+  const thumb = el('div', { className: 'thumb' });
+  thumb.style.background = page.stage;
+  thumb.append(page.thumb ? el('img', { src: page.thumb, alt: '', loading: 'lazy' }) : el('span', { className: 'mark', textContent: page.mark }));
+  const badge = el('span', { className: 'ws-badge', textContent: page.status });
+  badge.dataset.status = page.status;
+  return el('a', { className: 'card', href: page.href }, thumb,
+    el('div', { className: 'body' }, el('div', { className: 'row' }, el('strong', { textContent: page.title }), badge), el('p', { textContent: page.desc })));
+}
 
-  <section id="environment" aria-labelledby="environment-heading">
-    <h2 id="environment-heading">Environment</h2>
-    <div class="grid">
-      <a class="card" href="./map-study.html"><h3>Map Study</h3><p>Explore the painted battlefield prototype.</p></a>
-      <a class="card" href="./tower-study.html"><h3>Tower Study</h3><p>Inspect the Archer Tower’s design and upgrades.</p></a>
-      <a class="card" href="./archer-animation/"><h3>Archer Animation Study</h3><p>Inspect how the crew aims and fires.</p></a>
-    </div>
-  </section>
-</main>
+function render() {
+  const q = state.q.trim().toLowerCase();
+  const shown = PAGES.filter(page => (state.status === 'All' || page.status === state.status)
+    && (state.section === 'All pages' || page.section === state.section)
+    && (!q || `${page.title} ${page.desc} ${page.section}`.toLowerCase().includes(q)));
+  $('groups').replaceChildren(...(shown.length ? SECTIONS.filter(name => shown.some(page => page.section === name)).map(name =>
+    el('section', { className: 'group' }, el('h2', { textContent: name }),
+      el('div', { className: 'grid' }, ...shown.filter(page => page.section === name).map(card)))) : [el('p', { className: 'empty', textContent: 'No pages match.' })]));
+  $('chips').replaceChildren(...statuses.map(status => {
+    const button = el('button', { type: 'button', textContent: status });
+    button.setAttribute('aria-pressed', String(status === state.status));
+    button.addEventListener('click', () => { state.status = status; render(); });
+    return button;
+  }));
+  $('sections').replaceChildren(...['All pages', ...SECTIONS].map(name => {
+    const link = el('a', { href: '#' }, el('span', { textContent: name }),
+      el('span', { className: 'n', textContent: name === 'All pages' ? PAGES.length : PAGES.filter(page => page.section === name).length }));
+    if (name === state.section) link.setAttribute('aria-current', 'true');
+    link.addEventListener('click', event => { event.preventDefault(); state.section = name; render(); });
+    return link;
+  }));
+}
+$('q').addEventListener('input', event => { state.q = event.target.value; render(); });
+render();
+</script>
 </body>
 </html>

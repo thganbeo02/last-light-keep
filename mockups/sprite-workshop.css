@@ -1,7 +1,7 @@
 .sprite-nav { margin: 12px 0 24px; }
 .sprite-unit { margin-top: 28px; }
 .sprite-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; margin-bottom: 12px; }
-.sprite-heading h3 { font: 600 24px Georgia, serif; margin: 0; }
+.sprite-heading h3 { font: 400 24px var(--ws-title); margin: 0; }
 .sprite-heading a { font-size: .9rem; }
 .sprite-clips { display: grid; gap: 12px; }
 .sprite-version-picker { display: flex; gap: 6px; margin-bottom: 12px; }
@@ -57,3 +57,4 @@
 @media (max-width: 760px) {
   .sprite-frames { grid-template-columns: repeat(auto-fit, minmax(60px, 1fr)); }
 }
+.links { display: flex; flex-wrap: wrap; gap: 5px 14px; font-size: .9rem; }

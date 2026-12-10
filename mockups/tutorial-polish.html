@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tutorial Polish · Asset Workshop</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Skranji:wght@400;700&display=swap">
+<style>
+  :root { --f: "Skranji", system-ui, sans-serif; --ink: #3a2414; --dark: #1d1006; --edge: #4a2f14; --paper: #f6ebcd; --hessa: #4f8f28; --tam: #b5773a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #121916; color: #f2f3ee; font: 15px/1.45 system-ui, sans-serif; }
+  main { max-width: 1180px; margin: auto; padding: 28px 22px 60px; }
+  a { color: #f2ce85; }
+  h1 { font: 600 40px/1.1 Georgia, serif; margin: 14px 0 6px; }
+  h2 { font: 600 24px Georgia, serif; margin: 0 0 4px; color: #f2ce85; }
+  .lede, .note { color: #b2beb5; margin: 0 0 10px; max-width: 78ch; }
+  .note b { color: #f2f3ee; }
+  section { margin-top: 44px; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .pair > div > h3 { margin: 0 0 6px; font: 600 13px system-ui; letter-spacing: .12em; text-transform: uppercase; color: #8fa196; }
+  .pair > div:last-child > h3 { color: #9fd67a; }
+  /* each sketch sits on the real Millbrook painting, at a 16:10 game window */
+  .stage { position: relative; aspect-ratio: 16 / 10; border-radius: 10px; overflow: hidden; border: 1px solid #3d5044;
+    background: url(../src/art/battle/millbrook-lane.webp) var(--pos, 40% 55%) / 170% auto; font-family: var(--f); container-type: inline-size; }
+  .stage * { position: absolute; }
+  .tag { position: static; display: inline-block; font: 600 11px system-ui; padding: 1px 6px; border-radius: 4px; background: #2a3a30; color: #cfe3d4; margin-right: 4px; }
+
+  /* ---------- shared HUD bits ---------- */
+  .hud { left: 2cqw; top: 2cqw; width: 22cqw; padding: 1.2cqw 1.4cqw; border-radius: 1.2cqw; background: rgba(29,16,6,.82); border: 2px solid #6b4a22; color: #fff4d8; font-size: 1.5cqw; }
+  .hud * { position: static; }
+  .hud .t { display: block; color: #ffd77a; font-size: 1.8cqw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hud .row { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: .6cqw; }
+  .hud .row b { display: block; font-size: 2.6cqw; line-height: 1; }
+  .hud .bar { display: block; height: .7cqw; margin: .8cqw 0 .6cqw; border-radius: 1cqw; background: #5bcf4f; }
+  .hud .msg { display: block; font-size: 1.4cqw; color: #f6e6c0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* ---------- 1. dialogue: before ---------- */
+  .old-talk { left: 6cqw; right: 6cqw; bottom: 1.5cqw; height: 15cqw; }
+  .old-talk .pic { left: 2cqw; bottom: 7cqw; width: 17cqw; height: 21cqw; border: 3px solid var(--edge); border-radius: 1.8cqw 1.8cqw 0 0; background: var(--tam); color: #fff8e6; text-align: center; }
+  .old-talk .pic i { position: static; display: block; margin-top: 1.4cqw; font: 400 1.3cqw var(--f); font-style: normal; letter-spacing: .1em; opacity: .85; }
+  .old-talk .pic b { position: static; display: block; font: 400 9cqw/1 var(--f); }
+  .old-talk .box { inset: 0; border-radius: 1.6cqw; border: 3px solid var(--edge); background: var(--paper); color: var(--ink); box-shadow: 0 4px 0 var(--dark); }
+  .old-talk .box p { left: 2.2cqw; top: 3.2cqw; right: 2.2cqw; margin: 0; font-size: 1.9cqw; }
+  .old-talk .name { left: 3cqw; top: -2cqw; padding: .6cqw 1.4cqw; border: 2px solid var(--edge); border-radius: 1cqw; background: var(--tam); color: #fff; font-size: 1.6cqw; }
+  .old-talk .skip { right: 21cqw; top: -1.8cqw; padding: .4cqw 1cqw; border: 2px solid #6b4a22; border-radius: .9cqw; background: #eadbb2; color: var(--ink); font-size: 1.3cqw; }
+
+  /* ---------- 1. dialogue: after ---------- */
+  .shade { left: 0; right: 0; bottom: 0; height: 32cqw; background: linear-gradient(transparent, rgba(20,10,2,.55)); }
+  .new-talk { left: 50%; transform: translateX(-50%); bottom: 2cqw; width: 66cqw; height: 10.5cqw; }
+  .new-talk .bust { left: -4cqw; bottom: 0; width: 19cqw; height: 22cqw; }
+  .new-talk .bust svg { position: static; width: 100%; height: 100%; filter: drop-shadow(0 .6cqw 0 rgba(29,16,6,.6)); }
+  .new-talk .box { left: 13cqw; right: 0; top: 0; bottom: 0; border-radius: 1.4cqw; border: 3px solid var(--edge); background: var(--paper); color: var(--ink); box-shadow: 0 4px 0 var(--dark); }
+  .new-talk .name { left: 2cqw; top: -2.1cqw; padding: .5cqw 2.6cqw .5cqw 1.6cqw; background: var(--tam); color: #fff; font-size: 1.6cqw;
+    clip-path: polygon(0 0, 100% 0, 88% 50%, 100% 100%, 0 100%); border-radius: .6cqw 0 0 .6cqw; }
+  .new-talk p { left: 2cqw; right: 10cqw; top: 2.4cqw; margin: 0; font-size: 1.9cqw; line-height: 1.35; }
+  .new-talk .skip { right: 1.2cqw; top: 1cqw; font-size: 1.2cqw; color: #8a6a3a; text-decoration: underline; }
+  .new-talk .more { right: 1.6cqw; bottom: .9cqw; font-size: 1.2cqw; color: #8a5a2a; }
+  .new-talk .dots { left: 2cqw; bottom: 1cqw; display: flex; gap: .5cqw; }
+  .new-talk .dots i { position: static; width: .8cqw; height: .8cqw; border-radius: 50%; background: #d8c393; }
+  .new-talk .dots i.on { background: var(--edge); }
+
+  /* ---------- 2. tip card: before ---------- */
+  .old-tip { left: 50%; top: 1.5cqw; transform: translateX(-50%); width: 50cqw; height: 6cqw; border-radius: 1.4cqw; border: 3px solid var(--edge); background: var(--paper); color: var(--ink); box-shadow: 0 4px 0 var(--dark); }
+  .old-tip .k { left: 1.2cqw; top: 1.4cqw; padding: .5cqw .8cqw; border-radius: .8cqw; background: var(--hessa); color: #fff; font-size: 1.3cqw; }
+  .old-tip p { left: 7.6cqw; right: 2cqw; top: 1.5cqw; margin: 0; font-size: 1.5cqw; line-height: 1.3; }
+  .arrow { width: 5cqw; height: 6.5cqw; }
+  .arrow svg { position: static; width: 100%; height: 100%; filter: drop-shadow(0 .4cqw 0 rgba(29,16,6,.85)); }
+
+  /* ---------- 2. tip card: after ---------- */
+  .spot { inset: 0; background: radial-gradient(circle at var(--sx) var(--sy), transparent 7cqw, rgba(15,9,3,.38) 11cqw); }
+  .new-tip { width: 31cqw; padding: 1.2cqw 1.4cqw 1.2cqw 6.8cqw; border-radius: 1.4cqw; border: 3px solid var(--edge); background: var(--paper); color: var(--ink); box-shadow: 0 4px 0 var(--dark); position: absolute; }
+  .new-tip * { position: static; }
+  .new-tip .face { position: absolute; left: 1cqw; top: 50%; transform: translateY(-50%); width: 4.8cqw; height: 4.8cqw; border-radius: 50%; border: 3px solid var(--edge); background: var(--hessa); overflow: hidden; }
+  .new-tip .face svg { width: 100%; height: 100%; }
+  .new-tip small { display: block; font-size: 1.15cqw; color: #4f8f28; letter-spacing: .06em; }
+  .new-tip p { margin: .2cqw 0 0; font-size: 1.55cqw; line-height: 1.3; }
+  .new-tip .lessons { display: flex; gap: .4cqw; margin-top: .8cqw; }
+  .new-tip .lessons i { width: 2.4cqw; height: .7cqw; border-radius: 1cqw; background: #e2d1a6; }
+  .new-tip .lessons i.done { background: var(--hessa); } .new-tip .lessons i.now { background: #f2c230; }
+  .new-tip::after { content: ""; position: absolute; left: var(--tail, 50%); bottom: -1.5cqw; width: 2.4cqw; height: 1.6cqw; background: var(--edge); clip-path: polygon(0 0, 100% 0, 50% 100%); }
+  .ring-pad { width: 11cqw; height: 6cqw; border-radius: 50%; border: .5cqw solid #ffe98a; box-shadow: 0 0 1.4cqw #fff3b0; }
+
+  /* ---------- 3. wave countdown ---------- */
+  .timer { display: flex; align-items: center; gap: .8cqw; padding: .7cqw 1.2cqw .7cqw .7cqw; border-radius: 4cqw; border: 3px solid var(--edge); background: var(--paper); color: var(--ink); box-shadow: 0 4px 0 var(--dark); }
+  .timer * { position: static; }
+  .timer .dial { position: relative; width: 5.4cqw; height: 5.4cqw; border-radius: 50%;
+    background: conic-gradient(#c94a2a 0 var(--p, 60%), #e2d1a6 0); display: grid; place-items: center; }
+  .timer .dial b { width: 4cqw; height: 4cqw; border-radius: 50%; background: var(--paper); display: grid; place-items: center; font: 400 2.1cqw var(--f); }
+  .timer .who { display: grid; gap: .1cqw; font-size: 1.25cqw; }
+  .timer .who span { display: flex; align-items: center; gap: .3cqw; }
+  .timer .who img { width: 2.6cqw; height: 2.6cqw; border-radius: 50%; background: #e6d3a4; object-fit: cover; }
+  .timer small { font-size: 1.05cqw; color: #8a5a2a; }
+  .chev { font: 400 5cqw/1 var(--f); color: #c94a2a; -webkit-text-stroke: .25cqw #fff6dc; paint-order: stroke; text-shadow: 0 .3cqw 0 var(--dark); }
+
+  /* ---------- 4. messages ---------- */
+  .toast { left: 50%; top: 2cqw; transform: translateX(-50%); padding: .9cqw 2.2cqw; border-radius: 3cqw; background: rgba(29,16,6,.88); border: 2px solid #c8a24a; color: #ffe7a8; font-size: 1.8cqw; white-space: nowrap; }
+  .toast img { position: static; width: 2.6cqw; height: 2.6cqw; vertical-align: middle; margin-right: .6cqw; }
+  .float { font-size: 2cqw; color: #ffd84a; text-shadow: 0 2px 0 var(--dark), 0 0 6px rgba(0,0,0,.4); }
+  .tower { width: 15cqw; }
+  .tower img { position: static; width: 100%; }
+</style>
+<link rel="stylesheet" href="./workshop.css">
+<script type="module" src="./shell.js"></script>
+</head>
+<body>
+<header id="ws-top"></header>
+<main>
+  <p class="lede">Sketches for Millbrook's tutorial, each before and after on the real painting. They show layout and feel, not final art. The portraits are stand-in silhouettes until the six painted busts exist.</p>
+
+  <!-- 1 -->
+  <section>
+    <h2>1. Dialogue card with a portrait</h2>
+    <p class="note">The card shrinks to two lines and the speaker's bust stands on its edge, so the portrait carries the mood instead of a word under a letter. A soft shade at the bottom keeps the text readable without covering the road. <b>Skip</b> moves inside the card, and dots show how many lines are left.</p>
+    <div class="pair">
+      <div><h3>Now</h3>
+        <div class="stage" style="--pos: 30% 70%">
+          <div class="hud"><span class="t">1-1 Millbrook Lane</span><div class="row"><span>Wave<b>2/6</b></span><span>Gold<b>164</b></span><span>Castle<b>100</b></span></div><i class="bar"></i><span class="msg">Archer Tower upgraded to Lv 2</span></div>
+          <div class="old-talk"><div class="pic"><i>Alarmed</i><b>T</b></div><div class="box"><span class="name">Tam</span><span class="skip">Skip</span><p>Some of them are cutting through the orchard!</p></div></div>
+        </div>
+      </div>
+      <div><h3>Sketch</h3>
+        <div class="stage" style="--pos: 30% 70%">
+          <div class="hud"><span class="t">1-1 Millbrook Lane</span><div class="row"><span>Wave<b>2/6</b></span><span>Gold<b>164</b></span><span>Castle<b>100</b></span></div><i class="bar"></i></div>
+          <div class="shade"></div>
+          <div class="new-talk">
+            <div class="bust"><svg viewBox="0 0 120 140" aria-label="Tam, alarmed (stand-in for tam-alarmed.webp)"><path d="M10 140c4-30 22-44 50-44s46 14 50 44z" fill="#7a4a24" stroke="#1d1006" stroke-width="4"/><path d="M38 100l22 24 22-24" fill="#d9b98a" stroke="#1d1006" stroke-width="3"/><ellipse cx="60" cy="60" rx="27" ry="31" fill="#e9c39a" stroke="#1d1006" stroke-width="4"/><path d="M33 52c2-24 16-33 28-33s26 8 27 31c-8-10-22-14-27-14s-20 6-28 16z" fill="#8a5a2a" stroke="#1d1006" stroke-width="4"/><circle cx="50" cy="62" r="4.5" fill="#1d1006"/><circle cx="70" cy="62" r="4.5" fill="#1d1006"/><ellipse cx="60" cy="78" rx="5" ry="6" fill="#6a2a1a"/><path d="M42 50l10 4M78 50l-10 4" stroke="#1d1006" stroke-width="3" stroke-linecap="round"/></svg></div>
+            <div class="box"><span class="name">Tam</span><span class="skip">Skip scene</span><p>Some of them are cutting through the orchard!</p><span class="dots"><i class="on"></i><i class="on"></i><i></i></span><span class="more">click ▾</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 -->
+  <section>
+    <h2>2. Hessa's tip, next to what it's about</h2>
+    <p class="note">The tip moves from the top of the screen to beside its target, with a tail pointing at it, and Hessa's face replaces the green "Tip" chip. A light spotlight darkens the rest of the map a little, so the eye lands on the plot, and a still glow around it replaces the bobbing arrow. The bar along the bottom shows the six lessons: done, now, and to come.</p>
+    <div class="pair">
+      <div><h3>Now</h3>
+        <div class="stage" style="--pos: 35% 60%">
+          <div class="hud"><span class="t">1-1 Millbrook Lane</span><div class="row"><span>Wave<b>1/6</b></span><span>Gold<b>249</b></span><span>Castle<b>100</b></span></div><i class="bar"></i></div>
+          <div class="old-tip"><span class="k">Tip</span><p>Cannon blasts break orc shields. Build one here, or upgrade your Archer.</p></div>
+          <div class="arrow" style="left: 50cqw; top: 26cqw"><svg viewBox="0 0 52 66"><path d="M17 4h18a3 3 0 0 1 3 3v22h9a3 3 0 0 1 2.2 5L28.2 60a3 3 0 0 1-4.4 0L2.8 34A3 3 0 0 1 5 29h9V7a3 3 0 0 1 3-3z" fill="#fdf7e6" stroke="#1d1006" stroke-width="5" stroke-linejoin="round"/></svg></div>
+        </div>
+      </div>
+      <div><h3>Sketch</h3>
+        <div class="stage" style="--pos: 35% 60%; --sx: 53cqw; --sy: 38cqw">
+          <div class="spot"></div>
+          <div class="hud"><span class="t">1-1 Millbrook Lane</span><div class="row"><span>Wave<b>1/6</b></span><span>Gold<b>249</b></span><span>Castle<b>100</b></span></div><i class="bar"></i></div>
+          <div class="ring-pad" style="left: 47.5cqw; top: 35cqw"></div>
+          <div class="new-tip" style="left: 37cqw; top: 13cqw; --tail: 52%">
+            <span class="face"><svg viewBox="0 0 60 60" aria-label="Hessa (stand-in)"><rect width="60" height="60" fill="#6ea83f"/><path d="M6 60c2-14 11-20 24-20s22 6 24 20z" fill="#2f5a22"/><ellipse cx="30" cy="28" rx="12" ry="14" fill="#efc9a0"/><path d="M15 27c0-14 8-19 15-19s15 5 15 19c-3-6-9-9-15-9s-12 3-15 9z" fill="#c0682a"/><circle cx="25" cy="29" r="2" fill="#1d1006"/><circle cx="35" cy="29" r="2" fill="#1d1006"/></svg></span>
+            <small>HESSA · LESSON 3 OF 6</small>
+            <p>Cannon blasts break orc shields. Build one here, or upgrade your Archer.</p>
+            <span class="lessons"><i class="done"></i><i class="done"></i><i class="now"></i><i></i><i></i><i></i></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 -->
+  <section>
+    <h2>3. Countdown for waves 2 and 3</h2>
+    <p class="note">Waves 2 and 3 now arrive on their own, so a small read-only timer stands at each road the wave will use, with who is coming. It can't be clicked until wave 4, when it turns into the call-early button. No skull or flag, so it doesn't copy Kingdom Rush's icon. The red chevrons follow the hover preview's style.</p>
+    <div class="pair">
+      <div><h3>Now</h3>
+        <div class="stage" style="--pos: 5% 55%">
+          <div class="hud"><span class="t">1-1 Millbrook Lane</span><div class="row"><span>Wave<b>1/6</b></span><span>Gold<b>212</b></span><span>Castle<b>100</b></span></div><i class="bar"></i><span class="msg">Wave 1 cleared +25 gold</span></div>
+        </div>
+      </div>
+      <div><h3>Sketch</h3>
+        <div class="stage" style="--pos: 5% 55%">
+          <div class="hud"><span class="t">1-1 Millbrook Lane</span><div class="row"><span>Wave<b>1/6</b></span><span>Gold<b>212</b></span><span>Castle<b>100</b></span></div><i class="bar"></i></div>
+          <div class="timer" style="left: 2cqw; top: 40cqw; --p: 62%; transform: scale(1.35); transform-origin: left center"><span class="dial"><b>12</b></span><span class="who"><span><img src="../src/art/almanac/e_runner.webp" alt="">× 5</span><span><img src="../src/art/almanac/e_soldier.webp" alt="">× 2</span><small>Wave 2</small></span></div>
+          <span class="chev" style="left: 30cqw; top: 41cqw">›</span><span class="chev" style="left: 34cqw; top: 42cqw">›</span><span class="chev" style="left: 38cqw; top: 43cqw">›</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 -->
+  <section>
+    <h2>4. Messages that fit</h2>
+    <p class="note">The HUD's message line cuts long text off with "…". Short events (an upgrade, a cleared wave) become a brief banner at the top centre with an icon, and gold pops up where it was earned. The HUD keeps only the numbers.</p>
+    <div class="pair">
+      <div><h3>Now</h3>
+        <div class="stage" style="--pos: 30% 62%">
+          <div class="hud"><span class="t">1-1 Millbrook Lane</span><div class="row"><span>Wave<b>2/6</b></span><span>Gold<b>164</b></span><span>Castle<b>100</b></span></div><i class="bar"></i><span class="msg">Archer Tower upgraded to Level 2, now hits harder and…</span></div>
+          <div class="tower" style="left: 34cqw; top: 30cqw"><img src="../src/art/almanac/arrow-2.webp" alt=""></div>
+        </div>
+      </div>
+      <div><h3>Sketch</h3>
+        <div class="stage" style="--pos: 30% 62%">
+          <div class="hud"><span class="t">1-1 Millbrook Lane</span><div class="row"><span>Wave<b>2/6</b></span><span>Gold<b>164</b></span><span>Castle<b>100</b></span></div><i class="bar"></i></div>
+          <div class="toast"><img src="../src/art/almanac/arrow-2.webp" alt="">Archer Tower → Level 2</div>
+          <div class="tower" style="left: 34cqw; top: 30cqw"><img src="../src/art/almanac/arrow-2.webp" alt=""></div>
+          <span class="float" style="left: 57cqw; top: 40cqw">+6</span><span class="float" style="left: 63cqw; top: 46cqw">+6</span>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+</body>
+</html>

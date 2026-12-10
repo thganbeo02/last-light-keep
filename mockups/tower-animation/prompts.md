@@ -1,12 +1,12 @@
 # Tower Animation Workshop
 
-The workshop exports transparent 512 × 512 WebP sprites and six-frame WebP atlases. Each atlas has three columns and two rows with 512 × 512 cells, read left to right from the top.
+Archer previews use the battle crew and tower atlases with the game's balcony anchors and clipping. The crew atlas includes the bows and has six columns and two rows of 384 × 384 cells. The tower atlas has two columns (base and front rail) and five rows. The workshop exports the composed Archer previews as PNGs.
 
-- Volley uses one crew atlas and one weapon atlas. The renderer places both assets at the four waist anchors, mirrors the left pair, and draws the front parapet last. The rear pair is scaled to 68% of the single-archer sprite and the front pair to 72%. The deck uses the existing centered repaint. The effects atlas is empty because the game draws flying arrows.
-- Cannon Levels I–III have a fixed mount export, an isolated barrel export, separate foreground cheeks and effects, and a composite atlas. Levels II and III have independent full-body crew sheets. The barrel sprites slide through the recoil poses. Twin Battery uses one duplicated barrel template and a fixed saddle brace. The near barrel fires in frame 3 and the far barrel in frame 4. Its Ready effect cell is empty.
-- The built-in ImageGen tool produced the new Volley figure, cannon components, and full-body gunners. The Volley bow was drawn at the registered grip positions. Cannon effects were drawn at the registered vent and muzzle positions.
+Cannon previews use the battle mount and gunner atlases. The workshop shows the east-facing barrel with the game's recoil offsets and gunner placement. The composed Cannon exports use the same PNG layout as Archer.
 
 ## Longbow
+
+The prompts below document the earlier workshop art studies.
 
 **arrow-a (Longbow tower, only needed if you're redoing it to remove the stray mark)**
 ```text

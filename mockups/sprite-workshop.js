@@ -106,6 +106,7 @@ const flash = document.createElement('canvas'); // scratch canvas for code-made 
 
 async function loadUnit(id, name, art, clips) {
   const unit = document.getElementById(`${id}-sprites`);
+  if (!unit) return; // this page doesn't show that unit
   const defaultContainer = unit.querySelector('.sprite-clips');
   const target = clip => clip.targetId ? document.getElementById(clip.targetId) : defaultContainer;
   const atlas = new Image();

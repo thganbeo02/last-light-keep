@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Millbrook Fields · Asset Workshop</title>
+  <link rel="stylesheet" href="./workshop.css">
+  <style>
+    .ws main { max-width: 1320px; margin: 24px auto; padding: 0 16px; }
+    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-bottom: 14px; }
+    .map { position: relative; }
+    .ws .scarecrow { min-height: 0; position: absolute; inset: 8.3% auto auto 54.7%; width: 5%; height: 9%; min-width: 0; border: 0; padding: 0; background: transparent; touch-action: manipulation; }
+    canvas { display: block; width: 100%; height: auto; border-radius: 6px; background: var(--ws-panel); }
+  </style>
+</head>
+<body class="ws">
+  <header id="ws-top"></header>
+  <main>
+    <div class="controls">
+      <button type="button" id="play" disabled>Pause</button>
+      <label><input type="checkbox" id="water" checked> Water</label>
+      <label><input type="checkbox" id="wind" checked> Reeds and wheat</label>
+      <span>Tap the scarecrow.</span>
+    </div>
+    <p id="status" role="status">Loading terrain…</p>
+    <div class="map">
+      <canvas width="1672" height="941" aria-label="Millbrook Fields terrain with animated brook, reeds and wheat"></canvas>
+      <button class="scarecrow" id="scarecrow" type="button" aria-label="Make the scarecrow shuffle" disabled></button>
+    </div>
+  </main>
+  <script type="module">
+    import terrainUrl from '../src/art/battle/millbrook-fields.webp';
+    import { createMillbrookFieldsMotion, SCARECROW_SHUFFLE_SECONDS } from '../src/millbrook-fields-motion.js';
+
+    const canvas = document.querySelector('canvas');
+    const ctx = canvas.getContext('2d');
+    const status = document.querySelector('#status');
+    const play = document.querySelector('#play');
+    const water = document.querySelector('#water');
+    const wind = document.querySelector('#wind');
+    const scarecrow = document.querySelector('#scarecrow');
+    const terrain = new Image();
+    terrain.src = terrainUrl;
+
+    async function start() {
+      try {
+        await terrain.decode();
+      } catch {
+        status.textContent = 'The terrain could not be loaded.';
+        return;
+      }
+      status.hidden = true;
+      canvas.width = terrain.naturalWidth;
+      canvas.height = terrain.naturalHeight;
+      const renderMotion = createMillbrookFieldsMotion(terrain);
+      let playing = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+      let time = 0;
+      let previousTime;
+      let frameId;
+      let shuffleStart = -Infinity;
+
+      function draw(now = performance.now()) {
+        ctx.drawImage(terrain, 0, 0);
+        renderMotion(ctx, 0, 0, canvas.width, canvas.height, time, {
+          water: water.checked, wind: wind.checked, shuffleSeconds: (now - shuffleStart) / 1000,
+        });
+      }
+
+      function frame(now) {
+        frameId = undefined;
+        if (playing && previousTime !== undefined) time += Math.min(.05, (now - previousTime) / 1000);
+        previousTime = now;
+        draw(now);
+        scheduleFrame(now);
+      }
+
+      function scheduleFrame(now = performance.now()) {
+        if (frameId === undefined && (playing || (now - shuffleStart) / 1000 < SCARECROW_SHUFFLE_SECONDS)) {
+          frameId = requestAnimationFrame(frame);
+        }
+      }
+
+      play.disabled = false;
+      play.textContent = playing ? 'Pause' : 'Play';
+      play.addEventListener('click', () => {
+        playing = !playing;
+        play.textContent = playing ? 'Pause' : 'Play';
+        previousTime = undefined;
+        scheduleFrame();
+      });
+      scarecrow.disabled = false;
+      scarecrow.addEventListener('click', () => {
+        const now = performance.now();
+        if ((now - shuffleStart) / 1000 >= SCARECROW_SHUFFLE_SECONDS) shuffleStart = now;
+        scheduleFrame(now);
+      });
+      water.addEventListener('change', () => draw());
+      wind.addEventListener('change', () => draw());
+      draw();
+      scheduleFrame();
+    }
+
+    start();
+  </script>
+  <script type="module" src="./shell.js"></script>
+</body>
+</html>

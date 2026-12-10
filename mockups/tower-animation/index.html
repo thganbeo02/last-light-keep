@@ -3,97 +3,110 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tower Animation Workshop · Last Light Keep</title>
+<title>Tower Animation · Asset Workshop</title>
+<link rel="stylesheet" href="../workshop.css">
 <style>
-  :root { color-scheme:light; --paper:#f3eee3; --ink:#2c2416; --line:#d7ccba; --green:#454f32; --card:#fffbf0 }
-  * { box-sizing:border-box }
-  [hidden] { display:none !important }
-  body { margin:0; background:var(--paper); color:var(--ink); font:15px/1.45 system-ui,sans-serif }
-  main { max-width:1170px; margin:auto; padding:30px clamp(14px,4vw,45px) 45px }
-  h1,h2,p { margin:0 }
-  h1 { font:700 clamp(2.5rem,6vw,4.3rem)/.98 Georgia,serif; letter-spacing:-.04em; margin:5px 0 22px }
-  h2 { font:700 1.28rem/1.1 Georgia,serif; margin-bottom:9px }
-  .kicker { color:var(--green); font-size:.82rem; font-weight:700 }
-  .gallery { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:14px }
-  .family,.preview,.card,.timeline { border:1px solid var(--line); border-radius:13px; background:var(--card) }
-  .family { padding:10px }
-  .forms,.frames { display:grid; gap:5px }
-  .forms { grid-template-columns:repeat(5,minmax(0,1fr)) }
-  button,select { min-height:37px; padding:6px 9px; border:1px solid #bab39d; border-radius:7px; background:#faf6ea; color:var(--ink); font:700 .83rem system-ui,sans-serif }
-  button { cursor:pointer }
-  button:hover { background:#eee9d8 }
-  button[aria-pressed=true] { border-color:var(--green); background:#e3e8d2; box-shadow:inset 0 0 0 1px var(--green) }
-  button:disabled { opacity:.55; cursor:default }
-  button:focus-visible, a:focus-visible { outline:3px solid #a46819; outline-offset:2px }
-  .forms button { display:grid; justify-items:center; align-content:start; gap:2px; padding:4px 2px; overflow-wrap:anywhere }
-  .forms img { width:54px; max-width:100%; aspect-ratio:1; object-fit:contain }
-  .workspace { display:grid; grid-template-columns:minmax(0,1.55fr) minmax(255px,1fr); gap:12px; align-items:start }
-  .preview { overflow:hidden }
-  .stage { display:grid; place-items:center; background:#788056 }
-  canvas { display:block; max-width:100%; height:auto; object-fit:contain }
-  .caption { display:flex; gap:12px; justify-content:space-between; padding:8px 12px; font-weight:750 }
-  aside { display:grid; gap:10px }
-  .card,.timeline { padding:13px }
-  .controls,.links { display:flex; flex-wrap:wrap; align-items:center; gap:7px 12px }
-  .controls button:first-child { background:var(--green); border-color:var(--green); color:#fff9e8 }
-  label { display:flex; align-items:center; gap:7px; min-height:27px }
-  input { accent-color:var(--green) }
-  input[type=range] { width:100%; margin:8px 0 2px }
-  .small { display:flex; align-items:center; gap:10px }
-  .small canvas { background:#788056; border-radius:7px }
-  .small h2 { margin:0 }
-  .timeline { margin-top:12px }
-  .frames { grid-template-columns:repeat(6,minmax(0,1fr)) }
-  .frames button { display:grid; justify-items:center; gap:3px; padding:4px 2px }
-  .frames canvas { width:72px; max-width:100% }
-  .links { margin-top:10px; font-size:.85rem }
-  a { color:#40502d; font-weight:700 }
-  .error { margin-top:7px; color:#7c301c }
-  @media(max-width:720px) { .gallery,.workspace{grid-template-columns:1fr} .frames{grid-template-columns:repeat(3,minmax(0,1fr))} }
+  .shell { display: grid; grid-template-columns: 230px minmax(0, 1fr) 300px; gap: 16px; align-items: start; max-width: 1480px; margin: auto; padding: 18px clamp(14px, 2vw, 28px) 40px }
+  .gallery { display: grid; gap: 14px }
+  .family h2 { font: 600 12px var(--ws-body); letter-spacing: .08em; text-transform: uppercase; color: var(--ws-gold); margin: 0 0 6px }
+  .forms, .frames { display: grid; gap: 5px }
+  .forms { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .forms button { display: grid; justify-items: center; align-content: start; gap: 2px; padding: 6px 2px; overflow-wrap: anywhere; font-size: .78rem }
+  .forms img, .forms canvas { width: 54px; max-width: 100%; aspect-ratio: 1; object-fit: contain }
+  .center { display: grid; gap: 12px; min-width: 0 }
+  .preview { overflow: hidden; padding: 0 }
+  .stage { display: grid; place-items: center; background: var(--ws-stage) }
+  [data-stage='grass'] { background: var(--ws-stage) }
+  .stage canvas { grid-area: 1 / 1 }
+  #stage { justify-self: start; width: 33.3333% }
+  #fx { cursor: crosshair; width: 100% }
+  canvas { display: block; max-width: 100%; height: auto; object-fit: contain }
+  .caption { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between; padding: 8px 12px; border-top: 1px solid var(--ws-line); font-weight: 700 }
+  .caption output:last-child { font: 500 13px var(--ws-mono); color: var(--ws-muted) }
+  aside { display: grid; gap: 12px }
+  .controls, .links { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 12px }
+  .small { display: flex; align-items: center; gap: 10px }
+  .small canvas { background: var(--ws-stage); border-radius: 7px }
+  .small h2 { margin: 0 }
+  .frames { grid-template-columns: repeat(6, minmax(0, 1fr)) }
+  .frames button { display: grid; justify-items: center; gap: 3px; padding: 4px 2px; font-size: .78rem }
+  .frames canvas { width: 72px; max-width: 100%; background: var(--ws-stage); border-radius: 6px }
+  .shown img { max-width: 100%; background: repeating-conic-gradient(#d9d9d9 0 25%, #f4f4f4 0 50%) 0 0 / 16px 16px; border-radius: 8px }
+  .shown pre { max-height: 360px; overflow: auto; margin: 8px 0 0; padding: 10px; border: 1px solid var(--ws-line); border-radius: 8px; background: var(--ws-bg); color: var(--ws-text); font: 12px/1.5 var(--ws-mono); white-space: pre-wrap }
+  .links { margin-top: 10px; font-size: .85rem }
+  .links button { min-height: 0; padding: 0; border: 0; background: none; color: var(--ws-gold); font: inherit; font-weight: 700; text-decoration: underline }
+  #readout { font: 500 12px/1.5 var(--ws-mono); margin: 8px 0 }
+  .hint { font-size: .8rem; margin-top: 6px }
+  .error { margin-top: 7px; color: var(--ws-bad) }
+  @media (max-width: 1100px) { .shell { grid-template-columns: minmax(0, 1fr) } .forms { grid-template-columns: repeat(5, minmax(0, 1fr)) } }
+  @media (max-width: 720px) { .forms { grid-template-columns: repeat(3, minmax(0, 1fr)) } .frames { grid-template-columns: repeat(3, minmax(0, 1fr)) } }
 </style>
 </head>
-<body>
-<main>
-  <p class="kicker">Last Light Keep · Tower art</p>
-  <h1>Tower Animation Workshop</h1>
+<body class="ws">
+<header id="ws-top"></header>
+<div class="shell">
   <nav id="gallery" class="gallery" aria-label="Tower forms"></nav>
-  <div class="workspace">
-    <section class="preview" aria-label="Animation preview">
-      <div class="stage"><canvas id="stage" width="512" height="512" aria-label="Layered firing preview"></canvas></div>
-      <div class="caption"><output id="name"></output><output id="pose" for="scrub"></output></div>
-    </section>
-    <aside>
-      <section class="card" aria-labelledby="playback">
-        <h2 id="playback">Playback</h2>
-        <div class="controls"><button id="play" type="button" disabled>Play</button><button id="fire" type="button" disabled>Fire once</button>
-          <select id="speed" aria-label="Playback speed"><option value=".5">½×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+  <div class="center">
+    <section class="ws-panel preview" aria-label="Animation preview">
+      <div class="stage" id="stage-box" data-stage="grass"><canvas id="stage" width="512" height="512" aria-label="Layered firing preview"></canvas><canvas id="fx" width="1536" height="512" aria-label="Enemy target. Click to move it."></canvas></div>
+      <div class="caption">
+        <span><output id="name"></output> · <output id="pose" for="scrub"></output></span>
+        <div class="ws-stage-switch" role="group" aria-label="Stage background">
+          <button type="button" data-stage-set="grass" aria-pressed="true">Grass</button>
+          <button type="button" data-stage-set="transparent" aria-pressed="false">Transparent</button>
+          <button type="button" data-stage-set="road" aria-pressed="false">Battlefield</button>
         </div>
-        <label><input type="checkbox" id="loop" checked> Loop</label>
-        <input type="range" id="scrub" min="0" max="5" value="0" aria-label="Scrub firing frames" disabled>
-      </section>
-      <section class="card" aria-labelledby="layers">
-        <h2 id="layers">Layers</h2>
-        <label><input type="checkbox" data-layer="rail" checked> <span>Front railing</span></label>
-        <label id="crew-toggle"><input type="checkbox" data-layer="crew" checked> Crew poses</label>
-        <label><input type="checkbox" data-layer="weapon" checked> <span>Weapon poses</span></label>
-        <label><input type="checkbox" data-layer="base" checked> <span>Tower base</span></label>
-        <label><input type="checkbox" data-layer="effects" checked> Shot effects</label>
-      </section>
-      <section class="card small">
-        <canvas id="small" width="86" height="86" aria-label="Battlefield-size firing preview"></canvas>
-        <h2>Battlefield scale</h2>
-      </section>
-    </aside>
+      </div>
+    </section>
+    <section class="ws-panel timeline" aria-labelledby="frames-title">
+      <h2 id="frames-title">Firing frames</h2>
+      <div id="frames" class="frames"></div>
+      <div id="links" class="links"></div>
+      <div id="shown" class="shown"></div>
+      <p id="error" class="error" role="alert" hidden>Some layers failed to load. Keep the asset folder next to this page.</p>
+    </section>
   </div>
-  <section class="timeline" aria-labelledby="frames-title">
-    <h2 id="frames-title">Firing frames</h2>
-    <div id="frames" class="frames"></div>
-    <div id="links" class="links"></div>
-    <p class="links"><a href="prompts.md">Art prompts and layer layout</a></p>
-    <p id="error" class="error" role="alert" hidden>Some layers failed to load. Keep the asset folder next to this page.</p>
-  </section>
-</main>
-<script defer src="forms.js"></script>
-<script defer src="viewer.js"></script>
+  <aside aria-label="Inspector">
+    <section class="ws-panel" aria-labelledby="playback">
+      <h2 id="playback">Playback</h2>
+      <div class="controls"><button id="play" class="primary" type="button" disabled>Play</button><button id="fire" type="button" disabled>Fire once</button>
+        <select id="speed" aria-label="Playback speed"><option value=".5">½×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+      </div>
+      <label id="robe-picker" hidden>Robe
+        <select id="robe"><option value="0">Blue</option><option value="1">White and silver</option></select>
+      </label>
+      <label><input type="checkbox" id="loop" checked> Loop</label>
+      <input type="range" id="scrub" min="0" max="5" value="0" aria-label="Scrub firing frames" disabled>
+    </section>
+    <section class="ws-panel" aria-labelledby="target">
+      <h2 id="target">Target practice</h2>
+      <label>Enemy <select id="enemy"><option value="soldier">Soldier</option><option value="runner">Runner</option><option value="brute">Brute</option><option value="none">None</option></select></label>
+      <div class="controls"><button type="button" data-near=".3">Near</button><button type="button" data-near=".65">Mid</button><button type="button" data-near=".95">Edge of range</button></div>
+      <label><input type="checkbox" id="ring" checked> Range ring</label>
+      <p id="readout"></p>
+      <p class="hint">Drawn at the game's scale: 1 tile = 40 art units. Click the stage to move the enemy, then Fire once.</p>
+    </section>
+    <section class="ws-panel" aria-labelledby="layers">
+      <h2 id="layers">Layers</h2>
+      <label><input type="checkbox" data-layer="rail" checked> <span>Front railing</span></label>
+      <label><input type="checkbox" data-layer="crew" checked> Crew poses</label>
+      <label><input type="checkbox" data-layer="weapon" checked> Barrel</label>
+      <label><input type="checkbox" data-layer="base" checked> <span>Tower base</span></label>
+    </section>
+    <section class="ws-panel small">
+      <canvas id="small" width="86" height="86" aria-label="Battlefield-size firing preview"></canvas>
+      <h2>Battlefield scale</h2>
+    </section>
+  </aside>
+</div>
+<script type="module" src="../shell.js"></script>
+<script type="module" src="viewer.js"></script>
+<script type="module">
+  const box = document.getElementById('stage-box'), buttons = document.querySelectorAll('[data-stage-set]');
+  for (const button of buttons) button.addEventListener('click', () => {
+    box.dataset.stage = button.dataset.stageSet;
+    for (const other of buttons) other.setAttribute('aria-pressed', String(other === button));
+  });
+</script>
 </body>
 </html>

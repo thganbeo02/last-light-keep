@@ -1,0 +1,71 @@
+/* Asset Workshop: one look for every page ("Keep at Night"). Tokens, the top bar, badges and stages apply everywhere.
+   Element styles (buttons, forms, type) apply only inside <body class="ws">, so the art-directed study pages
+   (Almanac, Map Study, UI studies) keep their own look. The old names (--muted, --line, --gold, --panel) are aliases. */
+@import url('https://fonts.googleapis.com/css2?family=Skranji:wght@400;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap');
+
+:root {
+  color-scheme: dark;
+  --ws-bg: #121916; --ws-panel: #1b2520; --ws-raised: #233029; --ws-line: #3d5044;
+  --ws-text: #f2f3ee; --ws-muted: #b2beb5; --ws-gold: #f2ce85;
+  --ws-live: #8fd18a; --ws-tool: #9cc3f0; --ws-bad: #f0a594;
+  --ws-stage: #788056; --ws-road: #ecd3a0;
+  --ws-title: Skranji, Georgia, serif; --ws-body: Inter, system-ui, sans-serif; --ws-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --muted: var(--ws-muted); --line: var(--ws-line); --gold: var(--ws-gold); --panel: var(--ws-panel);
+}
+body.ws { font: 16px/1.5 var(--ws-body); color: var(--ws-text); }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body.ws { margin: 0; background: var(--ws-bg); }
+.ws h1, .ws h2, .ws h3 { font-family: var(--ws-title); font-weight: 400; }
+.ws h1 { font-size: clamp(34px, 5vw, 52px); line-height: 1.05; margin: 0 0 10px; }
+.ws h2 { font-size: 28px; margin: 0 0 12px; }
+.ws p { margin: 0; color: var(--ws-muted); line-height: 1.55; }
+.ws a { color: var(--ws-gold); text-underline-offset: 3px; }
+.ws a:hover { color: #ffe0a2; }
+.ws code, .ws .mono { font-family: var(--ws-mono); font-size: .9em; }
+.ws main { max-width: 1120px; margin: auto; padding: clamp(18px, 3vw, 34px); }
+
+/* controls */
+.ws button, .ws select, .ws input { font: inherit; accent-color: var(--ws-gold); }
+.ws button, .ws select, .ws input[type=number], .ws input[type=search], .ws input[type=text] {
+  min-height: 38px; padding: 6px 12px; border: 1px solid var(--ws-line); border-radius: 8px;
+  background: var(--ws-raised); color: var(--ws-text); font-size: .9rem; font-weight: 600;
+}
+.ws button, .ws select { cursor: pointer; }
+.ws button:hover:not(:disabled), .ws button[aria-pressed=true] { border-color: var(--ws-gold); color: var(--ws-gold); }
+.ws button[aria-pressed=true] { background: #3a3524; }
+.ws button:disabled { opacity: .45; cursor: default; }
+.ws button.primary { color: #121916; background: var(--ws-gold); border-color: var(--ws-gold); font-weight: 700; }
+.ws button.primary:hover:not(:disabled) { color: #121916; background: #ffe0a2; }
+.ws :focus-visible { outline: 3px solid var(--ws-gold); outline-offset: 2px; }
+.ws label { display: flex; align-items: center; gap: 7px; min-height: 28px; color: var(--ws-muted); font-size: .9rem; }
+.ws input[type=range] { width: 100%; }
+
+/* panels and toolbars */
+.ws-panel, .ws .card { background: var(--ws-panel); border: 1px solid var(--ws-line); border-radius: 12px; }
+.ws-panel { padding: 14px; }
+.ws-panel > h2, .ws-panel > h3 { font-size: 20px; margin: 0 0 10px; }
+.ws-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.ws-eyebrow { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--ws-gold); }
+
+/* status badges */
+.ws-badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font: 700 11px/1.4 var(--ws-body); color: #121916; background: var(--ws-gold); white-space: nowrap; }
+.ws-badge[data-status='In game'] { background: var(--ws-live); }
+.ws-badge[data-status='Tool'] { background: var(--ws-tool); }
+.ws-badge[data-status='Archived'] { background: var(--ws-line); color: #d9e0da; }
+
+/* top bar, filled in by shell.js: breadcrumb, title and status */
+.ws-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px clamp(18px, 3vw, 34px); border-bottom: 1px solid var(--ws-line); background: var(--ws-panel); font-size: .9rem; }
+.ws-top .sep { color: #5b6f62; }
+.ws-top .here { color: var(--ws-muted); }
+.ws-top .ws-title { margin: 0; font: 400 22px/1.1 var(--ws-title); color: var(--ws-text); }
+
+/* art always sits on a stage, never on the page colour */
+.ws-stage { background: var(--ws-stage); border: 1px solid var(--ws-line); border-radius: 12px; overflow: hidden; }
+[data-stage='transparent'] { background: repeating-conic-gradient(#d9d9d9 0 25%, #f4f4f4 0 50%) 0 0 / 16px 16px; }
+[data-stage='road'] { background: linear-gradient(#a9b67a 0 72%, #b88d55 72% 73%, var(--ws-road) 73% 94%, #b88d55 94% 95%, #a9b67a 95%); }
+.ws-stage-switch { display: inline-flex; gap: 4px; padding: 4px; border-radius: 10px; background: #121916d9; }
+.ws-stage-switch button { min-height: 30px; padding: 0 10px; border: 0; background: transparent; }
+.ws-stage-switch button[aria-pressed=true] { background: #3a3524; }
+
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }

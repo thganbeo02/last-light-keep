@@ -4,23 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
-<title>Attack Pacing | Last Light Keep</title>
+<title>Attack Pacing · Asset Workshop</title>
+<link rel="stylesheet" href="./workshop.css">
 <style>
-  :root { font-family: system-ui, sans-serif; color: #f2f3ee; background: #121916; --muted: #a7b2aa; --line: #38473d; --gold: #f2ce85; --panel: #1b2520; }
-  * { box-sizing: border-box; }
-  body { margin: 0; }
-  main { max-width: 1120px; margin: auto; padding: clamp(20px, 3vw, 34px); }
-  h1 { font: 600 clamp(32px, 5vw, 53px)/1.05 Georgia, serif; margin: 6px 0 12px; }
-  p { margin: 0; color: var(--muted); line-height: 1.55; }
-  .game { color: var(--gold); font-size: .85rem; }
+  button.primary { min-width: 108px; }
   .toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 24px 0 16px; }
-  button, select, input { font: inherit; accent-color: var(--gold); }
-  button, select, input[type=number] { border: 1px solid var(--line); border-radius: 7px; background: #253129; color: inherit; padding: 8px 11px; }
-  button, select { cursor: pointer; }
-  button:hover { border-color: var(--gold); color: var(--gold); }
-  button.primary { color: #211a0d; background: var(--gold); border-color: var(--gold); min-width: 108px; font-weight: 650; }
-  button.primary:hover { color: #211a0d; background: #ffe0a2; }
-  :focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
   .lane { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; margin-bottom: 14px; overflow: hidden; }
   .lane-head { padding: 13px 15px; display: flex; align-items: center; flex-wrap: wrap; gap: 10px 16px; }
   .lane-head > label, .toolbar label { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: .875rem; }
@@ -31,10 +19,9 @@
   .notes { font-size: .875rem; margin-top: 16px; }
 </style>
 </head>
-<body>
+<body class="ws">
+<header id="ws-top"></header>
 <main>
-  <a class="game" href="./">← Asset Workshop</a>
-  <h1>Attack pacing</h1>
   <p>Try Aldric’s attack at different speeds against an orc, at battle size. The orc stands 1.3 tiles away so the swing is easy to see; in battle it can close to 0.95 tiles. Each lane sets the seconds between attacks and how long the swing itself lasts.</p>
   <div class="toolbar" role="group" aria-label="Playback">
     <button class="primary" id="play" type="button">Pause</button>
@@ -64,6 +51,7 @@
     <div class="metrics"></div>
   </section>
 </template>
+<script type="module" src="./shell.js"></script>
 <script type="module" src="./attack-pacing.js"></script>
 </body>
 </html>

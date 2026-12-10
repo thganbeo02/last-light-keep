@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-10 — Asset Workshop: one shell, stale pages retired (LLK-32 to LLK-39)
+
+- **Shared shell:** `mockups/workshop.css` (the "Keep at Night" tokens), `shell.js` (top bar, status badge) and `pages.js` (the page list that drives Home). Home has a sidebar, search and status filters. Tower Animation, Aldric, Enemy Sprites, Millbrook Fields and Road Editor use the shell; every page has a "Page · Asset Workshop" title and a back link, and text and image links open inline.
+- **Merged and retired:** the Aldric pages are one page, and a new Enemy Sprites page replaces the index clips. Deleted the four replaced tower pages, the 10 unused `tower-animation/assets` WebPs and the unused `aldric-v2/ready-pose.png`. The cannon reference images moved to `docs/art/cannon-reset`.
+- **Tower Animation:** target practice uses the game's scale, ranges and projectile numbers. The Frost Spire shard now leaves the staff crystal (`MAGE_TIP`, read off the burst frame by eye) instead of the tower centre. Fixed Millbrook Fields, which failed on a missing `.webp` import.
+- **Checks:** 193 tests, typecheck, the single-file build and `git diff --check` passed. Every page was opened in the browser pane. The shard origin was checked on Frost Spire Level 1 only.
+- **Known limits:** Almanac, Map Study and the two UI studies keep their own palettes (LLK-37 stays open). Frost Spire scale is still borrowed from the archer (LLK-43), and the mage always faces right (LLK-42).
+
 ## 2026-12-10 — Millbrook Fields on the 4K plate, and Aldric V2 in battle (LLK-15)
 
 - **The right map:** 1-2 now uses `millbrook-fields-4k` (source in `docs/art/map-direction/millbrook-fields-4k.png`). Its roads and 10 pads were retraced from the plate's colours; the earlier painted-terrain plate is no longer used.
@@ -54,6 +62,12 @@
 - **Removed:** the replaced goblin run sheets and the static goblin, orc and ogre battle sprites.
 - **Checks:** 181 tests, typecheck and `git diff --check` passed. Both workshop pages played in the browser pane with no console errors.
 - **Known limits:** the in-game almanac portraits for the goblin and orc are still the old paintings.
+
+## 2026-12-09 — Millbrook Fields ambient motion
+
+- The Asset Workshop previews brighter downstream water highlights, two swaying reed clumps, and a staggered gust through two patches of wheat on the approved Millbrook Fields painting. The canvas layer is ready to use once the battle has registered paths and build pads.
+- Increased the wind sway slightly and made the scarecrow shuffle on click, tap, or keyboard activation in the preview. Its interaction also works with ambient motion paused.
+- Checks: 181 tests, typecheck, the single-file build, and Chrome playback controls on the standalone preview passed.
 
 ## 2026-12-08 — Version 0.4, "Painted Only"
 

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Road Editor · Asset Workshop</title>
+  <link rel="stylesheet" href="./workshop.css">
+  <style>
+    .ws main { max-width: 1500px; margin: 18px auto; padding: 0 16px; }
+    .help { margin: 0 0 12px; color: var(--ws-muted); }
+    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-bottom: 12px; }
+    .controls label { display: inline-flex; align-items: center; gap: 6px; }
+    input[type=number] { width: 70px; }
+    input[type=range] { width: 180px; }
+    canvas { display: block; width: 100%; height: auto; border-radius: 6px; background: #24301d; touch-action: none; cursor: crosshair; }
+    canvas.grab { cursor: grab; }
+    .row { display: grid; grid-template-columns: 1fr 380px; gap: 14px; align-items: start; }
+    textarea { width: 100%; height: 520px; box-sizing: border-box; padding: 8px; border: 1px solid var(--ws-line); border-radius: 6px; background: var(--ws-bg); color: var(--ws-text); font: 12px ui-monospace, monospace; }
+    #status { min-height: 1.3em; color: var(--ws-live); }
+    @media (max-width: 1100px) { .row { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body class="ws">
+  <header id="ws-top"></header>
+  <main>
+    <p class="help">Drag a point to move the road. Points the two roads share move together. Double-click a line to add a point; right-click (or Alt-click) a point to remove it. Arrow keys nudge the selected point by 0.05 tiles (Shift: 0.5). The enemies are the real engine walking your roads; the pale band is how far they can spread.</p>
+    <div class="controls">
+      <label>Map <select id="map"></select></label>
+      <label>Wave <select id="wave"></select></label>
+      <label>Amplitude <input type="range" id="amp" min="0" max="1.2" step="0.01"> <input type="number" id="ampN" min="0" max="1.2" step="0.01" aria-label="Amplitude in tiles"> tiles</label>
+      <label>Speed <select id="speed"><option value="1">1×</option><option value="2" selected>2×</option><option value="4">4×</option></select></label>
+      <label><input type="checkbox" id="showEnemies" checked> Enemies</label>
+      <label><input type="checkbox" id="showBand" checked> Spread</label>
+      <label><input type="checkbox" id="editPads"> Move pads</label>
+      <button type="button" id="restart">Restart wave</button>
+      <button type="button" id="reset">Reset to file</button>
+    </div>
+    <div class="row">
+      <canvas id="view" aria-label="Painted battle map with editable roads"></canvas>
+      <div>
+        <button type="button" id="copy">Copy for maps.ts</button>
+        <p id="status" role="status"></p>
+        <textarea id="out" readonly wrap="off" aria-label="The edited painted block for src/content/maps.ts"></textarea>
+      </div>
+    </div>
+  </main>
+  <script type="module" src="./shell.js"></script>
+  <script type="module" src="./road-editor.js"></script>
+</body>
+</html>
