@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-10 — Frost Spire numbers move into src (LLK-43)
+
+- `src/frost-battle.ts` now holds the Frost Spire's scale (the archer's, since the art sits on the archer board), its foot (470, the lowest opaque row of all three levels, measured; the old 480 was picked by eye) and the staff tip. The Workshop's `paint.js` imports them, so the `ponytail:` note is gone. The muzzle height already came from `MUZZLE_Y.frost`.
+- **Checks:** typecheck, 194 tests, build. Tower Animation showed Frost Spire Level 3 with no console errors.
+- **Known limits:** the spire is still not drawn in the game itself; when it ships, `src/flat.js` should import the same constants.
+
 ## 2026-12-10 — Sandbox cannon and archer accuracy (LLK-41, LLK-42)
 
 - **Cannon:** the Battle Sandbox turns the barrel through the game's eight headings at its step rate (`cannonHeading`, `turnCannon`), snaps to the target on a shot, and draws the mirrored views and the specialised mount layer. The ball leaves the heading's muzzle (`cannonMuzzle`) and flies to the engine's lead point, so it lands where the enemy will be. `paintCannon` takes a heading (default 0, so Tower Animation is unchanged).

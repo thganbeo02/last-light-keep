@@ -1,5 +1,6 @@
 // The painted towers, shared by Tower Animation and the Battle Sandbox: loads each form's art and draws one frame.
 // paintTower(ctx, tower, art, frame, layers[, robe]) draws on a 512 × 512 board with the tower's foot where the game puts it.
+import { FROST_FOOT, FROST_SCALE, FROST_TIP } from '../../src/frost-battle.ts';
 import { ARCHER_BOARD, ARCHER_CELL, ARCHER_SCALE, ARCHER_TIERS, ARCHER_WAIST } from '../../src/archer-battle.ts';
 import archerCrewUrl from '../../src/art/battle/archer-crew.webp';
 import archerTowersUrl from '../../src/art/battle/archer-animation.webp';
@@ -14,14 +15,13 @@ export const RELEASE_FRAME = { Archer: 4, Cannon: 2, 'Frost Spire': 4 };
 export function towerScale(tower) {
   if (tower.archerRow !== undefined) return { u: 1 / ARCHER_SCALE, foot: [256, ARCHER_TIERS[tower.archerRow].foot] };
   if (tower.cannonRow !== undefined) return { u: .83 / CANNON_SCALE, foot: [70 + .83 * 256, 18 + .83 * CANNON_ART[tower.cannonRow].foot] };
-  // ponytail: the Frost Spire art isn't in the game yet; it borrows the archer scale and a foot picked by eye (LLK-43)
-  return { u: 1 / ARCHER_SCALE, foot: [256, 480] };
+  return { u: 1 / FROST_SCALE, foot: [256, FROST_FOOT] };
 }
 export const ALL_LAYERS = { base: { checked: true }, crew: { checked: true }, weapon: { checked: true }, rail: { checked: true } };
 export const mageCell = 384;
 export const mageWaist = 278;
 export const mageSize = ARCHER_BOARD * ARCHER_TIERS[0].crew[0][2];
-export const MAGE_TIP = [338, 222]; // the staff crystal in the burst frame (frame 4) of the 384px crew cell
+export const MAGE_TIP = FROST_TIP;
 export const mageSheet = '../../docs/art/ice-mage-crew-sheet.png';
 export const [spireX, spireY, spireSize] = FROST_SPIRE.bounds;
 const spireScale = spireSize / FROST_SPIRE.sourceSize;
