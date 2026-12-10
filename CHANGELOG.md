@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-10 — Shortcuts and reduced motion (LLK-46)
+
+- `mockups/shell.js`, which every preview page loads, now handles Space (play or pause), ← → (step a frame), F (fire once) and ? (a shortcut sheet listing only what the page has). They are skipped while focus is in a text field, select or number box, and with Ctrl, Cmd or Alt held. Pages are found by their controls: `#play`, `#pause` or `[data-play]`; `#scrub` or the Previous/Next frame buttons; `#fire`.
+- With `prefers-reduced-motion`, Movement Pacing, Attack Pacing and the Battle Sandbox now start paused (Aldric Choreography and the Fields motion page already did).
+- **Checks:** typecheck, 194 tests, build. In the browser: Tower Animation's Space, arrows, F and ? worked, and Movement Pacing's Space and ? worked.
+- **Known limits:** reduced motion was not tried with the OS setting on. Pages with two lanes step only the first lane. Enemy Sprites has several cards and only its first card answers Space.
+
 ## 2026-12-10 — Shareable view links (LLK-45)
 
 - Tower Animation keeps the whole view in the URL hash: tower, enemy, enemy position, frame, stage background, hidden layers, robe and range ring. A "Copy link to this view" button next to the stage background switch writes the hash and copies the link. Old `#tower-id` and `#ice-mage-*` links still open.

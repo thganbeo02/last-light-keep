@@ -70,3 +70,11 @@ body.ws { margin: 0; background: var(--ws-bg); }
 .ws-stage-switch button[aria-pressed=true] { background: var(--ws-pressed); }
 
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+
+.ws-keys { border: 1px solid var(--ws-line); border-radius: 12px; background: var(--ws-bg); color: var(--ws-text); padding: 16px 22px; }
+.ws-keys::backdrop { background: #0009; }
+.ws-keys h2 { margin: 0 0 10px; font-size: 1rem; color: var(--ws-gold); }
+.ws-keys dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0; }
+.ws-keys dd { margin: 0; }
+.ws-keys kbd { padding: 1px 7px; border: 1px solid var(--ws-line); border-radius: 5px; background: var(--ws-pressed); }
+.ws-keys p { margin: 12px 0 0; color: var(--ws-muted); font-size: .85em; }

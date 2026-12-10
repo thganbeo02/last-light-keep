@@ -25,7 +25,7 @@ const $ = selector => document.querySelector(selector);
 const play = $('#play');
 const playback = $('#playback');
 const images = new Map();
-let playing = true;
+let playing = !matchMedia('(prefers-reduced-motion: reduce)').matches; // reduced motion: start paused
 
 function imageFor(url) {
   if (!images.has(url)) { const image = new Image(); image.src = url; images.set(url, image); }
@@ -158,6 +158,7 @@ const lanes = [makeLane('A', 'v2', 1.4), makeLane('B', 'v2', aldric.rate), makeL
 Object.values(VERSIONS).forEach(v => imageFor(v.url));
 imageFor(orc.url);
 
+play.textContent = playing ? 'Pause' : 'Play';
 play.addEventListener('click', () => { playing = !playing; play.textContent = playing ? 'Pause' : 'Play'; });
 $('#hurt').addEventListener('click', () => lanes.forEach(lane => { lane.hurtAt = lane.time; }));
 $('#restart').addEventListener('click', () => lanes.forEach(lane => { lane.time = 0; }));

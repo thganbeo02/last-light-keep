@@ -29,7 +29,7 @@ const board = Object.assign(document.createElement('canvas'), { width: size, hei
 const walkImg = Object.fromEntries(Object.entries(ENEMY_WALKS).map(([k, w]) => { const i = new Image(); i.src = w.url; return [k, i]; }));
 const painted = MAPS.map((m, i) => [m, i]).filter(([m]) => m.painted && PLATE_URL[m.key]);
 
-let mapIdx, plate, g, t, pad = null, acc = 0, last = performance.now(), paused = false, s = 10;
+let mapIdx, plate, g, t, pad = null, acc = 0, last = performance.now(), paused = matchMedia('(prefers-reduced-motion: reduce)').matches, s = 10;
 let volley = { slots: new Set([0]), sides: [], at: -1e9 }, aim = { heading: 0, nextStep: null, shot: -1e9 }, muzzles = new Map();
 let shots = [], prevX = new Map(), idleAt = -1, castAt = -1e9, form, art = null;
 
@@ -200,4 +200,5 @@ for (const id of ['form', 'aim', 'wave']) $(id).addEventListener('change', resta
 $('restart').addEventListener('click', restart);
 $('pause').addEventListener('click', () => { paused = !paused; $('pause').textContent = paused ? 'Play' : 'Pause'; });
 addEventListener('resize', resize);
+$('pause').textContent = paused ? 'Play' : 'Pause';
 resize(); loadMap(); requestAnimationFrame(frame);

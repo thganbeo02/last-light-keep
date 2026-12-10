@@ -39,7 +39,7 @@ const playback = $('#playback');
 const direction = $('#direction');
 const images = new Map();
 const trackLength = 8;
-let playing = true;
+let playing = !matchMedia('(prefers-reduced-motion: reduce)').matches; // reduced motion: start paused
 
 function imageFor(url) {
   if (!images.has(url)) {
@@ -264,6 +264,7 @@ function makeHeightLineup() {
 }
 
 makeHeightLineup();
+setPlaying(playing);
 play.addEventListener('click', () => setPlaying(!playing));
 $('#restart').addEventListener('click', () => lanes.forEach(lane => { lane.time = 0; }));
 let previous;

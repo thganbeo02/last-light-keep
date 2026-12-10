@@ -23,3 +23,38 @@ if (here) {
     bar.replaceChildren(home, sep(), section, sep(), title, badge);
   }
 }
+
+// ---- shortcuts, the same on every preview page: Space plays and pauses, ← → step frames, F fires once, ? lists them.
+// A page opts in by having the controls: #play (or #pause, or [data-play]), #scrub or Previous/Next frame buttons, and #fire. Missing ones are skipped and left off the sheet.
+const find = {
+  play: () => document.querySelector('#play, #pause, [data-play]'),
+  step: () => document.getElementById('scrub') ?? document.querySelector('[aria-label="Next frame"]'),
+  fire: () => document.getElementById('fire'),
+};
+const rows = [
+  ['play', 'Space', 'Play or pause'], ['step', '← →', 'Step one frame back or forward'], ['fire', 'F', 'Fire once'],
+];
+const sheet = Object.assign(document.createElement('dialog'), { className: 'ws-keys' });
+sheet.setAttribute('aria-label', 'Keyboard shortcuts');
+addEventListener('keydown', ev => {
+  if (ev.metaKey || ev.ctrlKey || ev.altKey || ev.target.closest?.('input:not([type=range]), textarea, select, [contenteditable]')) return;
+  const key = ev.key.toLowerCase();
+  if (key === '?') {
+    const list = rows.filter(([id]) => find[id]()).concat([['help', '?', 'This sheet']]);
+    sheet.innerHTML = `<h2>Keyboard shortcuts</h2><dl>${list.map(([, k, text]) => `<dt><kbd>${k}</kbd></dt><dd>${text}</dd>`).join('')}</dl><p>Esc closes. Shortcuts pause while you type in a field.</p>`;
+    if (!sheet.isConnected) document.body.append(sheet);
+    if (!sheet.open) sheet.showModal();
+    return;
+  }
+  const act = key === ' ' ? 'play' : key === 'f' ? 'fire' : key === 'arrowleft' || key === 'arrowright' ? 'step' : null;
+  const el = act && find[act]();
+  if (!el || el.disabled) return;
+  if (act === 'step' && el.type !== 'range') (document.querySelector(`[aria-label="${key === 'arrowright' ? 'Next' : 'Previous'} frame"]`) ?? el).click();
+  else if (act === 'step') {
+    if (ev.target === el) return; // the slider already steps itself
+    el.value = Number(el.value) + (key === 'arrowright' ? 1 : -1);
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  } else if (ev.target.closest?.('button, a') && act === 'play') return; // Space on a focused button presses it
+  else el.click();
+  ev.preventDefault();
+});
