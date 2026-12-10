@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-10 — Shareable view links (LLK-45)
+
+- Tower Animation keeps the whole view in the URL hash: tower, enemy, enemy position, frame, stage background, hidden layers, robe and range ring. A "Copy link to this view" button next to the stage background switch writes the hash and copies the link. Old `#tower-id` and `#ice-mage-*` links still open.
+- **Checks:** typecheck, 194 tests, build. A link with cannon-3, brute, a moved enemy, frame 2, Battlefield, rail and crew hidden and the ring off reopened with every one of those restored; copying again gave the same hash.
+- **Known limits:** the Battle Sandbox has no link yet, and the copy relies on the browser clipboard (it falls back to a note to copy the address bar).
+
 ## 2026-12-10 — Frost Spire numbers move into src (LLK-43)
 
 - `src/frost-battle.ts` now holds the Frost Spire's scale (the archer's, since the art sits on the archer board), its foot (470, the lowest opaque row of all three levels, measured; the old 480 was picked by eye) and the staff tip. The Workshop's `paint.js` imports them, so the `ponytail:` note is gone. The muzzle height already came from `MUZZLE_Y.frost`.

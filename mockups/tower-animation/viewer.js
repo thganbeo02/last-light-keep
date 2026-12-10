@@ -27,7 +27,7 @@ const RANGE = { 'arrow-a': 11, 'cannon-a': 12, 'cannon-b': 4.5 };
 const RING = { arrow: '#3f8f3f', cannon: '#4a4f5a', frost: '#5fd0ff' };
 const GROUND_Y = 1.05, LIFT = .8; // world y of the road, and screen height per world y (the game's H3)
 let shot = null;
-let selected, art, sequence, frame = 0, elapsed = 0, pending = 0, last = null, once = false;
+let openFrame = 0, selected, art, sequence, frame = 0, elapsed = 0, pending = 0, last = null, once = false;
 
 function show(src, label) {
   const img = new Image(); img.src = src; img.alt = label;
@@ -267,7 +267,7 @@ async function select(tower) {
     prompts.addEventListener('click', () => showText('Art prompts and layer layout', 'prompts.md'));
     $('links').append(prompts);
     play.disabled = fire.disabled = scrub.disabled = false;
-    draw(0);
+    atFrame(Math.min(openFrame, sequence.length - 1)); openFrame = 0; // a link opens on its frame, once
   } catch {
     if (selected === tower) { $('error').hidden = false; $('pose').textContent = 'Unavailable'; }
   }
@@ -321,9 +321,30 @@ robe.addEventListener('change', () => {
   draw(frame);
 });
 Object.values(toggles).forEach(box => box.addEventListener('change', () => draw(frame)));
-let initialId = location.hash.slice(1);
+// The whole view lives in the URL hash: #tower=…&enemy=…&dx=…&dz=…&frame=…&stage=…&hide=layer,…&robe=…&ring=0. A bare #id still opens that tower.
+const viewHash = () => new URLSearchParams({
+  tower: selected.id, enemy: target.kind, dx: target.dx.toFixed(2), dz: target.dz.toFixed(2), frame, stage: $('stage-box').dataset.stage,
+  hide: Object.entries(toggles).filter(([, box]) => !box.checked).map(([key]) => key).join(','), robe: robe.value, ring: $('ring').checked ? 1 : 0,
+}).toString();
+const hash = location.hash.slice(1), params = new URLSearchParams(hash.includes('=') ? hash : { tower: hash });
+let initialId = params.get('tower');
 if (initialId === 'ice-mage-blue' || initialId === 'ice-mage-silver') {
   if (initialId === 'ice-mage-silver') robe.value = '1';
   initialId = 'frost-1';
 }
+if (params.has('enemy')) { target.kind = params.get('enemy'); $('enemy').value = target.kind; }
+if (params.has('dx')) { target.dx = Number(params.get('dx')); target.dz = Number(params.get('dz')); }
+if (params.has('robe')) robe.value = params.get('robe');
+if (params.has('ring')) $('ring').checked = params.get('ring') !== '0';
+for (const key of (params.get('hide') ?? '').split(',')) if (toggles[key]) toggles[key].checked = false;
+if (params.has('stage')) {
+  $('stage-box').dataset.stage = params.get('stage');
+  document.querySelectorAll('[data-stage-set]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.stageSet === params.get('stage'))));
+}
+openFrame = Number(params.get('frame')) || 0;
+$('copy-link').addEventListener('click', async () => {
+  location.hash = viewHash();
+  try { await navigator.clipboard.writeText(location.href); $('copy-link').textContent = 'Link copied'; } catch { $('copy-link').textContent = 'Copy failed: copy the address bar'; }
+  setTimeout(() => { $('copy-link').textContent = 'Copy link to this view'; }, 1800);
+});
 select(TOWER_ART.find(tower => tower.id === initialId) ?? TOWER_ART[0]);
