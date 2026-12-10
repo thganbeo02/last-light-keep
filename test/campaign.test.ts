@@ -5,13 +5,14 @@ import { MAPS } from "../src/content/maps.ts";
 describe("campaign progression", () => {
   const indexOf = (id: string) => LEVELS.findIndex((level) => level.id === id);
 
-  it("uses a single-lane Millbrook tutorial and a separate planned Fields battle", () => {
+  it("uses a single-lane Millbrook tutorial and a separate Fields battle", () => {
     expect(LEVELS[0]).toMatchObject({ id: "1-1", name: "Millbrook Lane", map: "mill" });
     expect(MAPS.find((map) => map.key === "mill")?.paths).toHaveLength(1);
-    expect(LEVELS[1]).toMatchObject({ id: "1-2", name: "Millbrook Fields", map: null });
+    expect(LEVELS[1]).toMatchObject({ id: "1-2", name: "Millbrook Fields", map: "fields" });
     expect(campaignLevelState(indexOf("1-3"), {})).toBe("locked");
-    expect(campaignLevelState(indexOf("1-2"), { mill: 1 })).toBe("soon");
-    expect(campaignLevelState(indexOf("1-3"), { mill: 1 })).toBe("open");
+    expect(campaignLevelState(indexOf("1-2"), { mill: 1 })).toBe("open");
+    expect(campaignLevelState(indexOf("1-3"), { mill: 1 })).toBe("locked");
+    expect(campaignLevelState(indexOf("1-3"), { mill: 1, fields: 1 })).toBe("open");
   });
 
   it("uses the previous playable battle as the gate and honors saved wins by map key", () => {

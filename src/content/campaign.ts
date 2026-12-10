@@ -44,10 +44,11 @@ export const LEVELS = [
     id: "1-2",
     area: 0,
     name: "Millbrook Fields",
-    map: null,
+    map: "fields",
     x: 20,
     y: 82,
     story: "The levy sends a second party through the orchards. Hold both approaches while Hessa’s neighbors move the remaining seed sacks to safety.",
+    victory: "The neighbors’ sacks are on the road to the Keep. Every farm in Millbrook will plant this spring.",
   },
   {
     id: "1-3",

@@ -344,6 +344,63 @@ export const MAPS = [
       "15": 2,
     },
   },
+  // Appended, not inserted: the 3.x maps above keep their indices (test/fixtures/maps-3x.json, test/baseline.json).
+  {
+    key: "fields",
+    name: "Millbrook Fields",
+    theme: "meadow",
+    waves: 8,
+    gold: 280, // first pass, before Aldric and the wave tuning (see docs/TUTORIAL.md)
+    hpBase: 1,
+    growth: [1.18, 1.36],
+    plots: 10,
+    castle: [44, 17],
+    // the grid roads under the painting: only the engine's tile grid reads these
+    paths: [
+      [[0, 28], [10, 28], [10, 24], [18, 24], [18, 21], [33, 21], [33, 18], [45, 18]],
+      [[14, 0], [14, 10], [18, 10], [18, 21], [33, 21], [33, 18], [45, 18]],
+    ],
+    // Traced from src/art/battle/millbrook-fields.webp (64 × 36 tiles; the 46 × 32 board starts 9 tiles in and 2 down).
+    // The west road (lane 0) and the north road over the brook (lane 1) meet at the Y-junction near (22, 21), then
+    // share the road east over the second bridge and off the board. From wave `split`, the north road opens.
+    painted: {
+      split: 3,
+      lanes: [
+        [
+          [-9.5, 28.2], [-4, 28.25], [1, 28.05], [6, 27.15], [10, 26.15], [12, 25.15], [15, 23.95], [18, 22.5],
+          [20, 21.75], [22, 21.2], [25, 21.2], [27, 21.85], [29, 22.4], [31, 22.2], [33, 22], [37, 21.3], [38, 21.45],
+          [40, 20.2], [42, 19.45], [44, 17.8], [46, 17.05], [48, 16.45], [50, 16.2],
+        ],
+        [
+          [8.8, -2.6], [10.8, -0.4], [11.75, 1.2], [12.6, 2.8], [12.8, 4.4], [13.7, 6], [14.45, 7.6], [14.9, 9.2],
+          [16, 10], [16.9, 12], [17.7, 14.8], [18.45, 15.6], [19.1, 16.4], [19.95, 17.2], [20.85, 18], [21.2, 18.8],
+          [21.6, 20], [22, 21.2], [25, 21.2], [27, 21.85], [29, 22.4], [31, 22.2], [33, 22], [37, 21.3], [38, 21.45],
+          [40, 20.2], [42, 19.45], [44, 17.8], [46, 17.05], [48, 16.45], [50, 16.2],
+        ],
+      ],
+      // the centres of the painted ovals, under each signboard
+      pads: [
+        [5.8, 24.35], [12.95, 28.75], [16.85, 19.35], [9.4, 5.45], [18.85, 7.95], [21.8, 25.75], [26.5, 14.95],
+        [27.8, 25.85], [37.75, 17.7], [42.1, 23.5],
+      ],
+    },
+    liquid: null,
+    village: [0, 0, -1, -1], // none
+    hills: 0.5,
+    // first pass; tune with the bot once Aldric and Militia Call are in
+    script: [
+      { runner: 5 },
+      { runner: 6, soldier: 2 },
+      { runner: 7, soldier: 2 },
+      { runner: 7, soldier: 3 },
+      { runner: 8, soldier: 3 },
+      { runner: 8, soldier: 4 },
+      { runner: 9, soldier: 4 },
+      { runner: 10, soldier: 5 },
+    ],
+    units: { runner: [1, 0, 0], soldier: [2, 0, 0] },
+    bosses: {},
+  },
 ];
 
 export const LIQ = {

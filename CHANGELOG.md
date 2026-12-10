@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-10 — Millbrook Fields on its painted map (LLK-15)
+
+- **1-2 is playable:** Millbrook Fields gets its painted plate (`src/art/battle/millbrook-fields.webp`, from `docs/art/map-direction/millbrook-fields-1-2-painted-terrain.png`). The west and north roads meet at a Y-junction and share one road east. The north road opens at wave 3. The 10 painted pads are the build spots. Roads and pads were traced from the plate's road and pad colours, not by eye.
+- **Painted maps by data:** any map with `painted` is a painted battle (`state.ts`), and `flat.js` picks its plate by map key. The new map is appended to `MAPS`, so the 3.x maps keep their indices; the map test and `npm run sim` now cover only maps with a 3.x baseline.
+- **Progression:** 1-2 opens after 1-1, and 1-3 now needs a 1-2 win.
+- **Checks:** tests, typecheck and `git diff --check` passed. In the browser pane, a wave walked both roads, crossed both bridges and the junction, and leaks cost castle health.
+- **Known limits:** waves (8) and gold (280) are a placeholder (LLK-17). Aldric and all spells appear by default until LLK-16 and LLK-18. No 1-2 tutorial or dialogue yet.
+
 ## 2026-12-10 — Millbrook polish: nags, tower build, one set of roads, wander, view options
 
 - **Nags:** Hessa stops nagging once the player has built a third tower or a second Archer (`towers <= 2` in `nagFor`).

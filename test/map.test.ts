@@ -17,7 +17,8 @@ describe('map geometry matches the 3.x game exactly', () => {
       expect(fnv(Array.from(g.tiles).join(''))).toBe(want.tileHash);
     });
   });
-  it('covers every built map', () => expect(live.maps.map(m => m.key)).toEqual(MAPS.map(m => m.key)));
+  // maps built after 3.x (Millbrook Fields) are appended, so the 3.x ones keep their indices
+  it('covers every 3.x map', () => expect(live.maps.map(m => m.key)).toEqual(MAPS.slice(0, live.maps.length).map(m => m.key)));
 });
 
 describe('path math', () => {

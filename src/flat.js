@@ -9,11 +9,12 @@ import { CANNON_ART, CANNON_BOARD, CANNON_CELL, CANNON_SCALE, CANNON_VIEWS, GUNN
 import archerTowersUrl from './art/battle/archer-animation.webp';
 import archerCrewUrl from './art/battle/archer-crew.webp';
 import millbrookUrl from './art/battle/millbrook-lane.webp';
+import fieldsUrl from './art/battle/millbrook-fields.webp';
 import { ENEMY_HEIGHT_DIVISOR, ENEMY_WALKS as enemyWalkArt } from './enemy-walks.js';
 import { BATTLE_ART_PIXELS_PER_TILE as S, ENEMY_HEIGHT, HERO_ART_HEIGHT, UNIT_SCALE } from './battle-unit-scale.js';
 
-const millbrook = new Image();
-millbrook.src = millbrookUrl;
+// each painted battle's plate, by map key; all share Millbrook Lane's 64 × 36-tile framing
+const PLATES = Object.fromEntries(Object.entries({ mill: millbrookUrl, fields: fieldsUrl }).map(([key, url]) => { const img = new Image(); img.src = url; return [key, img]; }));
 const archerTowers = new Image();
 archerTowers.src = archerTowersUrl;
 const archerCrew = new Image();
@@ -485,14 +486,14 @@ export function makeFlat(after) {
       const dpr = Math.min(devicePixelRatio, 2), w = innerWidth, h = innerHeight;
       if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
       time += dt;
-      const painted = G.wideRoad && millbrook.naturalWidth;
+      const plate = PLATES[G.def.key], painted = G.wideRoad && plate?.naturalWidth;
       if (!painted && G.def.key !== groundKey) { ground = paintStatic(G); groundKey = G.def.key; }
       ctx = c2; th = TH[G.def.theme] || TH.meadow; ink = th.ink;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = G.wideRoad ? '#24301d' : th.g[0]; ctx.fillRect(0, 0, w, h);
       const [x0, y0] = toScreen(-W / 2, -H / 2), [x1, y1] = toScreen(W / 2, H / 2), k = (x1 - x0) / W, f = k / S;
       if (painted) {
         ctx.imageSmoothingQuality = 'high';
-        drawMillbrookGround(millbrook, x0, y0, k, w, h);
+        drawMillbrookGround(plate, x0, y0, k, w, h);
         ctx.imageSmoothingQuality = 'low';
       }
       else ctx.drawImage(ground, x0, y0, x1 - x0, y1 - y0);

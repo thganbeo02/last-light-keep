@@ -105,6 +105,16 @@ describe('waves', () => {
     expect(game({ map: 1, wideRoad: true }).wideRoad).toBe(false);
     expect(game({ mode: 'watch' }).wideRoad).toBe(false);
   });
+  it('Millbrook Fields plays on its painting: two roads that meet, and pads clear of both', () => {
+    const fi = MAPS.findIndex(m => m.key === 'fields'), g = game({ map: fi, wideRoad: true }), P = MAPS[fi].painted!;
+    expect(g.wideRoad).toBe(true);
+    expect(g.map.paths).toHaveLength(2);
+    expect(P.lanes[0].at(-1)).toEqual(P.lanes[1].at(-1)); // one exit
+    expect(g.spots).toHaveLength(P.pads.length);
+    for (const spot of g.spots) {
+      expect(Math.min(...g.map.samples.map(p => Math.hypot(spot.x - p.x, spot.z - p.z)))).toBeGreaterThan(2.2);
+    }
+  });
   it('all three Millbrook lanes advance through every bend without doubling back', () => {
     const g = game({ wideRoad: true }), path = g.map.paths[0];
     const enemies = [-0.94, 0, 0.94].map(lane => spawnEnemy(g, 'runner', 0, 0, lane));

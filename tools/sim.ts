@@ -115,9 +115,10 @@ export function compare(base: Run[], eng: Run[]): Verdict[] {
 
 if (process.argv[1]?.endsWith('sim.ts')) {
   const arg = (k: string) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : undefined; };
-  const runs = Number(arg('--runs') ?? 40), maps = (arg('--maps') ?? MAPS.map((_, i) => i).join(',')).split(',').map(Number);
-  if (process.argv.includes('--heroes')) { heroRuns(maps, runs, (arg('--difficulty') ?? 'normal') as Difficulty); process.exit(0); }
   const baseline = JSON.parse(readFileSync(new URL('../test/baseline.json', import.meta.url), 'utf8')) as { maps: Record<string, Run[]> };
+  // by default, the maps with a 3.x baseline (maps built since, like Millbrook Fields, have none)
+  const runs = Number(arg('--runs') ?? 40), maps = (arg('--maps') ?? MAPS.map((_, i) => i).filter(i => baseline.maps[i]).join(',')).split(',').map(Number);
+  if (process.argv.includes('--heroes')) { heroRuns(maps, runs, (arg('--difficulty') ?? 'normal') as Difficulty); process.exit(0); }
   let allOk = true;
   for (const m of maps) {
     const t0 = performance.now(), eng: Run[] = [];

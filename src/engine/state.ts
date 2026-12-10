@@ -93,7 +93,7 @@ export interface GameOptions { map: number; mode?: Mode; seed?: number; diff?: n
 
 export function makeGame(o: GameOptions): Game {
   const def = MAPS[o.map], liq = def.liquid as { kind: keyof typeof LIQ } | null;
-  const wideRoad = o.wideRoad === true && def.key === 'mill'; // the painted Millbrook, also for the title's Watch demo
+  const wideRoad = o.wideRoad === true && !!def.painted; // a painted battle (Millbrook Lane, Millbrook Fields), also for the title's Watch demo
   const map = buildMap(o.map, wideRoad);
   // The painted battle builds on the pads in its painting.
   const plots = wideRoad && def.painted
