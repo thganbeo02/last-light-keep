@@ -16,5 +16,6 @@ export const PAGES = [
   { href: 'battle-sandbox.html', title: 'Battle Sandbox', section: 'Towers', status: 'Tool', desc: 'A real wave walks past one tower: targets, cooldowns and shot timing from the engine.', stage: '#3f5566', mark: 'B' },
   { href: 'road-editor.html', title: 'Road Editor', section: 'Tools', status: 'Tool', desc: 'Draw and tune the painted lanes.', stage: '#3f5566', mark: 'R' },
   { href: 'tutorial-polish.html', title: 'Tutorial Polish', section: 'UI studies', status: 'Study', desc: 'Before and after sketches for the dialogue card, tips, countdown and messages.', stage: '#4a3d2c', mark: 'U' },
+  { href: 'tower-almanac.html', title: 'Tower Almanac', section: 'UI studies', status: 'Study', desc: 'The Almanac tower page as a League wiki box per form: art and words, a stat column per level or rank, and Level 4 abilities.', stage: '#4a3d2c', mark: 'W' },
   { href: 'new-enemy-card.html', title: 'New Enemy Card', section: 'UI studies', status: 'Study', desc: 'Wanted poster, field journal and herald plaque.', stage: '#4a3d2c', mark: 'C' },
 ];
