@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { easeTutorView, enemyPips, enemyTraits, nagFor, newEnemies, nextStep, STEPS, TUTOR_PAN_SECONDS, tutorPanView, type Snap } from '../src/tutorial.ts';
+import { easeTutorView, enemyPips, enemyTraits, nagFor, newEnemies, newTowers, nextStep, STEPS, TUTOR_PAN_SECONDS, tutorPanView, type Snap } from '../src/tutorial.ts';
 import { ED } from '../src/content/enemies.ts';
+import { UNLOCKS } from '../src/content/campaign.ts';
 import { SCENES } from '../src/content/dialogue.ts';
 
 const snap = (o: Partial<Snap> = {}): Snap => ({
@@ -104,5 +105,20 @@ describe('Hessa nags', () => {
     expect(nagFor({ ...s, freePlots: 0 }, 0)).toBeNull();
     expect(nagFor({ ...s, types: ['arrow', 'cannon', 'drum'], towers: 3 }, 0)).toBeNull();
     expect(nagFor({ ...s, towers: 3 }, 0)).toBeNull(); // a second Archer counts
+  });
+});
+
+describe('new-tower notices', () => {
+  const at12 = UNLOCKS[1].towers; // what 1-2 unlocks
+  it('introduces Frost and Tesla at 1-2: the tutorial taught only the Archer and Cannon', () => {
+    expect(newTowers(at12, new Set(), false)).toEqual(['frost', 'tesla']);
+  });
+  it('introduces nothing in the tutorial battle, and each tower once per save', () => {
+    expect(newTowers(UNLOCKS[0].towers, new Set(), true)).toEqual([]);
+    expect(newTowers(at12, new Set(['tower.frost']), false)).toEqual(['tesla']);
+    expect(newTowers(at12, new Set(['tower.frost', 'tower.tesla']), false)).toEqual([]);
+  });
+  it('shows at most three at once (testing mode opens every tower)', () => {
+    expect(newTowers(UNLOCKS[4].towers, new Set(), false)).toEqual(['frost', 'tesla', 'flame']);
   });
 });

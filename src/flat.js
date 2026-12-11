@@ -527,7 +527,7 @@ export function makeFlat(after) {
         if (aim && G.time - aim.shot >= .175) {
           turnCannon(aim, t.target?.alive && t.stunT <= 0 ? headingTo(t, t.target) : null, G.time);
         }
-        at(t.x, t.z + .3, () => tower(t, time, G.wideRoad, archerShots.get(t), G.time, aim));
+        at(t.x, t.z + (G.def.painted?.towerZ ?? .3), () => tower(t, time, G.wideRoad, archerShots.get(t), G.time, aim));
         const art = archerArt(t);
         hit(t, t.x, t.z + .3, aim ? 112 : art?.width ?? 94, art?.height ?? 128);
       } });

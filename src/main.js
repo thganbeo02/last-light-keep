@@ -4,7 +4,7 @@ import aldricSelectArt from './art/heroes/aldric-select.jpg';
 import { pick, clamp, smooth } from './utils.js';
 import PATCHES from './patches.json';
 import { mergeSave as mergeSaves } from './save.ts';
-import { enemyPips, enemyTraits, nagFor, needsAck, newEnemies, nextStep, PAN_ROUTES, TUTOR_PAN_SECONDS, easeTutorView, tutorPanView } from './tutorial.ts';
+import { enemyPips, enemyTraits, nagFor, needsAck, newEnemies, newTowers, nextStep, PAN_ROUTES, TUTOR_PAN_SECONDS, easeTutorView, tutorPanView } from './tutorial.ts';
 import { SCENES, SPEAKERS } from './content/dialogue.ts';
 import { smoothPath as roadPoint, W, H } from './engine/map.ts';
 import { makeFlat } from './flat.js';
@@ -1678,9 +1678,9 @@ TUTS.mire = [
 const tut = { i: 0, shown: -1, t: 0 };
 function tutReset() { tut.i = 0; tut.shown = -1; tut.t = 0; $('tut').hidden = true; $('tut').querySelector('.tut-k').textContent = 'Tip'; $('tutOk').hidden = false; $('tutOk').textContent = 'Got it'; }
 function tutTick(dt) {
-  talkTick(dt); wantedTick();
+  talkTick(dt); wantedTick(); ntTick();
   if (tutorOn()) { tutorTick(dt); return; }
-  document.body.classList.remove('tut-lock', 'tut-wave', 'tut-dim', 'tut-build', 'tut-quiet', 'tut-basic'); delete document.body.dataset.tutBuild; tutor.pan = tutor.flow = null; tutFlow.hidden = true;
+  document.body.classList.remove('tut-lock', 'tut-wave', 'tut-dim', 'tut-build', 'tut-quiet', 'tut-basic'); delete document.body.dataset.tutBuild; tutor.pan = tutor.flow = null; tutorFlowTick(dt); // the Send wave preview's chevrons, on every map
   const TL = TUTS[MAP.key], on = TL && game.mode === 'play' && game.state === 'play' && !game.paused;
   if (!on) { if (!$('tut').hidden && game.state !== 'play') $('tut').hidden = true; return; }
   const step = TL[tut.i]; if (!step) return;
@@ -1717,6 +1717,7 @@ function tutorStart() {
   if (replay) tutor.replay = false;
   tutor.learned = new Set(replay ? [] : loadSave().learned || []); tutor.acked.clear(); tutor.nags = 0; tutor.nag = null;
   tutor.step = tutor.pan = tutor.flow = null; tutor.hold = false; tutPtr.hidden = tutFlow.hidden = true; talkClose(); wanted.q.length = 0; wantedClose();
+  ntClose(); notice.q = game.mode === 'play' ? newTowers(game.gate.towers, tutor.learned, MAP.key === 'mill') : [];
   document.body.classList.remove('tut-lock', 'tut-wave', 'tut-dim', 'tut-build', 'tut-quiet', 'tut-basic'); delete document.body.dataset.tutBuild;
 }
 function tutorLearn(ids) {
@@ -1940,7 +1941,7 @@ function wantedShow(i) {
   $('wnList').querySelectorAll('button').forEach((b, k) => b.setAttribute('aria-selected', k === i));
 }
 function wantedTick() {
-  if (wanted.open || !wanted.q.length || talk.id || game.state !== 'play') return; // a dialogue scene due now plays first
+  if (wanted.open || notice.open || !wanted.q.length || talk.id || game.state !== 'play') return; // a dialogue scene due now plays first
   const g = wanted.open = wanted.q.shift(), many = g.length > 1;
   tutorLearn(g.map(t => 'enemy.' + t));
   $('wnList').innerHTML = g.map((t, k) => `<button type="button" role="tab" data-k="${k}"><i style="background-image:url(${almEArt(t)})"></i><span><b>${ED[t].title}</b><small>${enemyTraits(enemyPips(ED[t]))}</small></span></button>`).join('');
@@ -1958,6 +1959,29 @@ addEventListener('keydown', e => {
   else if (['Space', 'Enter', 'Escape'].includes(e.code) && !(e.target instanceof HTMLButtonElement && e.target.dataset.k && e.code !== 'Escape')) wantedClose();
   else return;
   e.preventDefault(); e.stopImmediatePropagation();
+}, true);
+// ---- the new-tower notices: as a battle starts, each tower it introduces (newTowers in tutorial.ts) gets a pinned
+// parchment notice; one card holds them all and pauses the battle. Shown towers go in save.learned as tower.<type>.
+const notice = { q: [], open: null };
+const NT_LINE = {
+  arrow: ['Quick arrows, and it can shoot down bats.', 'Hits bats'], cannon: ['Shells that burst among packed enemies.', 'Splash'],
+  frost: ['Fires ice shards that slow enemies down.', 'Slows'], tesla: ['Throws lightning from enemy to enemy.', `Chains to ${TT.tesla.chain}`],
+  flame: ['Sprays fire that leaves enemies burning.', 'Burns'], barracks: ['Sends soldiers to block the road.', 'Blocks'],
+  drum: ['Makes the towers around it fire faster.', 'Support'],
+};
+function ntTick() {
+  if (notice.open || !notice.q.length || talk.id || wanted.open || game.state !== 'play') return; // a dialogue scene plays first
+  const g = notice.open = notice.q; notice.q = [];
+  tutorLearn(g.map(t => 'tower.' + t));
+  $('ntHead').textContent = g.length > 1 ? `${['', '', 'Two', 'Three'][g.length]} new towers!` : 'A new tower!';
+  $('ntCards').innerHTML = g.map((t, k) => { const [line, tag] = NT_LINE[t] || [TINFO[t].desc, '']; return `<div class="nt-card" style="--tilt:${[-2.5, 2, -1.5][k]}deg"><span class="wn-nail" aria-hidden="true"></span><div class="nt-paper"><div class="nt-k">New tower</div><h3>${TT[t].name}</h3><img alt="" src="${almArt(t, 1)}"><p>${line}</p><div class="nt-chips"><span>${TT[t].cost} gold</span>${tag ? `<span>${tag}</span>` : ''}</div></div></div>`; }).join('');
+  $('newTw').hidden = false; $('ntOk').focus();
+}
+function ntClose() { notice.open = null; $('newTw').hidden = true; }
+$('ntOk').addEventListener('click', ntClose);
+addEventListener('keydown', e => {
+  if (!notice.open || !['Space', 'Enter', 'Escape'].includes(e.code)) return;
+  ntClose(); e.preventDefault(); e.stopImmediatePropagation();
 }, true);
 // The win and loss scenes play once, before the end card.
 function endScene() {
@@ -1999,8 +2023,9 @@ function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(.05, (now - last) / 1000); last = now;
   FLAT.canvas.hidden = !wmapEl.hidden;
+  routeDbg.style.display = wmapEl.hidden && game.mode === 'play' ? '' : 'none'; // the traces belong to the battle view only
   if (!wmapEl.hidden) return; // world map open: the battle waits
-  const held = (tutor.hold && tutorOn() || !!wanted.open) && !game.paused;
+  const held = (tutor.hold && tutorOn() || !!wanted.open || !!notice.open) && !game.paused;
   const sub = game.paused || held ? 0 : game.mode === 'play' ? game.speed : 1;
   if (held) tutorHoldStep();
   for (let k = 0; k < sub; k++) updateGame(dt);
@@ -2041,5 +2066,5 @@ window.__barrStats = (ids = []) => { SKILL_VIEW = { skills: new Set(ids) }; cons
 window.__drumStats = (ids = []) => { SKILL_VIEW = { skills: new Set(ids) }; const out = {}; for (const k of [1, 2, 3]) out[k] = drumStat(k); for (const k of ['a', 'b']) for (const R of [1, 2, 3]) out[k + R] = drumStat(k, R); SKILL_VIEW = null; return out; };
 // plays one whole Watch mode battle on map i as fast as possible and reports how it ended: the simulator baseline
 window.__g = () => ({ gold: game.gold, wave: game.wave, towers: towers.map(t => t.type + t.lvl).join(' '), hp: game.hp, state: game.state, en: enemies.length });
-window.__step = n => { for (let i = 0; i < n; i++) { tutTick(1 / 30); if ((tutor.hold && tutorOn() || wanted.open) && !game.paused) { tutorHoldStep(); continue; } updateGame(1 / 30); } return game.state + ' ' + game.wave + ' ' + game.hp; };
+window.__step = n => { for (let i = 0; i < n; i++) { tutTick(1 / 30); if ((tutor.hold && tutorOn() || wanted.open || notice.open) && !game.paused) { tutorHoldStep(); continue; } updateGame(1 / 30); } return game.state + ' ' + game.wave + ' ' + game.hp; };
 window.__probe = secs => { const s = performance.now(); for (let i = 0; i < secs * 30; i++) { updateGame(1 / 30); if (game.state !== 'play') break; } return { wave: game.wave, hp: game.hp, gold: game.gold, towers: towers.map(t => t.type[0] + t.lvl).join(' '), defeated: game.defeated, enemies: enemies.length, state: game.state, ms: performance.now() - s }; };

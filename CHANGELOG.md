@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-11 — Tower specialisation design and new-tower notices
+
+- **Design (`docs/MVP.md`):** Level 4 specialisations offer three abilities, each tower buys two; War Council sidegrade proposal and groups (Watch, Foundry, Hearthkeepers); Archer, Frost and Cannon balance; default and reserve abilities for Longbow, Volley, Deep Freeze, Glacier Field, Siege Mortar and Scattergun. Numbers are playtest starting points; no engine or `src/content/` change.
+- **New-tower notice:** a parchment card pauses a battle's start for each tower it introduces (Frost and Tesla at 1-2), once per save (`newTowers`, `tower.<type>` in `save.learned`).
+- **Painted maps:** per-map `towerZ` for tower art, `wander` passed to cannon shell aim; route traces show only in battle.
+- **Checks:** typecheck, 194 tests, `git diff --check`.
+- **Known limits:** the notice card was not checked in the browser; the abilities are not implemented.
+
 ## 2026-12-10 — Shortcuts and reduced motion (LLK-46)
 
 - `mockups/shell.js`, which every preview page loads, now handles Space (play or pause), ← → (step a frame), F (fire once) and ? (a shortcut sheet listing only what the page has). They are skipped while focus is in a text field, select or number box, and with Ctrl, Cmd or Alt held. Pages are found by their controls: `#play`, `#pause` or `[data-play]`; `#scrub` or the Previous/Next frame buttons; `#fire`.

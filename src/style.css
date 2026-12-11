@@ -721,6 +721,28 @@ body:has(#wanted:not([hidden])) #tut,body:has(#wanted:not([hidden])) #tutPtr{vis
 #wnList b{display:block;font:400 15px var(--game-font)}#wnList small{font:400 11.5px var(--game-font);color:#e8d9b4;opacity:.85}
 #wnAll{width:100%;margin-top:6px;font:400 17px var(--game-font);padding:6px 0;border-radius:50px;border:3px solid #1d1006;background:#b0301a;color:#fff3d6;box-shadow:0 4px 0 #1d1006;cursor:pointer}
 @media (max-width:620px){#wanted .wn-wrap{flex-direction:column}.wn-side{margin:-6px 0 0;border:3px solid #1d1006;border-top:0;border-radius:0 0 12px 12px}}
+/* the new-tower notices: pinned parchment, one per tower a battle introduces (design A in the Tower unlocks canvas) */
+#newTw{inset:0;z-index:46;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;background:rgba(15,9,3,.6);font-family:var(--game-font);animation:wnFade .25s ease-out}
+#newTw[hidden]{display:none}
+#ntHead{margin:0;font:400 40px/1 var(--game-font);color:#f2b544;text-shadow:0 3px 0 #1d1006}
+#ntCards{display:flex;gap:44px;align-items:flex-start;flex-wrap:wrap;justify-content:center}
+.nt-card{--clip:polygon(0 2%,7% 0,38% 1.5%,66% 0,100% 2%,98.5% 34%,100% 71%,97.5% 100%,62% 98.5%,27% 100%,1% 98%,0 64%);position:relative;width:300px;transform:rotate(var(--tilt));animation:wnIn .35s cubic-bezier(.2,1.4,.4,1) backwards}
+.nt-card:nth-child(even){--clip:polygon(0 1%,31% 0,72% 2%,100% 0,98% 41%,100% 78%,99% 99%,70% 100%,34% 98%,0 100%,1.5% 58%,0 27%)}
+/* the shadow is a dark copy of the torn edge: a CSS filter here stops Chromium painting a rotated card's text */
+.nt-card::before{content:"";position:absolute;inset:8px -2px -8px 2px;background:#1d1006;clip-path:var(--clip)}
+.nt-card:nth-child(2){margin-top:24px;animation-delay:.1s}.nt-card:nth-child(3){animation-delay:.2s}
+.nt-card .wn-nail{position:absolute;top:-8px;left:50%;z-index:1;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:radial-gradient(#b0b4ba,#3a3a3a);border:2px solid #2a2d31}
+.nt-paper{display:flex;flex-direction:column;align-items:center;gap:6px;padding:24px 22px 20px;background:#f3e3bb;color:#3a2414;border:3px solid #4a2f14;text-align:center;clip-path:var(--clip);position:relative}
+.nt-k{font-size:14px;letter-spacing:.16em;text-transform:uppercase;color:#2f7a2a}
+.nt-paper h3{margin:0;font:400 30px/1 var(--game-font)}
+.nt-paper img{width:140px;height:140px;object-fit:contain}
+.nt-paper p{margin:0;font:400 15px/1.35 var(--game-font)}
+.nt-chips{display:flex;gap:8px;margin-top:4px}
+.nt-chips span{padding:3px 10px;background:#e8d3a0;border:2px solid #4a2f14;border-radius:14px 6px;font-size:14px}
+.nt-chips span+span{border-radius:6px 14px}
+#ntOk{font:400 20px var(--game-font);padding:8px 34px;border-radius:16px 8px;border:3px solid #1d1006;background:#2f7a2a;color:#fff;box-shadow:0 4px 0 #1d1006;cursor:pointer}
+body:has(#newTw:not([hidden])) #tut,body:has(#newTw:not([hidden])) #tutPtr{visibility:hidden}
+@media (prefers-reduced-motion:reduce){#newTw,.nt-card{animation:none}}
 @keyframes wnIn{from{opacity:0;transform:rotate(-6deg) scale(.85)}}
 @keyframes wnFade{from{opacity:0}}
 @media (prefers-reduced-motion:reduce){#wanted,#wanted .wn{animation:none}}

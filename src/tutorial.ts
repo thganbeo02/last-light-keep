@@ -137,6 +137,13 @@ export function enemyPips(e: { hp: number; speed: number; armor?: number; mr?: n
 export const newEnemies = (types: readonly string[], learned: ReadonlySet<string>, cap = 3) =>
   [...new Set(types)].filter(t => !learned.has('enemy.' + t)).slice(0, cap);
 
+/** The towers Millbrook's tutorial teaches by building them; every other tower gets a new-tower notice. */
+export const TUTOR_TOWERS = ['arrow', 'cannon'];
+/** The towers a battle introduces as it starts, in build-ring order: unlocked here, not taught by the tutorial and never
+ * introduced before (save.learned keeps tower.<type>), at most `cap`. The tutorial battle introduces none. */
+export const newTowers = (towers: readonly string[], learned: ReadonlySet<string>, tutorial: boolean, cap = 3) =>
+  tutorial ? [] : towers.filter(t => !TUTOR_TOWERS.includes(t) && !learned.has('tower.' + t)).slice(0, cap);
+
 /** A two- or three-word summary for the poster's Sighted list, from the same pips as its bars. */
 export function enemyTraits(rows: [string, number][]) {
   const p = Object.fromEntries(rows), out: string[] = [];
