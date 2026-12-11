@@ -2,6 +2,7 @@ import { ENEMY_WALKS } from '../../src/enemy-walks.js';
 import { ENEMY_CY } from '../../src/content/enemy-dims.ts';
 import { MUZZLE_Y } from '../../src/content/tower-dims.ts';
 import { TT } from '../../src/content/towers.ts';
+import { tStat, specStat } from '../../src/engine/towers.ts';
 import { BATTLE_ART_PIXELS_PER_TILE as TILE_ART, ENEMY_HEIGHT, UNIT_SCALE } from '../../src/battle-unit-scale.js';
 import { ARCHER_RELEASE, ARCHER_SCALE, ARCHER_TIERS, ARCHER_WAIST, ARCHER_BOARD } from '../../src/archer-battle.ts';
 import { CANNON_ART, CANNON_SCALE, cannonMuzzle } from '../../src/cannon-battle.ts';
@@ -15,6 +16,8 @@ const toggles = Object.fromEntries([...document.querySelectorAll('[data-layer]')
 const layerLabels = Object.fromEntries(['base', 'rail'].map(key => [key, toggles[key].nextElementSibling]));
 const allLayers = Object.fromEntries(Object.keys(toggles).map(key => [key, { checked: true }]));
 const play = $('play'), fire = $('fire'), scrub = $('scrub'), robe = $('robe');
+const formation = $('formation');
+const archerPreview = () => ({ recruited: formation.checked });
 const mageGif = '../../docs/art/ice-mage-cast.gif';
 const fx = $('fx').getContext('2d');
 const enemyImages = Object.fromEntries(Object.entries(ENEMY_WALKS).map(([key, w]) => {
@@ -23,7 +26,8 @@ const enemyImages = Object.fromEntries(Object.entries(ENEMY_WALKS).map(([key, w]
 const FX_W = 3 * size;
 // Enemy position in tiles from the tower's foot (dx right, dz down-screen), as the game's flat view lays out the ground.
 const target = { kind: 'soldier', dx: 4, dz: .4, hit: -1e9 };
-const RANGE = { 'arrow-a': 11, 'cannon-a': 12, 'cannon-b': 4.5 };
+const RANGE = { 'cannon-a': 12, 'cannon-b': 4.5 };
+const baseStats = { skills: new Set() };
 const RING = { arrow: '#3f8f3f', cannon: '#4a4f5a', frost: '#5fd0ff' };
 const GROUND_Y = 1.05, LIFT = .8; // world y of the road, and screen height per world y (the game's H3)
 let shot = null;
@@ -68,7 +72,7 @@ function paint(ctx, index, layers) {
   ctx.clearRect(0, 0, size, size);
   if (selected.spireLevel !== undefined) paintSpire(ctx, art, index, layers, Number(robe.value));
   else if (selected.cannonRow !== undefined) paintCannon(ctx, selected, art, index, layers);
-  else paintArcher(ctx, selected, art, index, layers);
+  else paintArcher(ctx, selected, art, index, layers, archerPreview());
 }
 // The game's scale for the selected tower, in this stage's pixels. u = stage px per game art unit; a tile is 40 art units.
 function rig(tower) {
@@ -76,7 +80,8 @@ function rig(tower) {
   const key = spec ? form : Number(form);
   if (tower.archerRow !== undefined) {
     const tier = ARCHER_TIERS[tower.archerRow], [x, y, scale] = tier.crew[0];
-    return { type: 'arrow', ...towerScale(tower), range: RANGE[tower.id] ?? TT.arrow.range, my: MUZZLE_Y.arrow[key],
+    const { range } = spec ? specStat(baseStats, 'arrow', key) : tStat(baseStats, 'arrow', key);
+    return { type: 'arrow', ...towerScale(tower), range, my: MUZZLE_Y.arrow[key],
       speed: form === 'a' ? 26 : 17, big: form === 'a', from: [x + (ARCHER_RELEASE[0] - ARCHER_BOARD / 2) * scale, y + (ARCHER_RELEASE[1] - ARCHER_WAIST) * scale] };
   }
   if (tower.cannonRow !== undefined) {
@@ -224,6 +229,7 @@ async function select(tower) {
   document.querySelectorAll('[data-id]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.id === tower.id)));
   const cannon = tower.cannonRow !== undefined;
   $('robe-picker').hidden = !mage;
+  $('formation-picker').hidden = tower.id !== 'arrow-b';
   toggles.weapon.closest('label').hidden = !cannon;
   fire.textContent = mage ? 'Cast once' : 'Fire once';
   $('frames-title').textContent = mage ? 'Cast frames' : 'Firing frames';
@@ -250,7 +256,7 @@ async function select(tower) {
       downloads.push([loaded.url, `Empty Frost Spire · ${tower.suffix}`], [mageSheet, 'Crew sheet · both robes']);
       if (tower.spireLevel === 0) downloads.push([mageGif, 'Level 1 cast GIF · both robes']);
     } else {
-      const render = cannon ? paintCannon : paintArcher;
+      const render = cannon ? paintCannon : (ctx, form, images, index, layers) => paintArcher(ctx, form, images, index, layers, archerPreview());
       addExport(tower, loaded, render, 'Transparent sprite', 1);
       addExport(tower, loaded, render, 'Composited frame sheet', 6);
       downloads.push(cannon ? [cannonCrewUrl, 'In-game gunner atlas'] : [archerCrewUrl, 'In-game crew atlas']);
@@ -268,8 +274,11 @@ async function select(tower) {
     $('links').append(prompts);
     play.disabled = fire.disabled = scrub.disabled = false;
     atFrame(Math.min(openFrame, sequence.length - 1)); openFrame = 0; // a link opens on its frame, once
-  } catch {
-    if (selected === tower) { $('error').hidden = false; $('pose').textContent = 'Unavailable'; }
+  } catch (error) {
+    if (selected === tower) {
+      console.error(`Could not render ${tower.name}`, error);
+      $('error').hidden = false; $('pose').textContent = 'Unavailable';
+    }
   }
 }
 
@@ -315,16 +324,19 @@ document.querySelectorAll('[data-near]').forEach(b => b.addEventListener('click'
 play.addEventListener('click', () => pending ? pause() : start(false));
 fire.addEventListener('click', () => start(true));
 scrub.addEventListener('input', () => atFrame(Number(scrub.value)));
-robe.addEventListener('change', () => {
-  if (!art || selected.spireLevel === undefined) return;
+function repaintCrew() {
+  if (!art) return;
   $('frames').querySelectorAll('canvas').forEach((canvas, index) => paint(canvas.getContext('2d'), index, allLayers));
   draw(frame);
-});
+}
+robe.addEventListener('change', repaintCrew);
+formation.addEventListener('change', repaintCrew);
 Object.values(toggles).forEach(box => box.addEventListener('change', () => draw(frame)));
 // The whole view lives in the URL hash: #tower=…&enemy=…&dx=…&dz=…&frame=…&stage=…&hide=layer,…&robe=…&ring=0. A bare #id still opens that tower.
 const viewHash = () => new URLSearchParams({
   tower: selected.id, enemy: target.kind, dx: target.dx.toFixed(2), dz: target.dz.toFixed(2), frame, stage: $('stage-box').dataset.stage,
   hide: Object.entries(toggles).filter(([, box]) => !box.checked).map(([key]) => key).join(','), robe: robe.value, ring: $('ring').checked ? 1 : 0,
+  formation: selected.id === 'arrow-b' && formation.checked ? 1 : 0,
 }).toString();
 const hash = location.hash.slice(1), params = new URLSearchParams(hash.includes('=') ? hash : { tower: hash });
 let initialId = params.get('tower');
@@ -335,6 +347,7 @@ if (initialId === 'ice-mage-blue' || initialId === 'ice-mage-silver') {
 if (params.has('enemy')) { target.kind = params.get('enemy'); $('enemy').value = target.kind; }
 if (params.has('dx')) { target.dx = Number(params.get('dx')); target.dz = Number(params.get('dz')); }
 if (params.has('robe')) robe.value = params.get('robe');
+formation.checked = params.get('formation') === '1';
 if (params.has('ring')) $('ring').checked = params.get('ring') !== '0';
 for (const key of (params.get('hide') ?? '').split(',')) if (toggles[key]) toggles[key].checked = false;
 if (params.has('stage')) {

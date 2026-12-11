@@ -3,14 +3,15 @@
 // gap between a tower's shots is its stat cooldown (stats().rate), the game's own number.
 import { MAPS } from '../src/content/maps.ts';
 import { TT } from '../src/content/towers.ts';
+import { WIDE_FORMATION_DAMAGE } from '../src/content/abilities.ts';
 import { ENEMY_WALKS } from '../src/enemy-walks.js';
 import { ENEMY_HEIGHT } from '../src/battle-unit-scale.js';
 import { DT, tick } from '../src/engine/game.ts';
 import { H, W } from '../src/engine/map.ts';
 import { makeGame } from '../src/engine/state.ts';
-import { buildTower, specialise, stats, upgradeTower } from '../src/engine/towers.ts';
+import { buildTower, specialise, stats, upgradeTower, upgradeWideFormation } from '../src/engine/towers.ts';
 import { cannonHeading, cannonMuzzle, turnCannon } from '../src/cannon-battle.ts';
-import { ARCHER_BOARD, ARCHER_SCALE, ARCHER_TIERS, archerSlot } from '../src/archer-battle.ts';
+import { ARCHER_BOARD, ARCHER_SCALE, ARCHER_TIERS, archerCrewLayout, archerSlot } from '../src/archer-battle.ts';
 import { TOWER_ART, TOWER_FRAMES } from './tower-animation/forms.js';
 import { ALL_LAYERS, RELEASE_FRAME, size, towerArt, towerScale, paintTower } from './tower-animation/paint.js';
 import millUrl from '../src/art/battle/millbrook-lane.webp';
@@ -37,6 +38,7 @@ $('map').innerHTML = painted.map(([m, i]) => `<option value="${i}">${m.name}</op
 $('map').value = String(painted.find(([m]) => m.key === 'fields')?.[1] ?? painted[0][1]);
 $('form').innerHTML = FORMS.map(f => `<option value="${f.id}">${f.name} · ${f.suffix}</option>`).join('');
 $('form').value = 'arrow-1';
+WIDE_FORMATION_DAMAGE.forEach((damage, i) => $('formation').add(new Option(`Rank ${i + 1} · ${damage}%`, i + 1)));
 
 function loadMap() {
   mapIdx = Number($('map').value);
@@ -53,18 +55,23 @@ function restart() {
   form = FORMS.find(f => f.id === $('form').value);
   art = null; towerArt(form).then(a => { if (form.id === $('form').value) art = a; });
   const [type, level] = form.id.split('-');
+  $('formation-picker').hidden = form.id !== 'arrow-b';
   t = buildTower(g, type, pad, { instant: true });
   for (let k = 1; k < Math.min(3, Number(level) || 3); k++) upgradeTower(g, t);
   if (level === 'a' || level === 'b') { while (t.lvl < 3) upgradeTower(g, t); specialise(g, t, level); }
+  if (form.id === 'arrow-b') {
+    for (let i = 0; i < Number($('formation').value); i++) upgradeWideFormation(g, t);
+  }
   t.mode = $('aim').value;
   tick(g, [{ do: 'devWave', n: Number($('wave').value) }]);
   g.countdown = 0; // the wave sets off on the next step
   aim = { heading: 0, nextStep: null, shot: -1e9 }; volley = { slots: new Set([0]), sides: [], at: -1e9 }; muzzles.clear(); shots = []; prevX.clear(); acc = 0; idleAt = -1; castAt = -1e9;
 }
-const slotX = slot => t.x + (ARCHER_TIERS[form.archerRow].crew[slot][0] - ARCHER_BOARD / 2) * ARCHER_SCALE / 40;
+const crewLayout = () => archerCrewLayout(form.archerRow, t.wideFormation > 0);
+const slotX = slot => t.x + (crewLayout()[slot][0] - ARCHER_BOARD / 2) * ARCHER_SCALE / 40;
 /** Each slot faces its target: the side it fired to for a moment, then whatever the tower is aiming at, else the way it last faced. */
 function crewSides() {
-  const n = ARCHER_TIERS[form.archerRow].crew.length;
+      const n = ARCHER_TIERS[form.archerRow].crew.length;
   return Array.from({ length: n }, (_, i) => g.time - volley.at < .19 && volley.sides[i] ? volley.sides[i]
     : t.target?.alive ? (t.target.x < slotX(i) ? -1 : 1) : volley.sides[i] ?? 1);
 }
@@ -87,7 +94,7 @@ function step() {
     if (ev.arrows) { // each arrow leaves a crew slot, which turns to face its target
       const n = ARCHER_TIERS[form.archerRow].crew.length;
       volley = { slots: new Set(), sides: [], at: g.time };
-      ev.arrows.forEach((a, i) => { const slot = archerSlot(t.shots - 1, n, i); volley.slots.add(slot); volley.sides[slot] ??= a.last.x < slotX(slot) ? -1 : 1; });
+      ev.arrows.forEach((a, i) => { const slot = a === ev.recruitArrow ? 2 : archerSlot(t.shots - 1, n, i); volley.slots.add(slot); volley.sides[slot] ??= a.last.x < slotX(slot) ? -1 : 1; });
     }
     castAt = g.time - frameStart(RELEASE_FRAME[form.family]) / 1000; shots.push({ at: g.time, cont: shots.length > 0 && idleAt < shots[shots.length - 1].at }); }
   if (form.cannonRow !== undefined && g.time - aim.shot >= .175) turnCannon(aim, t.target?.alive && t.stunT <= 0 ? cannonHeading(t.target.x - t.x, t.target.z - t.z) : null, g.time);
@@ -121,7 +128,7 @@ function draw() {
   items.push([t.z, () => {
     if (!art) return;
     const { u, foot } = towerScale(form), k = s / (40 * u); // one tile is 40 art units
-    bctx.clearRect(0, 0, size, size); paintTower(bctx, form, art, frameNow(), ALL_LAYERS, 0, aim.heading, form.archerRow !== undefined ? { slots: volley.slots, sides: crewSides() } : null);
+    bctx.clearRect(0, 0, size, size); paintTower(bctx, form, art, frameNow(), ALL_LAYERS, 0, aim.heading, form.archerRow !== undefined ? { slots: volley.slots, sides: crewSides(), recruited: t.wideFormation > 0 } : null);
     ctx.drawImage(board, tx - foot[0] * k, ty - foot[1] * k, size * k, size * k);
   }]);
   for (const e of g.enemies) if (e.alive) items.push([e.z, () => drawEnemy(e)]);
@@ -166,7 +173,7 @@ function dot(x, y, r, fill) { ctx.fillStyle = fill; ctx.strokeStyle = '#000'; ct
 // ---- the check: the gap between shots is the stat cooldown
 function readout() {
   const st = stats(g, t), gaps = shots.map((v, i) => (v.cont ? v.at - shots[i - 1].at : null)).filter(d => d != null);
-  $('sDmg').textContent = st.dmg.toFixed(1); $('sRange').textContent = `${st.range.toFixed(2)} tiles`; $('sRate').textContent = `${st.rate.toFixed(3)} s`;
+  $('sDmg').textContent = st.dmg.toFixed(1); $('sRange').textContent = `${st.range.toFixed(2)} tiles`; $('sRate').textContent = `Every ${st.rate.toFixed(3)} s`;
   $('sShots').textContent = String(t.shots);
   const inRange = g.enemies.filter(e => e.alive && Math.hypot(e.x - t.x, e.z - t.z) <= st.range).length;
   $('sIn').textContent = String(inRange);
@@ -196,7 +203,7 @@ cv.addEventListener('pointerdown', ev => {
   if (best >= 0) { pad = best; restart(); }
 });
 $('map').addEventListener('change', () => { pad = null; loadMap(); });
-for (const id of ['form', 'aim', 'wave']) $(id).addEventListener('change', restart);
+for (const id of ['form', 'formation', 'aim', 'wave']) $(id).addEventListener('change', restart);
 $('restart').addEventListener('click', restart);
 $('pause').addEventListener('click', () => { paused = !paused; $('pause').textContent = paused ? 'Play' : 'Pause'; });
 addEventListener('resize', resize);

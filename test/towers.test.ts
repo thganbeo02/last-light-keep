@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { SK_STAT } from '../src/content/skills.ts';
 import { TT, UPC } from '../src/content/towers.ts';
 import { spawnEnemy, type Enemy } from '../src/engine/enemies.ts';
+import { tick } from '../src/engine/game.ts';
 import { updateProjectiles } from '../src/engine/projectiles.ts';
 import { makeGame, type Game, type GameOptions } from '../src/engine/state.ts';
 import {
@@ -13,8 +14,8 @@ const fnv = (s: string) => { let h = 2166136261; for (let i = 0; i < s.length; i
 const DT = 1 / 30;
 const game = (o: Partial<GameOptions> = {}) => { const g = makeGame({ map: 0, ...o }); g.wave = 1; g.gold = 10000; return g; };
 
-describe('stats match the 3.x game exactly', () => {
-  // the same structure window.__towerStats(ids) returns in 3.x; hashes recorded from it on 2026-11-24, then re-recorded on 2026-12-07 for the Archer's 10 → 12 damage
+describe('tower stat regression snapshots', () => {
+  // Based on the 3.x snapshots, updated for the Archer damage and Volley passes.
   const snapshot = (ids: string[]) => {
     const g = makeGame({ map: 0, skills: ids }), out: Record<string, unknown> = {};
     for (const type of ['arrow', 'cannon', 'frost', 'tesla', 'flame'] as AttackType[]) {
@@ -25,8 +26,8 @@ describe('stats match the 3.x game exactly', () => {
     out.sell = sellRate(g); out.mortarDead = mortarDead(g);
     return JSON.stringify(out);
   };
-  it('with no War Council picks', () => expect(fnv(snapshot([]))).toBe(3903331009));
-  it('with every stat pick, Treasury and Mortar Crews', () => expect(fnv(snapshot([...Object.keys(SK_STAT), 'kingdom.treasury', 'cannon.mortar']))).toBe(3220011399));
+  it('with no War Council picks', () => expect(fnv(snapshot([]))).toBe(4273286300));
+  it('with every stat pick, Treasury and Mortar Crews', () => expect(fnv(snapshot([...Object.keys(SK_STAT), 'kingdom.treasury', 'cannon.mortar']))).toBe(1689266589));
 });
 
 describe('building, upgrading and selling', () => {
@@ -113,6 +114,59 @@ describe('firing', () => {
     expect(fire?.arrows).toHaveLength(launches);
     expect(g.projs).toHaveLength(launches);
     fire?.arrows?.forEach((arrow, i) => expect(arrow).toBe(g.projs[i]));
+    if (launches === 2) {
+      const [first, second] = fire!.arrows!;
+      expect(second.e).not.toBe(first.e);
+      expect(second.dmg).toBeCloseTo(first.dmg * .35);
+    }
+  });
+
+  it.each([[0, 1, [1]], [0, 4, [1, 1]], [1, 4, [1, 1, .45]], [2, 4, [1, 1, .65]], [3, 4, [1, 1, .85]], [3, 2, [1, 1]]] as const)(
+    'Volley with Wide Formation rank %i and %i targets deals %j of base damage',
+    (rank, targets, multipliers) => {
+      const g = game(), t = buildTower(g, 'arrow', 0, { instant: true })!;
+      upgradeTower(g, t); upgradeTower(g, t); specialise(g, t, 'b');
+      upgradeTower(g, t); upgradeTower(g, t); // ordinary stat ranks do not add arrows
+      for (let i = 0; i < rank; i++) tick(g, [{ do: 'wideFormation', tower: t.id }]);
+      for (let i = 0; i < targets; i++) {
+        const e = spawnEnemy(g, 'runner', i);
+        e.x = t.x + 1 + i; e.z = t.z;
+      }
+      t.cool = 0;
+      updateTower(g, t, DT);
+      const fire = g.events.find(event => event.t === 'fire');
+      const arrows = fire?.arrows ?? [], damage = stats(g, t).dmg;
+      expect(arrows).toHaveLength(multipliers.length);
+      expect(new Set(arrows.map(a => a.e)).size).toBe(arrows.length);
+      arrows.forEach((a, i) => expect(a.dmg / damage).toBeCloseTo(multipliers[i]));
+      expect(fire?.recruitArrow).toBe(arrows[2]);
+    });
+
+  it('charges 250g for Volley and the correct gold for each Wide Formation rank', () => {
+    const g = game(), t = buildTower(g, 'arrow', 0, { instant: true })!;
+    upgradeTower(g, t); upgradeTower(g, t);
+    tick(g, [{ do: 'wideFormation', tower: t.id }]);
+    expect(t.wideFormation).toBe(0);
+    g.gold = 249;
+    expect(specialise(g, t, 'b')).toBe(false);
+    g.gold = 250;
+    expect(specialise(g, t, 'b')).toBe(true);
+    expect(g.gold).toBe(0);
+    const before = t.spend, reported = g.report.gold.upgraded;
+    for (const [rank, price] of [95, 80, 100].entries()) {
+      g.gold = price - 1;
+      tick(g, [{ do: 'wideFormation', tower: t.id }]);
+      expect(t.wideFormation).toBe(rank);
+      g.gold = price;
+      tick(g, [{ do: 'wideFormation', tower: t.id }]);
+      expect(t.wideFormation).toBe(rank + 1);
+      expect(g.gold).toBe(0);
+    }
+    g.gold = 100;
+    tick(g, [{ do: 'wideFormation', tower: t.id }]);
+    expect(g.gold).toBe(100);
+    expect(t.spend - before).toBe(275);
+    expect(g.report.gold.upgraded - reported).toBe(275);
   });
 
   it.each<{ types: Enemy['type'][]; focus: boolean; hits: number[][] }>([

@@ -1,11 +1,12 @@
 import { expect, it } from 'vitest';
-import { ARCHER_TIERS, archerFrame, archerSlot, archerTier } from '../src/archer-battle.ts';
+import { ARCHER_TIERS, archerCrewLayout, archerFrame, archerSlot, archerTier } from '../src/archer-battle.ts';
 
 it('keeps the specialisation artwork selected across rank upgrades', () => {
   expect([1, 2, 3].map(lvl => archerTier(lvl, null))).toEqual([0, 1, 2]);
   expect([3, 4, 5].map(lvl => archerTier(lvl, 'a'))).toEqual([3, 3, 3]);
   expect([3, 4, 5].map(lvl => archerTier(lvl, 'b'))).toEqual([4, 4, 4]);
-  expect(ARCHER_TIERS.map(tier => tier.crew.length)).toEqual([1, 2, 3, 1, 4]);
+  expect(ARCHER_TIERS.map(tier => tier.crew.length)).toEqual([1, 1, 2, 1, 2]);
+  expect(ARCHER_TIERS.map((_, tier) => archerCrewLayout(tier, true).length)).toEqual([1, 1, 2, 1, 3]);
 });
 
 it('rotates the active archer and assigns another slot to a second arrow', () => {

@@ -34,7 +34,7 @@ Display attack speed as **every X s**. Keep Level 2 at 130g cumulative cost and 
 
 At base stats, Level 3 deals 78.2 DPS against one enemy and 105.5 against two. Two Level 2 towers (260g) deal 79.1 combined, so Level 3 saves a pad and wins when targets group up.
 
-Longbow costs 220g to specialise and focuses heavy shots on one priority enemy. Volley costs 220g and fires up to three arrows at distinct enemies at its initial rank.
+Longbow costs 220g to specialise and focuses heavy shots on one priority enemy. Volley costs 250g to specialise and starts with two archers who deal full damage to distinct targets. Buy Wide Formation during battle to recruit the third archer.
 
 ### Frost balance
 
@@ -71,8 +71,8 @@ These lineups and rank values are starting points for playtesting. Values are li
 | Longbow | Bodkin Point | 90g / 75g / 95g | Heavy arrows ignore 25% / 40% / 55% of the target's armor. |
 | Longbow | Far Shot | 85g / 75g / 90g | Against enemies at least 8 tiles away, arrows deal 20% / 30% / 40% bonus physical damage. |
 | Longbow | Finish the Hunt | 130g / 95g / 115g | On a 10 s cooldown, replace the regular shot with a 1.8× shot if its target is below 25% / 30% / 35% HP. The ability stays ready until the target qualifies. |
-| Volley | Wide Formation | 95g / 80g / 100g | Send up to 1 / 2 / 3 extra arrows at enemies the regular volley has not targeted. Each deals 45% of normal arrow damage. |
-| Volley | Crossfire | 110g / 90g / 110g | Regular volley hits mark enemies for 2 s. The next artillery hit on each marked enemy consumes the mark and deals 15% / 22% / 30% bonus damage. |
+| Volley | Wide Formation | 95g / 80g / 100g | Rank I recruits one archer who fires at a third enemy. Their arrow deals 45% / 65% / 85% of normal arrow damage. |
+| Volley | Crossfire | 110g / 90g / 110g | Regular volley hits mark enemies for 2 s. The next hit from a different Archer tower on each marked enemy consumes the mark and deals 15% / 22% / 30% bonus damage. |
 | Volley | Sky Screen | 90g / 75g / 90g | When at least two flyers are in range, assign up to two regular arrows to distinct flyers. Those arrows deal 20% / 35% / 50% bonus damage. |
 | Deep Freeze | Bore Lance | 90g / 75g / 95g | Shards ignore 20% / 35% / 50% of the target's magic resistance. |
 | Deep Freeze | Cold Reservoir | 110g / 90g / 110g | With no target, bank one charge every 1.5 s, up to 2 / 3 / 4. The next shard spends all charges for 14 bonus magic damage each. |

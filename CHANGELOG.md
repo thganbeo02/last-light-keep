@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-12-12 — Archer balance, crew size and Workshop previews
+
+- Level 3 fires a 35%-damage second arrow at a different enemy. Volley costs 250g and starts with two full-damage arrows. Wide Formation recruits a third archer in battle for 95g, with damage upgrades for 80g and 100g.
+- The Archer crew uses the original Level 1 sprite scale in every form. Battle tooltips and the Almanac show the new rules, and the Workshop previews the extra recruit.
+- **Checks:** 204 tests, typecheck, build and Workshop visual checks. In the Watch simulator, which does not buy Wide Formation, Mire’s Edge wins fell from 97% to 50%.
+
+## 2026-12-11 — Ability cards in the Almanac
+
+- `src/content/abilities.ts` holds the Level 4 abilities from `docs/MVP.md` (three defaults and the reserve ones for Longbow, Volley, Siege Mortar, Scattergun, Deep Freeze and Glacier Field): gold and cooldown per rank, and stat rows with Rank I / II / III values. Crossfire now says a different Archer tower consumes its mark.
+- The Almanac shows the cards under each specialisation. Reserve cards have a dashed border and a War Council label. Wide Formation is live in battle, and the other cards show proposed values.
+- **Checks:** typecheck, tests, build; Longbow's cards checked in the browser with no console errors.
+- **Known limits:** The cards have no ability icons. The design table in `docs/MVP.md` records the playtest values.
+
 ## 2026-12-11 — Tower specialisation design and new-tower notices
 
 - **Design (`docs/MVP.md`):** Level 4 specialisations offer three abilities, each tower buys two; War Council sidegrade proposal and groups (Watch, Foundry, Hearthkeepers); Archer, Frost and Cannon balance; default and reserve abilities for Longbow, Volley, Deep Freeze, Glacier Field, Siege Mortar and Scattergun. Numbers are playtest starting points; no engine or `src/content/` change.

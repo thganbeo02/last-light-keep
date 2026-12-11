@@ -2,6 +2,7 @@
 // Ported from main.js (tStat, specStat, rankCost, upCost, sellRate, class Tower, buildHere, ringAct, sellTower).
 // The Barracks and War Drum share this tower record.
 import { UNLOCKS } from '../content/campaign.ts';
+import { WIDE_FORMATION, WIDE_FORMATION_DAMAGE } from '../content/abilities.ts';
 import { HERO_ABILITIES } from '../content/heroes.ts';
 import { SK_STAT } from '../content/skills.ts';
 import { MUZZLE_Y } from '../content/tower-dims.ts';
@@ -56,7 +57,11 @@ export function specStat(g: Pick<Game, 'skills'>, type: AttackType, k: SpecKey, 
   return skApply(g, type, s, k);
 }
 /** Cost to reach rank 2 (80% of the specialisation) or rank 3 (110%), rounded to 10. */
-export const rankCost = (type: TowerType, k: SpecKey, rank: number) => Math.round(SPEC[type][k].cost * (rank === 2 ? 0.8 : 1.1) / 10) * 10;
+export const rankCost = (type: TowerType, k: SpecKey, rank: number) => {
+  if (type === 'arrow' && k === 'b') return rank === 2 ? 180 : 240;
+  return Math.round(SPEC[type][k].cost * (rank === 2 ? 0.8 : 1.1) / 10) * 10;
+};
+export const ARCHER_SECOND_ARROW = .35;
 export const upCost = (t: Tower) => UPC[t.type][t.lvl - 1];
 export const sellRate = (g: Pick<Game, 'skills'>) => (has(g, 'kingdom.treasury') ? 0.9 : has(g, 'kingdom.qm') ? 0.8 : 0.7);
 export const mortarDead = (g: Pick<Game, 'skills'>) => (has(g, 'cannon.mortar') ? 2 : MORTAR_DEAD);
@@ -74,6 +79,7 @@ export interface Tower {
   id: number; type: TowerType; x: number; z: number; stunT: number; plot: number; lvl: number; spec: SpecKey | null; rank: number; mode: AimMode; spend: number;
   buildT: number; cool: number; target: Enemy | null; retarget: number; held: Enemy | null; holdT: number; shots: number;
   charge: number; lastBeam: Enemy | null; napT: number; rainAt: number;
+  wideFormation: number;
   cd: { finish: number; snap: number; ember: number; flashover: number; surge: number };
   lastHit: Enemy | null; hitN: number;
   /** War Drum boosts, set every tick by the drum pass: fire-rate haste and range bonus */
@@ -131,7 +137,7 @@ export function buildTower(g: Game, type: TowerType, plot: number, o: { instant?
   const t: Tower = {
     id: g.nextId++, type, plot, x: s.x, z: s.z, stunT: 0, lvl: 1, spec: null, rank: 0, mode: type === 'flame' ? 'close' : 'first', spend: cost,
     buildT: o.instant ? 1 : 0, cool: range(g.rng, 0, TT[type].rate), target: null, retarget: 0, held: null, holdT: 0, shots: 0,
-    charge: 1, lastBeam: null, napT: 0, rainAt: -99, cd: { finish: 0, snap: 0, ember: 0, flashover: 0, surge: 0 }, lastHit: null, hitN: 0,
+    charge: 1, lastBeam: null, napT: 0, rainAt: -99, wideFormation: 0, cd: { finish: 0, snap: 0, ember: 0, flashover: 0, surge: 0 }, lastHit: null, hitN: 0,
     haste: 0, rngB: 0, ab: undefined as unknown as Abilities, bs: null, rally: undefined as unknown as Rally, soldiers: [], resp: [], ds: null,
   };
   t.ab = abilities(g, t);
@@ -168,6 +174,19 @@ export function specialise(g: Game, t: Tower, k: SpecKey): boolean {
   if ((t.type === 'arrow' && k === 'a') || (t.type === 'frost' && k === 'a') || (t.type === 'flame' && k === 'b')) t.mode = 'strong';
   t.ab = abilities(g, t); if (t.type === 'barracks') refreshSoldiers(g, t); if (t.type === 'drum') refreshDrum(g, t);
   g.events.push({ t: 'specialise', tower: t });
+  return true;
+}
+
+export function wideFormationNextCost(t: Tower): number | undefined {
+  if (t.type === 'arrow' && t.spec === 'b') return WIDE_FORMATION.gold[t.wideFormation];
+}
+
+export function upgradeWideFormation(g: Game, t: Tower): boolean {
+  const cost = wideFormationNextCost(t);
+  if (cost === undefined || g.gold < cost) return false;
+  g.gold -= cost; t.spend += cost; g.report.gold.upgraded += cost;
+  t.wideFormation++;
+  g.events.push({ t: 'wideFormation', tower: t });
   return true;
 }
 
@@ -259,15 +278,22 @@ export function updateTower(g: Game, t: Tower, dt: number) {
     }
     if (sp === 'b') { // Volley: extra archers at the enemies furthest along
       const more = g.enemies.filter(o => o !== e && canHit(t, o) && inRange(t, o, st.range)).sort((a, b) => b.d - a.d);
-      const extra = (target: Enemy, dmg: number) => arrows.push(fireArrow(g, t, target, dmg, false, opts, { dx: range(rng, -0.3, 0.3), dy: 0, dz: range(rng, -0.3, 0.3) }));
-      const limit = 1 + t.rank + (has(g, 'arrow.vol') ? 1 : 0);
-      for (const o of more.slice(0, limit)) extra(o, st.dmg);
+      const extra = (target: Enemy, dmg: number) => {
+        const arrow = fireArrow(g, t, target, dmg, false, opts, { dx: range(rng, -0.3, 0.3), dy: 0, dz: range(rng, -0.3, 0.3) });
+        arrows.push(arrow);
+        return arrow;
+      };
+      if (more[0]) extra(more[0], st.dmg);
+      const recruited = t.wideFormation > 0;
+      if (recruited && more[1]) fire.recruitArrow = extra(more[1], st.dmg * WIDE_FORMATION_DAMAGE[t.wideFormation - 1] / 100);
+      const councilTarget = more[recruited ? 2 : 1];
+      if (councilTarget && has(g, 'arrow.vol')) extra(councilTarget, st.dmg);
       const targets = [e, ...more];
       if (has(g, 'arrow.focus') && targets.length <= 2 && targets.every(o => o.type === 'boss' || o.type === 'gruk')) {
         for (let i = targets.length; i < 4; i++) extra(targets[i % targets.length], st.dmg * .5);
       }
     }
-    if (t.lvl === 3) { const e2 = g.enemies.find(o => o !== e && canHit(t, o) && inRange(t, o, st.range)); if (e2) arrows.push(fireArrow(g, t, e2, st.dmg, false, {}, { dx: range(rng, -0.2, 0.2), dy: 0, dz: range(rng, -0.2, 0.2) })); }
+    if (t.lvl === 3) { const e2 = g.enemies.find(o => o !== e && canHit(t, o) && inRange(t, o, st.range)); if (e2) arrows.push(fireArrow(g, t, e2, st.dmg * ARCHER_SECOND_ARROW, false, {}, { dx: range(rng, -0.2, 0.2), dy: 0, dz: range(rng, -0.2, 0.2) })); }
   } else if (t.type === 'cannon') {
     if (sp === 'b') { // Scattergun: an instant cone blast
       const dx0 = e.x - t.x, dz0 = e.z - t.z, k0 = 1 / (Math.sqrt(dx0 * dx0 + dz0 * dz0) || 1), dir = { x: dx0 * k0, z: dz0 * k0 }, cosA = ab.wide ? 0.57 : 0.82;

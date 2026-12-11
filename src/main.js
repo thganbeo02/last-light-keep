@@ -12,7 +12,7 @@ import { makeGame as eMakeGame, has as hasSkill, groundY as eGroundY } from './e
 import { barrAsStat, barrStat as eBarrStat } from './engine/soldiers.ts';
 import { drumAsStat, drumStat as eDrumStat } from './engine/drum.ts';
 import { spellsFor } from './engine/spells.ts';
-import { rankCost, upCost, mortarPierce, overloadCap, tStat as eTStat, specStat as eSpecStat, skMod as eSkMod, mortarDead as eMortarDead, sellRate as eSellRate } from './engine/towers.ts';
+import { ARCHER_SECOND_ARROW, rankCost, upCost, wideFormationNextCost, mortarPierce, overloadCap, tStat as eTStat, specStat as eSpecStat, skMod as eSkMod, mortarDead as eMortarDead, sellRate as eSellRate } from './engine/towers.ts';
 import { stats as eTowerStats } from './engine/towers.ts';
 import { tick as eTick, DT as EDT, roadBusy } from './engine/game.ts';
 import { waveCounts as eWaveCounts } from './engine/waves.ts';
@@ -21,6 +21,7 @@ import { bannerHaste, heroMoveSpot, heroRoadSpot, isBurning } from './engine/her
 import { MAPS, LIQ } from './content/maps.ts';
 import { ED, ATK, ATKX } from './content/enemies.ts';
 import { TT, DTYPE, DNAME, SPEC, UPC } from './content/towers.ts';
+import { ABILITIES, WIDE_FORMATION, WIDE_FORMATION_DAMAGE } from './content/abilities.ts';
 import { HEROES, HERO_ABILITIES, HERO_ABILITY_TEXT } from './content/heroes.ts';
 import { BARR, SOL_INFO, SOL_REGEN, SOL_FIRST, SOL_LAST, DRUM } from './content/barracks.ts';
 import { SPELLS } from './content/spells.ts';
@@ -48,7 +49,9 @@ const specStat = (type, k, rank = 1) => {
   return eSpecStat(uiSkills(), type, k, rank);
 };
 const RANKX = {
-  arrow: { a: r => '', b: r => `${2 + r} archers, each at a different enemy.` },
+  arrow: { a: () => '', b: (_rank, formation = 0) => formation
+    ? `Wide Formation rank ${formation} adds a third archer who deals ${WIDE_FORMATION_DAMAGE[formation - 1]}% damage to a different enemy.`
+    : 'Wide Formation recruits a third archer.' },
   cannon: { a: r => `Splash radius ${(2.8 + .2 * r).toFixed(1)}. Ignores ${Math.round(mortarPierce(r) * 100)}% of armor.`, b: r => '' },
   frost: { a: r => `Slow lasts ${2 + r} s.`, b: r => `Burst radius ${(1.3 + .3 * r).toFixed(1)} tiles.` },
   tesla: { a: r => `Chains to ${7 + r} enemies.`, b: r => `Beam builds up to ${overloadCap(r)}x.` },
@@ -60,7 +63,7 @@ const rankNote = (type, k, r) => `Rank ${r}: ${RANKX[type][k](r) || 'stronger sh
 const towerName = t => t.spec ? `${SPEC[t.type][t.spec].name} (${TT[t.type].name})` : TT[t.type].name;
 const SHORT = { arrow: 'Archer', cannon: 'Cannon', frost: 'Frost', tesla: 'Tesla', flame: 'Flame', barracks: 'Barracks', drum: 'War Drum' };
 const NOTE = {
-  arrow: l => l >= 3 ? 'Fires a second arrow at another target. Hits ground and air.' : 'Fast, cheap, hits ground and air. Lv 3 fires two arrows.',
+  arrow: l => l >= 3 ? `Fires a second arrow for ${ARCHER_SECOND_ARROW * 100}% damage at a different enemy in range. Hits ground and air.` : 'One archer hits ground and air. A second joins at Level 3.',
   cannon: l => `Splash radius ${(1.8 + .25 * (l - 1)).toFixed(2)}. Ground only.${l >= 3 ? ' Twin barrels.' : ''}`,
   frost: l => `Slows to ${Math.round((.55 - .07 * l) * 100)}% speed for ${2 + .5 * l} s.${l >= 2 ? ' Also slows nearby enemies.' : ''}`,
   tesla: l => `Chains to ${2 + l} enemies, 28% less damage per jump.`,
@@ -180,6 +183,7 @@ function engineEvent(ev) {
     case 'heroCast': msg(HERO_ABILITIES[ev.k].name); break;
     case 'heroMoveBlocked': msg(ev.why === 'shield' ? 'Aldric holds still behind Shield Wall' : 'No walkable route there'); break;
     case 'build': msg(`Built ${TT[ev.tower.type].name}`); break;
+    case 'wideFormation': msg(ev.tower.wideFormation === 1 ? 'Wide Formation recruited a third archer' : `Wide Formation reached rank ${ev.tower.wideFormation}`); break;
     case 'upgrade': case 'specialise': { const t = ev.tower;
       msg(ev.t === 'specialise' ? `${TT[t.type].name} became a ${SPEC[t.type][t.spec].name}` : t.spec ? `${SPEC[t.type][t.spec].name} reached rank ${t.rank}` : `${TT[t.type].name} upgraded to Lv ${t.lvl}`);
       if (ui.sel === t) { TR.cache = ''; renderRing(true); } break; }
@@ -497,7 +501,7 @@ function buildHere(type) {
 
 // --- tower ring: upgrade / specialisations on top, aim left, sell right, rank stars below
 const tringEl = $('tring');
-const RPOS = { specA: [-84, -100], specB: [84, -100], up: [0, -116], aim: [-112, 6], sell: [112, 6] };
+const RPOS = { specA: [-84, -100], specB: [84, -100], up: [0, -116], wide: [84, -100], aim: [-112, 6], sell: [112, 6] };
 tringEl.innerHTML = Object.entries(RPOS).map(([k, [x, y]]) => `<button class="rb ${k}" data-k="${k}" style="left:${x}px;top:${y}px"></button><span class="tag ${k === 'aim' || k === 'sell' ? 'dark' : ''}" data-tag="${k}" style="left:${x}px;top:${y + (k === 'aim' || k === 'sell' ? 26 : 33)}px"></span>`).join('') + '<div class="rstars" id="rstars"></div>';
 const TR = { hover: null, armed: null, cache: '' };
 const trBtn = k => tringEl.querySelector(`[data-k="${k}"]`), trTag = k => tringEl.querySelector(`[data-tag="${k}"]`);
@@ -513,7 +517,8 @@ function selectTower(t) {
 function renderRing(force) {
   const t = ui.sel; if (!t) return;
   const A = towerActs(t), focus = TR.armed || TR.hover;
-  const key = `${tutorKnows('mill.cannon')}${tutorUpgradeOpen(t)}|${t.haste}|${rallyBoost(t)}|${t.rngB}|${t.lvl}|${t.spec}|${t.rank}|${t.mode}|${focus}|${TR.armed}|${game.gold >= A.upCostNow}|${game.gold >= SPEC[t.type].a.cost}|${A.refund}`;
+  const volley = t.type === 'arrow' && t.spec === 'b', wideCost = wideFormationNextCost(t);
+  const key = `${tutorKnows('mill.cannon')}${tutorUpgradeOpen(t)}|${t.haste}|${rallyBoost(t)}|${t.rngB}|${t.lvl}|${t.spec}|${t.rank}|${t.mode}|${focus}|${TR.armed}|${game.gold >= A.upCostNow}|${game.gold >= SPEC[t.type].a.cost}|${game.gold >= SPEC[t.type].b.cost}|${t.wideFormation}|${game.gold >= wideCost}|${A.refund}`;
   // range ring previews the next range while an upgrade is focused
   let nextSt = null;
   if (focus === 'up' && !A.max) nextSt = t.spec ? specStat(t.type, t.spec, t.rank + 1) : tStat(t.type, t.lvl + 1);
@@ -536,6 +541,16 @@ function renderRing(force) {
   ub.classList.toggle('poor', !A.max && game.gold < A.upCostNow); ub.classList.toggle('sel', TR.armed === 'up');
   ub.setAttribute('aria-label', A.max ? 'Fully upgraded' : `Upgrade for ${A.upCostNow} gold`);
   ut.textContent = A.max ? 'MAX' : A.upCostNow; ut.classList.toggle('poor', !A.max && game.gold < A.upCostNow);
+  const wb = trBtn('wide'), wt = trTag('wide');
+  wb.hidden = wt.hidden = !volley;
+  if (volley) {
+    wb.innerHTML = specBadge('Volley');
+    wb.classList.add('bd');
+    wb.classList.toggle('poor', game.gold < wideCost); wb.classList.toggle('sel', TR.armed === 'wide');
+    wb.setAttribute('aria-label', wideCost === undefined ? 'Wide Formation, max rank' : `Wide Formation rank ${t.wideFormation + 1}, ${wideCost} gold`);
+    wt.textContent = wideCost === undefined ? 'Wide Formation · MAX' : `Wide Formation · ${wideCost}g`;
+    wt.classList.toggle('poor', game.gold < wideCost);
+  }
   const ab = trBtn('aim'); ab.innerHTML = badge('action-targeting'); ab.classList.add('bd'); ab.setAttribute('aria-label', `Aim: ${MODEN[t.mode]}`); trTag('aim').textContent = MODEN[t.mode];
   ab.hidden = trTag('aim').hidden = t.type === 'drum';
   if (t.type === 'barracks') { ab.innerHTML = badge('action-rally'); ab.setAttribute('aria-label', 'Move the rally point'); trTag('aim').textContent = 'Rally'; }
@@ -547,11 +562,16 @@ function renderRing(force) {
   let o;
   if (focus === 'up' && !A.max) o = { title: t.spec ? `Rank ${t.rank + 1}` : `Level ${t.lvl + 1}`, col: '#2f7a2a', price: A.upCostNow, poor: game.gold < A.upCostNow, stats: statTiles(t.type, st, nextSt), body: t.spec ? (RANKX[t.type][t.spec](t.rank + 1) || 'Stronger shots.') : NOTE[t.type](t.lvl + 1) };
   else if (focus === 'specA' || focus === 'specB') { const sk = focus === 'specA' ? 'a' : 'b', d = SPEC[t.type][sk]; o = { title: d.name, col: sk === 'a' ? '#2f5a22' : '#6a3a8a', price: d.cost, poor: game.gold < d.cost, stats: statTiles(t.type, st, nextSt), body: `${d.desc} Ranks 2 and 3 come after.` }; }
+  else if (focus === 'wide' && volley) {
+    const r = Math.min(t.wideFormation + 1, WIDE_FORMATION_DAMAGE.length);
+    o = { title: WIDE_FORMATION.name, col, sub: `Rank ${r} of 3`, price: wideCost, poor: game.gold < wideCost,
+      body: `${WIDE_FORMATION.text} Their arrow deals ${WIDE_FORMATION_DAMAGE[r - 1]}% of regular arrow damage.` };
+  }
   else if (focus === 'sell') o = { title: 'Sell', col: '#8a2a22', price: '+' + A.refund, body: `Get back ${A.refund} gold, 70% of what you spent on it.` };
   else if (focus === 'aim' && t.type === 'barracks') o = t.spec === 'b' ? { title: 'Rally point', body: `Click, then tap within 3 tiles. On the road (green flag) the Rangers block; off the road (blue flag) they take Overwatch: shoot only, never block. Now: ${t.rally && t.rally.over ? 'Overwatch' : 'Blocking'}.` } : { title: 'Rally point', body: 'Click, then tap the road within 3 tiles of the barracks to move where your soldiers stand.' };
   else if (focus === 'aim') o = { title: `Aim: ${MODEN[t.mode]}`, body: `Shoots ${MODED[t.mode]} in range. Click to switch.` };
-  else o = { title: sname, col, sub: t.spec ? `${TT[t.type].name} · rank ${t.rank} of 3` : `Level ${t.lvl} of 3`, stats: statTiles(t.type, st, null, t), body: (t.spec ? `${SPEC[t.type][t.spec].now} ${RANKX[t.type][t.spec](t.rank)}`.trim() : NOTE[t.type](t.lvl)) + (t.haste ? ` <b style="color:#2f7a2a">War Drum: ${t.type === 'barracks' ? 'soldiers return' : 'fires'} ${dpct(t.haste)} faster${t.rngB && t.type !== 'barracks' ? `, ${dpct(t.rngB)} more range` : ''}.</b>` : '') + (rallyBoost(t) ? ` <b style="color:#2f7a2a">Rally the Line: fires ${dpct(rallyBoost(t))} faster.</b>` : '') + (A.max && t.lvl < 3 || (t.lvl === 3 && !A.choose && !t.spec) ? ' <b>Further upgrades unlock as the campaign goes on.</b>' : ''), foot: dtFoot(t.type) };
-  if (TR.armed && TR.armed !== 'aim' && ui.ptrType !== 'mouse') o.body = (o.body || '') + ' <b>Tap again to confirm.</b>';
+  else o = { title: sname, col, sub: t.spec ? `${TT[t.type].name} · rank ${t.rank} of 3` : `Level ${t.lvl} of 3`, stats: statTiles(t.type, st, null, t), body: (t.spec ? `${SPEC[t.type][t.spec].now} ${RANKX[t.type][t.spec](t.rank, t.wideFormation)}`.trim() : NOTE[t.type](t.lvl)) + (t.haste ? ` <b style="color:#2f7a2a">War Drum: ${t.type === 'barracks' ? 'soldiers return' : 'fires'} ${dpct(t.haste)} faster${t.rngB && t.type !== 'barracks' ? `, ${dpct(t.rngB)} more range` : ''}.</b>` : '') + (rallyBoost(t) ? ` <b style="color:#2f7a2a">Rally the Line: fires ${dpct(rallyBoost(t))} faster.</b>` : '') + (A.max && t.lvl < 3 || (t.lvl === 3 && !A.choose && !t.spec) ? ' <b>Further upgrades unlock as the campaign goes on.</b>' : ''), foot: dtFoot(t.type) };
+  if (TR.armed && TR.armed !== 'aim' && !(focus === 'wide' && wideCost === undefined) && ui.ptrType !== 'mouse') o.body = (o.body || '') + ' <b>Tap again to confirm.</b>';
   tipEl.innerHTML = tipHTML(o); tipEl.hidden = false;
 }
 function ringAct(k) {
@@ -564,6 +584,11 @@ function ringAct(k) {
   if (k === 'aim') { eIn.push({ do: 'aim', tower: id }); t.mode = MODES[(MODES.indexOf(t.mode) + 1) % MODES.length]; }
   else if (k === 'sell') { eIn.push({ do: 'sell', tower: id }); closeMenus(); return; }
   else if (k === 'up') { if (!tutorUpgradeOpen(t)) return; if (A.max || game.gold < A.upCostNow) { if (!A.max) msg(`Not enough gold (${A.upCostNow})`); return; } eIn.push({ do: 'upgrade', tower: id }); }
+  else if (k === 'wide') {
+    const cost = wideFormationNextCost(t);
+    if (cost !== undefined && game.gold < cost) { msg(`Not enough gold (${cost})`); return; }
+    if (cost !== undefined) eIn.push({ do: 'wideFormation', tower: id });
+  }
   else { const sk = k === 'specA' ? 'a' : 'b', d = SPEC[t.type][sk]; if (!A.choose || game.gold < d.cost) { msg(`Not enough gold for ${d.name} (${d.cost})`); return; } eIn.push({ do: 'specialise', tower: id, k: sk }); }
   TR.armed = null; renderRing(true);
 }
@@ -1337,7 +1362,7 @@ const KIND = { phys: 'Reduced by armour', magic: 'Reduced by magic resist', true
 const ALM_ART = Object.fromEntries(Object.entries(import.meta.glob('./art/almanac/*.webp', { eager: true, import: 'default' })).map(([p, url]) => [p.split('/').pop().slice(0, -5).replace('_', ':'), url]));
 // ---- almanac: art, one-sentence descriptions and per-form mechanics
 const ALM_DESC = {
-  arrow: { 1: 'A wooden lookout whose archer fires quick, cheap arrows at ground and air.', 2: 'Sturdier timbers and a sharper eye make every arrow hit harder.', 3: 'A second archer joins, so each shot strikes two enemies.', a: 'One master marksman fires huge, slow shots at the strongest enemy.', b: 'Three archers each pick a different target with every volley.' },
+  arrow: { 1: 'A wooden lookout whose archer fires quick, cheap arrows at ground and air.', 2: 'Sturdier timbers and a sharper eye make every arrow hit harder.', 3: NOTE.arrow(3), a: 'One master marksman fires huge, slow shots at the strongest enemy.', b: SPEC.arrow.b.desc },
   cannon: { 1: 'A turning cannon lobs shells that burst among packed enemies.', 2: 'A reinforced barrel hits harder with a wider blast.', 3: 'Twin barrels take turns firing for twice the pressure.', a: 'A huge mortar shells the far road and punches through armor, but cannot hit anything close.', b: 'A flared barrel blasts a short cone of shot at everything in front.' },
   frost: { 1: 'A floating crystal fires ice shards that slow whatever they hit.', 2: 'Its shards now chill nearby enemies too.', 3: 'Colder, faster shards slow crowds for longer.', a: 'Heavy shards nearly stop the strongest enemy in its tracks.', b: 'Shards shatter on impact and slow every enemy around them.' },
   tesla: { 1: 'A copper coil throws lightning that jumps from enemy to enemy.', 2: 'More coils mean stronger bolts and one more jump.', 3: 'A reinforced coil chains through five enemies at once.', a: 'Lightning arcs through eight enemies and barely weakens as it jumps.', b: 'A constant beam grows stronger the longer it holds one target.' },
@@ -1348,7 +1373,8 @@ const ALM_DESC = {
 // extra stats that used to live in the description (values from the game's own formulas)
 function almExtra(t, l, r = 1) {
   const n = typeof l === 'number' ? l : 0, N = (k, v, u = '', dp = 0) => ({ k, n: v, u, dp }), S = (k, v) => ({ k, s: v });
-  if (t === 'arrow') return l === 'a' ? [N('Arrows per shot', 1), S('Targets', 'Strongest')] : [N('Arrows per shot', l === 'b' ? 2 + r : n >= 3 ? 2 : 1)];
+  if (t === 'arrow') return l === 'a' ? [N('Arrows per attack', 1), S('Targets', 'Strongest')]
+    : [N('Max arrows per attack', l === 'b' || n === 3 ? 2 : 1), ...(n === 3 ? [N('Second arrow damage', ARCHER_SECOND_ARROW * 100, '%')] : [])];
   if (t === 'cannon') return l === 'a' ? [N('Splash radius', 2.8 + .2 * r, ' tiles', 1), N('Armor ignored', Math.round(mortarPierce(r) * 100), '%'), N('Blind spot', mortarDead(), ' tiles')]
     : l === 'b' ? [S('Blast cone', '70°')] : [N('Splash radius', 1.8 + .25 * (n - 1), ' tiles', 2)];
   if (t === 'frost') return l === 'a' ? [N('Slow', 75, '%'), N('Slow time', 2 + r, 's'), S('Targets', 'Strongest')]
@@ -1369,11 +1395,22 @@ function almStats(t, l, r = 1) {
       ...(b.ranged ? [{ k: 'Arrow range', n: b.ranged, u: ' tiles' }] : []), { k: 'Heals', s: Math.round((b.heal || b.regen || SOL_REGEN) * 100) + '% health/s out of combat' }, ...(b.holy ? [{ k: 'Holy strike', n: b.holy, u: ` true damage, every ${b.holyN === 3 ? '3rd' : '4th'} hit` }] : []),
       { k: 'Hits', s: b.ranged ? 'Ground and air' : 'Ground only, blocks' }, { k: 'Type', s: 'Physical' }]; }
   const s = typeof l === 'number' ? tStat(t, l) : specStat(t, l, r), sk = typeof l === 'number' ? null : l, tg = v => v ? `+${Math.round(v * 100)}%` : '';
-  return [{ k: 'Damage', n: s.dmg, u: ' per hit', dp: s.dmg < 10 || (s.dmg < 100 && Math.abs(s.dmg - Math.round(s.dmg)) > .05) ? 1 : 0, sk: tg(skMod(t, 'dmg', sk)) }, { k: 'Fire rate', pre: 'every ', n: s.rate, u: 's', dp: 2, low: true, sk: tg(skMod(t, 'rate', sk)) },
-    { k: 'Range', n: s.range, u: ' tiles', dp: 1, sk: tg(skMod(t, 'rng', sk)) }, { k: 'Damage per sec', n: s.dps, dp: 0 }, ...almExtra(t, l, r),
+  const dps = t === 'arrow' ? [{ k: 'Single-target DPS', n: s.dmg / s.rate, dp: 1 }] : [{ k: 'Damage per sec', n: s.dps, dp: 0 }];
+  if (t === 'arrow' && (l === 3 || l === 'b')) dps.push({ k: 'DPS with two targets', n: l === 3 ? s.dmg / s.rate * (1 + ARCHER_SECOND_ARROW) : s.dps, dp: 1 });
+  return [{ k: 'Damage', n: s.dmg, u: ' per hit', dp: s.dmg < 10 || (s.dmg < 100 && Math.abs(s.dmg - Math.round(s.dmg)) > .05) ? 1 : 0, sk: tg(skMod(t, 'dmg', sk)) }, { k: 'Attack speed', pre: 'every ', n: s.rate, u: ' s', dp: 2, low: true, sk: tg(skMod(t, 'rate', sk)) },
+    { k: 'Range', n: s.range, u: ' tiles', dp: 1, sk: tg(skMod(t, 'rng', sk)) }, ...dps, ...almExtra(t, l, r),
     { k: 'Hits', s: TT[t].air ? 'Ground and air' : 'Ground only' }, { k: 'Type', s: DNAME[DTYPE[t]] }];
 }
 const almFmt = (v, dp) => (+v.toFixed(dp)).toString();
+// a specialisation's ability cards: Rank I / II / III side by side (a one-value stat is the same at every rank)
+function almAbilities(t, l) {
+  const list = ABILITIES[t]?.[l]; if (!list) return '';
+  const cell = (vs, u = '') => vs.length === 1 ? `<b style="grid-column:span 3">${almNum(vs[0])}${u}</b>` : vs.map(v => `<b>${almNum(v)}${u}</b>`).join('');
+  const card = a => `<div class="al-ab${a.reserve ? ' rsv' : ''}"><div class="al-abh"><b>${a.name}</b>${a.reserve ? '<span class="al-rsv">War Council</span>' : ''}</div>
+    <div class="al-abc"><span>${coinI}${a.gold.join(' / ')}</span>${a.cd ? `<span>${[].concat(a.cd).join(' / ')} s cooldown</span>` : ''}</div><p>${a.text}</p>
+    <div class="al-abs"><i></i><u>I</u><u>II</u><u>III</u>${a.stats.map(([k, vs, u]) => `<span>${k}${u && !/^[%°×]/.test(u) ? ` <small>${u.trim()}</small>` : ''}</span>${cell(vs, u && /^[%°×]/.test(u) ? u : '')}`).join('')}</div></div>`;
+  return `<div class="al-abl"><div class="al-cmp">Abilities · a tower buys any two</div>${list.map(card).join('')}</div>`;
+}
 function almStatHTML(cur, prev) {
   return cur.map(c => {
     if (c.s) return `<div><em>${c.k}:</em> ${c.s}</div>`;
@@ -1407,7 +1444,7 @@ function renderBook0() {
           ${spec ? `<div class="al-ranks" role="group" aria-label="Rank">${[1, 2, 3].map(r => `<button data-rank="${r}" class="${r === rk ? 'on' : ''}" aria-pressed="${r === rk}"><span class="al-stars">${'★'.repeat(r)}${'☆'.repeat(3 - r)}</span>Rank ${r}<small>${r === 1 ? '' : '+'}${rcost(r)} gold</small></button>`).join('')}</div>` : ''}
           ${cmp ? `<div class="al-cmp">${cmp}</div>` : ''}<div class="al-st">${almStatHTML(cur, prev)}</div>
           ${(() => { const has = SK[t] ? SK[t].nodes.filter(n => skH(t + '.' + n[0])).map(n => n[4]) : []; return has.length ? `<div class="al-skl"><b>Skill tree:</b> ${has.join(', ')}</div>` : ''; })()}
-          <div class="al-tip">${TINFO[t].tip}</div></div></section>`;
+          ${spec ? almAbilities(t, l) : ''}<div class="al-tip">${TINFO[t].tip}</div></div></section>`;
   } else if (bk.tab === 'heroes') {
     renderHeroBook(bk.id);
   } else {

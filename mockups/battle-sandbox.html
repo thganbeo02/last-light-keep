@@ -28,6 +28,7 @@
     <div class="controls">
       <label>Map <select id="map"></select></label>
       <label>Tower <select id="form"></select></label>
+      <label id="formation-picker" hidden>Wide Formation <select id="formation"><option value="0">Off</option></select></label>
       <label>Aim <select id="aim"><option>first</option><option>last</option><option>strong</option><option>close</option></select></label>
       <label>Wave <select id="wave"></select></label>
       <label>Speed <select id="speed"><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
@@ -42,7 +43,7 @@
         <dl>
           <dt>Damage</dt><dd id="sDmg"></dd>
           <dt>Range</dt><dd id="sRange"></dd>
-          <dt>Cooldown (rate)</dt><dd id="sRate"></dd>
+          <dt>Attack speed</dt><dd id="sRate"></dd>
           <dt>Shots fired</dt><dd id="sShots"></dd>
           <dt>Gap between shots</dt><dd id="sGap"></dd>
           <dt>Enemies in range</dt><dd id="sIn"></dd>

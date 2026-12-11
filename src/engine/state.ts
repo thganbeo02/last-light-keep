@@ -39,8 +39,9 @@ export type GameEvent =
   | { t: 'shatter'; e: Enemy }
   | { t: 'shield'; e: Enemy }
   | { t: 'build' | 'upgrade' | 'specialise'; tower: Tower }
+  | { t: 'wideFormation'; tower: Tower }
   | { t: 'sell'; tower: Tower; refund: number }
-  | { t: 'fire'; tower: Tower; target: Enemy; chains?: Enemy[][]; arrows?: ArrowProjectile[]; ball?: BallProjectile }
+  | { t: 'fire'; tower: Tower; target: Enemy; chains?: Enemy[][]; arrows?: ArrowProjectile[]; recruitArrow?: ArrowProjectile; ball?: BallProjectile }
   | { t: 'surge'; tower: Tower; e: Enemy }
   | { t: 'flashover'; tower: Tower; from: Enemy; e: Enemy }
   | { t: 'blast'; at: { x: number; y: number; z: number }; r: number }

@@ -3,7 +3,7 @@
 // mapping it uses for taps, menus and the HUD, so they line up. See mockups/map-study.html for the look it comes from.
 import { W, H } from './engine/map.ts';
 import { ALDRIC_V2, aldricPoseV2 } from './aldric-battle.ts';
-import { ARCHER_CELL, ARCHER_BOARD, ARCHER_RELEASE, ARCHER_SCALE, ARCHER_WAIST, ARCHER_TIERS, archerFrame, archerSlot, archerTier } from './archer-battle.ts';
+import { ARCHER_CELL, ARCHER_BOARD, ARCHER_RELEASE, ARCHER_SCALE, ARCHER_WAIST, ARCHER_TIERS, archerCrewLayout, archerFrame, archerSlot, archerTier } from './archer-battle.ts';
 import { CANNON_ART, CANNON_BOARD, CANNON_CELL, CANNON_SCALE, CANNON_VIEWS, GUNNER_FOOT, GUNNER_SCALE,
   cannonHeading, cannonMuzzle, cannonRecoil, cannonTier, gunnerFrame, turnCannon } from './cannon-battle.ts';
 import archerTowersUrl from './art/battle/archer-animation.webp';
@@ -256,7 +256,7 @@ function paintArcher(t, art, shot, battleTime) {
   const tracking = t.target?.alive && t.stunT <= 0;
   const next = archerSlot(t.shots, art.crew.length);
   const age = shot ? battleTime - shot.time : Infinity;
-  art.crew.forEach(([x, y, scale], slot) => {
+  archerCrewLayout(archerTier(t.lvl, t.spec), t.wideFormation > 0).forEach(([x, y, scale], slot) => {
     const firedSide = shot?.sides[slot];
     const frame = archerFrame(t.cool, tracking && slot === next && age >= .19, firedSide ? age : Infinity);
     const dx = (x - ARCHER_BOARD / 2) * ARCHER_SCALE;
@@ -456,12 +456,12 @@ export function makeFlat(after) {
       if (ev.t === 'kill') fx.push({ k: 'poof', ...at, t: 0, n: ev.reward });
       else if (ev.t === 'gate') fx.push({ k: 'poof', ...at, t: 0 });
       else if (ev.t === 'blast') fx.push({ k: 'boom', ...at, r: ev.r, t: 0 });
-      else if (ev.t === 'upgrade' || ev.t === 'specialise') archerShots.delete(ev.tower);
+      else if (ev.t === 'upgrade' || ev.t === 'specialise' || ev.t === 'wideFormation') archerShots.delete(ev.tower);
       else if (ev.t === 'fire' && ev.arrows) {
-        const t = ev.tower, art = archerArt(t), sides = [];
+        const t = ev.tower, art = archerArt(t), sides = [], crew = archerCrewLayout(archerTier(t.lvl, t.spec), t.wideFormation > 0);
         ev.arrows.forEach((arrow, i) => {
-          const slot = archerSlot(t.shots - 1, art.crew.length, i);
-          const [x, y, scale] = art.crew[slot], dx = (x - ARCHER_BOARD / 2) * ARCHER_SCALE;
+          const slot = arrow === ev.recruitArrow ? 2 : archerSlot(t.shots - 1, art.crew.length, i);
+          const [x, y, scale] = crew[slot], dx = (x - ARCHER_BOARD / 2) * ARCHER_SCALE;
           const side = sides[slot] ??= facing(t.x + dx / S, arrow.last);
           arrowOrigins.set(arrow, {
             x: t.x, z: t.z + .3,

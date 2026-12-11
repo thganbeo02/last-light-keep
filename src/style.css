@@ -397,6 +397,18 @@ body:has(#heroHud:not([hidden])) #einfo{bottom:calc(196px + env(safe-area-inset-
 .al-cmp{margin-bottom:-6px;font:800 12px/1 var(--game-font);color:#6b4a22;letter-spacing:.04em;text-transform:uppercase}
 .al-tip{padding:10px 12px;border-radius:12px;background:#eadbb2;border:2px dashed #b08a50;font:700 14px/1.45 var(--game-font);color:#5a3a1a}
 .al-tip em{font-style:normal;font-weight:900;color:#9a3a14}
+.al-abl{display:grid;gap:10px}
+.al-ab{padding:10px 12px;border-radius:12px;background:#f6ecd0;border:2px solid #b08a50;display:grid;gap:6px}
+.al-ab.rsv{opacity:.72;border-style:dashed}
+.al-abh{display:flex;align-items:center;justify-content:space-between;gap:8px;font:900 16px/1.2 var(--game-font);color:#4a2f14}
+.al-rsv{font:900 11px/1 var(--game-font);padding:3px 8px;border-radius:99px;background:#5c6370;color:#fff;letter-spacing:.04em;text-transform:uppercase}
+.al-abc{display:flex;flex-wrap:wrap;gap:4px 14px;font:800 13px/1.3 var(--game-font);color:#6b4a22}
+.al-abc span{display:inline-flex;align-items:center;gap:5px}
+.al-ab p{font-size:13.5px}
+.al-abs{display:grid;grid-template-columns:minmax(0,1.5fr) repeat(3,minmax(0,1fr));gap:3px 8px;font:800 13.5px/1.3 var(--game-font);font-variant-numeric:tabular-nums}
+.al-abs u{text-decoration:none;font-size:11px;color:#8a5a10;text-align:center}
+.al-abs span{font-weight:900;color:#9a3a14}.al-abs small{font-weight:700;color:#6b4a22;font-size:11.5px}
+.al-abs b{text-align:center;font-weight:800}
 @media (max-width:860px){#book .bkb{grid-template-columns:1fr}.al-r{order:-1}.al-stage{height:210px}.al-stage img{width:170px;height:170px}}
 @media (max-width:560px){.al-row{grid-template-columns:repeat(5,minmax(0,1fr))}.al-rn{grid-column:1/-1;display:flex;align-items:center;gap:8px}#book .pk{height:92px}.pk img{width:48px;height:46px}.pk .st{font-size:9.5px;padding:0 1px}.pk .st b{display:none}.pk .st b+b{display:inline}.al-eg{grid-template-columns:repeat(2,minmax(0,1fr))}.al-st{grid-template-columns:1fr}#book .bkh h2{display:block;font-size:22px}#book .tabs button{font-size:16px;padding:4px 12px}.al-bars i{width:22px}}
 @media (prefers-reduced-motion:reduce){#book .pk,#book .ek{transition:none}}

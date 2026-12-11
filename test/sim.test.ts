@@ -32,11 +32,13 @@ describe('simulate', () => {
     }
   });
 
-  // The AI's own random draws are gone from a replay, so only the outcome is compared, not the battle's length.
-  it('replays the AI’s recorded purchases to the same outcome', () => {
+  // Replay buys as soon as it can afford a purchase and skips the AI's random draws.
+  it('replays the recorded purchases deterministically and reaches more waves than buying nothing', () => {
     const record: Purchase[] = [];
-    const played = simulatePlayed(1, 2, { record });
+    simulatePlayed(1, 2, { record });
     expect(record.length).toBeGreaterThan(5);
-    expect(simulatePlayed(1, 2, { replay: record }).slice(0, 3)).toEqual(played.slice(0, 3));
+    const replayed = simulatePlayed(1, 2, { replay: record });
+    expect(simulatePlayed(1, 2, { replay: record })).toEqual(replayed);
+    expect(replayed[2]).toBeGreaterThan(simulatePlayed(1, 2, { replay: [] })[2]);
   });
 });

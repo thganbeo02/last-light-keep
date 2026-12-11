@@ -102,11 +102,11 @@ export const SPEC = {
     },
     b: {
       name: "Volley",
-      now: "Archers shoot different enemies with every volley.",
-      short: "Several archers fire at different targets",
-      cost: 220,
-      desc: "Several archers shoot different enemies with every volley.",
-      st: (s: { dmg: number; range: number; rate: number; dps: number }) => ({ dmg: s.dmg * 1.1, rate: s.rate * .85, dps: s.dps * 2.6 }),
+      now: "Two archers fire full-damage arrows at different enemies.",
+      short: "Two full-damage arrows at distinct targets",
+      cost: 250,
+      desc: "Two archers shoot different enemies for full damage. Buy Wide Formation to recruit a third.",
+      st: (s: { dmg: number; range: number; rate: number }) => ({ dmg: s.dmg * 1.1, rate: s.rate * .85, dps: 2 * s.dmg * 1.1 / (s.rate * .85) }),
     },
   },
   cannon: {

@@ -8,7 +8,7 @@ import { updateProjectiles } from './projectiles.ts';
 import { rallyPick, setRally, updateSoldier } from './soldiers.ts';
 import { castSpell, spellSpot, spellsTick, type SpellKey } from './spells.ts';
 import { has, type Game, type GameEvent } from './state.ts';
-import { buildTower, cycleAim, sellTower, specialise, updateTower, upgradeTower, type SpecKey, type TowerType } from './towers.ts';
+import { buildTower, cycleAim, sellTower, specialise, updateTower, upgradeTower, upgradeWideFormation, type SpecKey, type TowerType } from './towers.ts';
 import { waveGroups } from './waves.ts';
 
 export const DT = 1 / 30;
@@ -18,6 +18,7 @@ export type Input =
   | { do: 'build'; type: TowerType; plot: number }
   | { do: 'upgrade'; tower: number }
   | { do: 'specialise'; tower: number; k: SpecKey }
+  | { do: 'wideFormation'; tower: number }
   | { do: 'sell'; tower: number }
   | { do: 'aim'; tower: number }
   | { do: 'rally'; tower: number; x: number; z: number }
@@ -79,6 +80,7 @@ function apply(g: Game, i: Input) {
     case 'build': buildTower(g, i.type, i.plot); break;
     case 'upgrade': if (tower) upgradeTower(g, tower); break;
     case 'specialise': if (tower) specialise(g, tower, i.k); break;
+    case 'wideFormation': if (tower) upgradeWideFormation(g, tower); break;
     case 'sell': if (tower) sellTower(g, tower); break;
     case 'aim': if (tower) cycleAim(tower); break;
     case 'rally': if (tower?.type === 'barracks') { const r = rallyPick(g, tower, i.x, i.z); if (r) setRally(tower, r); } break;

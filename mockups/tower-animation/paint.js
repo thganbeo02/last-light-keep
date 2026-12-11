@@ -1,7 +1,7 @@
 // The painted towers, shared by Tower Animation and the Battle Sandbox: loads each form's art and draws one frame.
 // paintTower(ctx, tower, art, frame, layers[, robe]) draws on a 512 × 512 board with the tower's foot where the game puts it.
 import { FROST_FOOT, FROST_SCALE, FROST_TIP } from '../../src/frost-battle.ts';
-import { ARCHER_BOARD, ARCHER_CELL, ARCHER_SCALE, ARCHER_TIERS, ARCHER_WAIST } from '../../src/archer-battle.ts';
+import { ARCHER_BOARD, ARCHER_CELL, ARCHER_SCALE, ARCHER_TIERS, ARCHER_WAIST, archerCrewLayout } from '../../src/archer-battle.ts';
 import archerCrewUrl from '../../src/art/battle/archer-crew.webp';
 import archerTowersUrl from '../../src/art/battle/archer-animation.webp';
 import { CANNON_ART, CANNON_BOARD, CANNON_CELL, CANNON_SCALE, CANNON_VIEWS, GUNNER_FOOT, GUNNER_SCALE, cannonRecoil } from '../../src/cannon-battle.ts';
@@ -72,9 +72,9 @@ export function paintArcher(ctx, tower, images, index, layers, fire = null) {
     ctx.beginPath();
     ctx.rect(0, 0, ARCHER_BOARD, tier.cutoff);
     ctx.clip();
-    tier.crew.forEach(([x, y, scale], slot) => {
-      const pose = (fire ? fire.slots.has(slot) : slot === 0 || (tower.id === 'arrow-b' && slot === 1 && index >= 4)) ? index : 0;
-      ctx.save(); ctx.translate(x, 0); ctx.scale(fire?.sides[slot] ?? 1, 1);
+    archerCrewLayout(tower.archerRow, fire?.recruited).forEach(([x, y, scale], slot) => {
+      const pose = (!fire?.slots || fire.slots.has(slot)) ? index : 0;
+      ctx.save(); ctx.translate(x, 0); ctx.scale(fire?.sides?.[slot] ?? 1, 1);
       ctx.drawImage(images.crew, pose * ARCHER_CELL, tier.color * ARCHER_CELL, ARCHER_CELL, ARCHER_CELL,
         -ARCHER_BOARD * scale / 2, y - ARCHER_WAIST * scale, ARCHER_BOARD * scale, ARCHER_BOARD * scale);
       ctx.restore();
