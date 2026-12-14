@@ -19,6 +19,8 @@ npm run typecheck
 
 ## Layout
 
+See the [development roadmap](docs/ROADMAP.md) for recommended work order, dependencies and Linear tickets. [MVP.md](docs/MVP.md) defines release scope and exit criteria.
+
 | Path | What it holds |
 | --- | --- |
 | `index.html` | All the UI markup: HUD, title, world map, briefing, almanac, patch notes and the skill tree. |

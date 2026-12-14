@@ -1,5 +1,7 @@
 # MVP exit criteria
 
+See the [development roadmap](ROADMAP.md) for sequencing and the [Millbrook Fields scope decision](ROADMAP.md#greenvale-campaign).
+
 Development starts at 0.1. Use 0.x for pre-MVP versions. The first MVP release is 1.0, with later releases continuing from there. Assign 1.0 once the checks below pass and we explicitly decide to release it.
 
 ## Playable scope

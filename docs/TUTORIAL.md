@@ -1,5 +1,7 @@
 # Millbrook Lane tutorial (LLK-4, LLK-5)
 
+See the [Millbrook development sequence](ROADMAP.md#millbrook-sequence) and [playtest checks](ROADMAP.md#millbrook-lane).
+
 The design for teaching a first-time player at 1-1 Millbrook Lane. Desktop only, with mouse and keyboard.
 
 ## What a first-time player meets today

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-15 — Greenvale development roadmap
+
+- Grouped the 17 Linear batches by priority and linked the proposed sequence from the project guide, README, MVP plan and tutorial.
+- The schedule is provisional. Whether Millbrook Fields ships in 1.0 remains open.
+- Checks on the working tree included 221 passing tests, typecheck, roadmap links and `git diff --check`.
+
 ## 2026-12-12 — Archer balance, crew size and Workshop previews
 
 - Level 3 fires a 35%-damage second arrow at a different enemy. Volley costs 250g and starts with two full-damage arrows. Wide Formation recruits a third archer in battle for 95g, with damage upgrades for 80g and 100g.
