@@ -1,3 +1,4 @@
+import { roadEditor } from './tools/road-editor.js';
 import { defineConfig } from 'vite';
 import { execSync } from 'node:child_process';
 import { viteSingleFile } from 'vite-plugin-singlefile';
@@ -8,7 +9,7 @@ try { commit = execSync('git rev-parse --short HEAD').toString().trim() + (execS
 
 // One self-contained dist/index.html (JS, CSS and art inlined): that file is what gets published to the artifact.
 export default defineConfig({
-  plugins: [viteSingleFile()],
+  plugins: [roadEditor(), viteSingleFile()],
   define: { __COMMIT__: JSON.stringify(commit) },
   build: { chunkSizeWarningLimit: 4000 },
   // One fixed port: a second `npm run dev` fails instead of starting a duplicate on the next free port.

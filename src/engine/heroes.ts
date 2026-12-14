@@ -1,3 +1,4 @@
+import { findRoute, nearestGround, openGround } from './navigation.ts';
 import { ATK } from '../content/enemies.ts';
 import { HERO_ABILITIES as AB, HERO_BURN_DPS, HEROES, HERO_RECOVERY, HERO_REGEN, HERO_SPEED, type HeroAbility, type HeroKey } from '../content/heroes.ts';
 import { hurt, type Enemy } from './enemies.ts';
@@ -42,7 +43,12 @@ export function heroRoadSpot(g: Game, at: Vec2, reach: number): Sample | null {
 }
 
 export function addHero(g: Game, key: HeroKey) {
-  const path = g.map.paths[0], spawn = smoothPath(path, path.len - 3);
+  const path = g.map.paths[0];
+  // A painted road can run off the board to the Keep. Stand on the board's last road tile, or no order can route from here.
+  let at = path.len - 3;
+  while (at > 0 && tileAt(smoothPath(path, at)) < 0) at -= .5;
+  const point = smoothPath(path, at);
+  const spawn = g.navigation ? nearestGround(g.navigation, point) : point;
   const def = HEROES[key];
   const host: SoldierHost = { ...spawn, rally: spawn, soldiers: [], resp: [], bs: {
     n: 1, unit: key, hp: def.hp, dmg: def.dmg, rate: def.rate, armor: def.armor, mr: def.mr, resp: HERO_RECOVERY, rad: def.reach,
@@ -85,8 +91,9 @@ function clearSegment(from: Vec2, to: Vec2, walkable: (tile: number) => boolean)
 
 const isWalkable = (g: Game, i: number) => i >= 0 && i < W * H && (g.map.tiles[i] === TILE.grass || g.map.tiles[i] === TILE.road || g.map.tiles[i] === TILE.bridge);
 
-/** A tap on a tree, plot or water snaps to the centre of the nearest walkable tile within 2.5 tiles. */
+/** Painted maps accept exact open points. Legacy maps snap blocked clicks within 2.5 tiles. */
 export function heroMoveSpot(g: Game, at: Vec2): Vec2 | null {
+  if (g.navigation) return openGround(g.navigation, at) ? at : null;
   const t = tileAt(at);
   if (t >= 0 && isWalkable(g, t)) return { x: at.x, z: at.z };
   const cx = Math.floor(at.x + W / 2), cz = Math.floor(at.z + H / 2);
@@ -101,6 +108,7 @@ export function heroMoveSpot(g: Game, at: Vec2): Vec2 | null {
 
 /** Find a walkable route once, when the player gives a movement order. */
 function routeTo(g: Game, from: Vec2, to: Vec2): Vec2[] | null {
+  if (g.navigation) return findRoute(g.navigation, from, to);
   const start = tileAt(from), end = tileAt(to);
   const walkable = (i: number) => isWalkable(g, i);
   if (start < 0 || !walkable(end)) return null;

@@ -1,6 +1,7 @@
 // First-time teaching steps (docs/TUTORIAL.md). Pure: main.js builds a Snap from the engine's battle each frame, asks
 // nextStep() what to show, then draws the card and pointer and holds the battle when a step says so.
 
+import { W, H } from './engine/map.ts';
 import { MAPS } from './content/maps.ts';
 import { lerp, smooth } from './engine/math.ts';
 
@@ -28,7 +29,7 @@ export type Target = 'plot' | 'wave' | 'tower' | { pan: 0 | 1 };
  */
 export const PAN_ROUTES: Record<string, Record<number, [number, number][]>> = {
   // The painted Millbrook's lanes are the routes: the same hand trace, so the arrows and the enemies agree (tile -> world).
-  mill: Object.fromEntries((MAPS.find(m => m.key === 'mill')?.painted?.lanes ?? []).map((l, i) => [i, l.map(([x, z]) => [x - 22.5, z - 15.5] as [number, number])])),
+  mill: Object.fromEntries((MAPS.find(m => m.key === 'mill')?.painted?.lanes ?? []).map((l, i) => [i, l.map(([x, z]) => [x - W / 2, z - H / 2] as [number, number])])),
 };
 
 interface TutorView { x: number; z: number; zoom: number }

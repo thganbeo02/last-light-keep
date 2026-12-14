@@ -6,8 +6,8 @@ import { ENEMY_CY } from '../content/enemy-dims.ts';
 import { HEROES } from '../content/heroes.ts';
 import { enemyCombat } from './combat.ts';
 import { burnFromWard, coalReward, heroBurnDamage, holdAtGate, isBurning, lanternLight } from './heroes.ts';
-import { lerpAngle } from './math.ts';
-import { smoothPath } from './map.ts';
+import { lerpAngle, smooth, type Vec2 } from './math.ts';
+import { H, W, smoothPath } from './map.ts';
 import { range } from './rng.ts';
 import { groundY, has, type Game } from './state.ts';
 import type { Soldier } from './soldiers.ts';
@@ -44,10 +44,47 @@ export const WANDER = 0.38;
  * (`amp`, the map's amplitude), little for the big. The two waves peak together at 1.6 × amp. */
 export const wander = (e: Enemy, d: number, amp = WANDER) => (Math.sin(d * 0.55 + e.seed) + 0.6 * Math.sin(d * 0.23 + e.seed * 1.7)) * (e.type === 'boss' || e.type === 'gruk' ? 0.08 : e.def.air ? 0.25 : amp);
 
+// Compress the whole formation, including wander, then gradually restore it on the far bank.
+function compression(def: Game['def'], p: Vec2) {
+  if (!def.bridges) return 0;
+  for (const bridge of def.bridges) {
+    const dx = p.x + W/2 - bridge.x, dz = p.z + H/2 - bridge.z;
+    const distance = Math.sqrt(dx*dx + dz*dz);
+    if (distance >= bridge.radius + 2.5) continue;
+    const width = .94 + .55 * .12 + 1.6 * (def.painted?.wander ?? WANDER);
+    const scale = Math.min(1, bridge.halfWidth / width);
+    return bridge.lead * (1 - scale) * (1 - smooth(distance, bridge.radius, bridge.radius + 2.5));
+  }
+  return 0;
+}
+
+export function formationScale(def: Game['def'], p: Vec2) {
+  return 1 - Math.abs(compression(def, p));
+}
+
+// Use the same staggered position for walking and for the cannon's prediction.
+// Shift along the curve before measuring width so the leading rank narrows in time.
+export function formationPoint(g: Game, e: Enemy, d: number, out: Vec2 = { x: 0, z: 0 }, dir = _dir) {
+  const path = g.map.paths[e.path];
+  smoothPath(path, d, out, dir);
+  let lat = e.lat;
+  if (g.wideRoad) {
+    if (!e.def.air && g.def.bridges) {
+      // On the southbound crossing, lead with the right side so the row stays legible.
+      const stagger = 1.6 * e.lat * compression(g.def, out);
+      if (stagger) smoothPath(path, d + stagger, out, dir);
+    }
+    lat += wander(e, d, g.def.painted?.wander);
+    if (!e.def.air) lat *= formationScale(g.def, out);
+  }
+  out.x += dir.z * lat;
+  out.z -= dir.x * lat;
+  return out;
+}
+
 /** Puts an enemy at its distance along its road, spread sideways across it, and turns it (snap: no easing). */
 export function place(g: Game, e: Enemy, dt: number, snap = false) {
-  smoothPath(g.map.paths[e.path], e.d, _p, _dir);
-  const lat = e.lat + (g.wideRoad ? wander(e, e.d, g.def.painted?.wander) : 0), x = _p.x + _dir.z * lat, z = _p.z - _dir.x * lat;
+  const { x, z } = formationPoint(g, e, e.d, _p, _dir);
   if (g.wideRoad && !snap) e.walked += Math.hypot(x - e.x, z - e.z);
   e.x = x; e.z = z;
   e.y = e.def.air ? (e.type === 'wraith' ? 2.4 : 2.7) + Math.sin(g.time * 2.2 + e.seed) * 0.3 : groundY(g, e.x, e.z);

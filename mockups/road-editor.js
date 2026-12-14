@@ -1,19 +1,21 @@
 // Road Editor: drag the painted battles' lanes and pads over their plate, tune the wander amplitude, and watch the real
-// engine walk a wave on the edited roads. Edits live in MAPS (in this page only) and in localStorage, never in the file:
-// copy the block on the right into src/content/maps.ts.
+// engine walk a wave on the edited roads. Edits live in MAPS (in this page only) and in localStorage, until applied.
+// Apply writes only the selected map through the local Vite server.
+import { readDraft } from './road-draft.js';
+import { terrainEditor } from './terrain-editor.js';
 import { MAPS } from '../src/content/maps.ts';
 import { WANDER } from '../src/engine/enemies.ts';
 import { DT, tick } from '../src/engine/game.ts';
-import { W, H } from '../src/engine/map.ts';
+import { laneColors as LANE_COL, rowSpread as ROW_SPREAD, bridgeBand, roadSpread, roadTrace } from '../src/road-trace.js';
+import { W, H, makePath } from '../src/engine/map.ts';
 import { makeGame } from '../src/engine/state.ts';
 import millUrl from '../src/art/battle/millbrook-lane.webp';
 import fieldsUrl from '../src/art/battle/millbrook-fields.webp';
 
 const PLATE_URL = { mill: millUrl, fields: fieldsUrl };
 // The plates are 64 × 36 tiles with the 46 × 32 board 9 tiles in and 2 down; the view adds one tile of margin.
+// Painted points are measured from the top-left edge of the board.
 const VX0 = -10, VY0 = -3, VW = 66, VH = 38, PLATE = [-9, -2, 64, 36];
-const LANE_COL = ['#ff3b2f', '#3fd9ff', '#c77dff']; // red, not yellow: yellow vanishes on the sandy road
-const ROW_SPREAD = 0.94; // the engine puts enemies up to three abreast, .94 tiles apart (src/engine/waves.ts)
 const SHARED = 0.05, HIT_PX = 9;
 
 const $ = id => document.getElementById(id);
@@ -21,29 +23,48 @@ const cv = $('view'), ctx = cv.getContext('2d');
 const painted = MAPS.map((m, i) => [m, i]).filter(([m]) => m.painted && PLATE_URL[m.key]);
 const original = new Map(painted.map(([m]) => [m.key, JSON.stringify(pick(m.painted))]));
 
-let def, mapIdx, plate, g, acc = 0, sel = null, drag = null, last = performance.now();
+let draftBase, def, mapIdx, plate, g, acc = 0, sel = null, drag = null, last = performance.now();
 
-function pick(p) { return { lanes: p.lanes, pads: p.pads, wander: p.wander ?? WANDER }; }
-function apply(p, data) { p.lanes = data.lanes; p.pads = data.pads; p.wander = data.wander; }
+function pick(p) { return { lanes: p.lanes, pads: p.pads, wander: p.wander ?? WANDER, blocked: p.blocked }; }
+function apply(p, data) { p.lanes = data.lanes; p.pads = data.pads; p.wander = data.wander; p.blocked = data.blocked ?? p.blocked; terrain.load(p); }
 const draftKey = () => `roadEditor.${def.key}`;
 function saveDraft() {
-  const now = JSON.stringify(pick(def.painted));
-  if (now === original.get(def.key)) localStorage.removeItem(draftKey()); else localStorage.setItem(draftKey(), now);
+  const draft = pick(def.painted);
+  if (JSON.stringify(draft) === original.get(def.key)) {
+    localStorage.removeItem(draftKey());
+    draftBase = JSON.parse(original.get(def.key));
+  } else localStorage.setItem(draftKey(), JSON.stringify({ base: draftBase, draft }));
   writeOut();
 }
 
+const terrain = terrainEditor(cv, tileAt, saveDraft, status);
+const padsMode = () => $('mode').value === 'pads';
+$('mode').onchange = () => {
+  sel = null; drag = null;
+  $('terrainTools').hidden = !terrain.enabled();
+  $('roadTools').hidden = $('roadHelp').hidden = terrain.enabled();
+  cv.classList.remove('grab');
+  terrain.refresh();
+  status(padsMode() ? 'Drag a numbered pad to move it.' : '');
+};
+$('water').onclick = () => terrain.detect(plate);
 // ---- map, wave and engine
 $('map').innerHTML = painted.map(([m, i]) => `<option value="${i}">${m.name}</option>`).join('');
-$('map').value = String(painted.find(([m]) => m.key === 'fields')?.[1] ?? painted[0][1]);
+$('map').value = String(painted.find(([m]) => m.key === (sessionStorage.getItem('roadEditor.map') || 'fields'))?.[1] ?? painted[0][1]);
 function loadMap() {
   mapIdx = Number($('map').value); def = MAPS[mapIdx];
   const draft = localStorage.getItem(draftKey());
-  apply(def.painted, JSON.parse(draft || original.get(def.key)));
+  const saved = readDraft(draft, original.get(def.key));
+  draftBase = saved.base;
+  apply(def.painted, saved.draft);
   plate = new Image(); plate.src = PLATE_URL[def.key];
   $('wave').innerHTML = Array.from({ length: def.waves }, (_, k) => `<option>${k + 1}</option>`).join('');
   $('wave').value = String(def.waves); // the last wave uses every road
   setAmp(def.painted.wander);
   sel = null; restart(); writeOut();
+  sessionStorage.setItem('roadEditor.map', def.key);
+  if (draft && JSON.stringify(saved.draft) === original.get(def.key)) { localStorage.removeItem(draftKey()); status('Matches maps.ts.'); return; }
+  if (JSON.stringify(draftBase) !== original.get(def.key)) return status('Map changed on disk. Copy your draft before resetting to the file.');
   status(draft ? 'Loaded your saved draft for this map.' : '');
 }
 function restart() {
@@ -102,7 +123,8 @@ function selPos() { return sel.kind === 'pad' ? def.painted.pads[sel.i] : def.pa
 cv.addEventListener('contextmenu', ev => ev.preventDefault());
 cv.addEventListener('pointerdown', ev => {
   const [x, y] = tileAt(ev);
-  const hit = ($('editPads').checked && padNear(x, y)) || pointsNear(x, y);
+  if (terrain.enabled()) return;
+  const hit = padsMode() ? padNear(x,y) : pointsNear(x,y);
   if (hit && hit.kind === 'lane' && (ev.button === 2 || ev.altKey)) { removePoint(hit); return; }
   sel = hit;
   if (hit) { drag = true; cv.setPointerCapture(ev.pointerId); cv.focus(); }
@@ -110,10 +132,10 @@ cv.addEventListener('pointerdown', ev => {
 cv.addEventListener('pointermove', ev => {
   const [x, y] = tileAt(ev);
   if (drag && sel) { moveSel(x, y); return; }
-  cv.classList.toggle('grab', !!(($('editPads').checked && padNear(x, y)) || pointsNear(x, y)));
+  if (!terrain.enabled()) cv.classList.toggle('grab', !!(padsMode() ? padNear(x,y) : pointsNear(x,y)));
 });
 cv.addEventListener('pointerup', () => { if (drag) { drag = null; restart(); saveDraft(); } });
-cv.addEventListener('dblclick', ev => insertPoint(...tileAt(ev)));
+cv.addEventListener('dblclick', ev => $('mode').value === 'roads' && insertPoint(...tileAt(ev)));
 cv.tabIndex = 0;
 cv.addEventListener('keydown', ev => {
   if (!sel) return;
@@ -140,6 +162,7 @@ function insertPoint(x, y) {
   def.painted.lanes.forEach((L, li) => { for (let i = 0; i < L.length - 1; i++) { const d = segDist(x, y, L[i], L[i + 1]); if (!best || d < best.d) best = { li, i, d }; } });
   if (!best || best.d * s > HIT_PX * 2 * Math.min(devicePixelRatio, 2)) return;
   const [a, b] = [def.painted.lanes[best.li][best.i], def.painted.lanes[best.li][best.i + 1]], p = [r2(x), r2(y)];
+  if (same(p, a) || same(p, b)) return;
   def.painted.lanes.forEach((L, li) => {
     const i = L.findIndex((q, k) => k < L.length - 1 && same(q, a) && same(L[k + 1], b));
     if (i >= 0) L.splice(i + 1, 0, [...p]);
@@ -160,22 +183,47 @@ function writeOut() {
     `    // ${def.name} (key "${def.key}"), from the Road Editor`,
     `    painted: {`,
     `      split: ${P.split},`,
+    `      blocked: ${JSON.stringify(P.blocked)} as number[],`,
     `      wander: ${r2(P.wander)},`,
     `      lanes: [`,
     ...P.lanes.map(L => `        [\n${rows(L, 7, '          ')}\n        ],`),
     `      ],`,
+    ...(P.towerZ == null ? [] : [`      towerZ: ${P.towerZ},`]),
     `      pads: [`,
     rows(P.pads, 7, '        '),
     `      ],`,
     `    },`,
   ].join('\n');
 }
+$('preview').onclick = () => {
+  const tab = window.open('about:blank', '_blank');
+  if (!tab) return status('Allow pop-ups for localhost to preview a battle.');
+  tab.sessionStorage.setItem('roadPreview', JSON.stringify({ key: def.key, draft: pick(def.painted) }));
+  tab.location.replace('/?roadPreview=' + def.key);
+};
+$('apply').onclick = async () => {
+  const key = def.key, draft = structuredClone(pick(def.painted)), base = draftBase;
+  if (JSON.stringify(draft) === original.get(key)) return status('Already matches maps.ts.');
+  if (!confirm('Save ' + def.name + ' roads, pads, walkability and amplitude to maps.ts? Open battles will reload.')) return;
+  $('apply').disabled = true;
+  try {
+    const response = await fetch('/__apply-roads', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ key, base, draft }),
+    });
+    const message = await response.text();
+    if (!response.ok || message !== 'Applied') throw Error(response.ok ? 'Use the local dev server to apply.' : message);
+    original.set(key, JSON.stringify(draft));
+    if (key === def.key) { draftBase = draft; saveDraft(); status('Applied to maps.ts.'); }
+  } catch (error) { status(error.message); }
+  finally { $('apply').disabled = false; }
+};
 function status(t) { $('status').textContent = t; }
 $('copy').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText($('out').value); status('Copied. Replace the painted block of this map in src/content/maps.ts.'); }
   catch { $('out').select(); status('Select-all done: press Cmd+C.'); }
 });
-$('reset').addEventListener('click', () => { localStorage.removeItem(draftKey()); apply(def.painted, JSON.parse(original.get(def.key))); setAmp(def.painted.wander); sel = null; restart(); writeOut(); status('Back to the roads in maps.ts.'); });
+$('reset').addEventListener('click', () => { localStorage.removeItem(draftKey()); draftBase = JSON.parse(original.get(def.key)); apply(def.painted, structuredClone(draftBase)); setAmp(def.painted.wander); sel = null; restart(); writeOut(); status('Back to the roads in maps.ts.'); });
 $('restart').addEventListener('click', restart);
 $('wave').addEventListener('change', restart);
 $('map').addEventListener('change', loadMap);
@@ -191,19 +239,28 @@ function draw() {
   if (plate?.naturalWidth) { const [x, y] = px(PLATE[0], PLATE[1]); ctx.drawImage(plate, x, y, PLATE[2] * s, PLATE[3] * s); }
   // the board the engine plays on
   { const [x, y] = px(0, 0); ctx.setLineDash([8, 6]); ctx.strokeStyle = '#ffffff80'; ctx.lineWidth = 1.5; ctx.strokeRect(x, y, W * s, H * s); ctx.setLineDash([]); }
-  const P = def.painted, spread = ROW_SPREAD + 1.6 * P.wander;
-  if ($('showBand').checked) P.lanes.forEach((L, li) => polyline(L, LANE_COL[li % 3], 2 * spread * s, .3));
-  P.lanes.forEach((L, li) => polyline(L, LANE_COL[li % 3], 2.5 * Math.min(devicePixelRatio, 2)));
+  if (terrain.enabled()) return terrain.draw(ctx, px, s);
+  const P = def.painted, spread = roadSpread(P.wander);
+  P.lanes.forEach((lane, i) => {
+    const path = drag ? makePath(lane, true) : g.map.paths[i];
+    const points = roadTrace(path).map(({ x, z }) => [x + W / 2, z + H / 2]);
+    if ($('showBand').checked && def.bridges) {
+      ctx.save(); ctx.beginPath();
+      for (const p of bridgeBand(def, path)) ctx.lineTo(...px(p.x + W/2, p.z + H/2));
+      ctx.globalAlpha = .3; ctx.fillStyle = LANE_COL[i]; ctx.fill(); ctx.restore();
+    } else if ($('showBand').checked) polyline(points, LANE_COL[i], 2 * spread * s, .3);
+    polyline(points, LANE_COL[i], 2.5 * Math.min(devicePixelRatio, 2));
+  });
   // pads
   for (const [i, [x, y]] of P.pads.entries()) {
     const [a, b] = px(x, y), on = sel?.kind === 'pad' && sel.i === i;
-    ctx.strokeStyle = on ? '#fff' : $('editPads').checked ? '#ffb347' : '#ffffff70'; ctx.lineWidth = on ? 3 : 2;
+    ctx.strokeStyle = on ? '#fff' : padsMode() ? '#ffb347' : '#ffffff70'; ctx.lineWidth = on ? 3 : 2;
     ctx.beginPath(); ctx.ellipse(a, b, s * 1.0, s * .7, 0, 0, Math.PI * 2); ctx.stroke();
     ctx.fillStyle = ctx.strokeStyle; ctx.font = `${Math.round(s * .7)}px system-ui`; ctx.textAlign = 'center'; ctx.fillText(String(i), a, b + s * .25);
   }
   // enemies, from the engine (world units back to tiles)
   if ($('showEnemies').checked) for (const e of g.enemies) if (e.alive) {
-    const [a, b] = px(e.x + W / 2 - .5, e.z + H / 2 - .5);
+    const [a, b] = px(e.x + W / 2, e.z + H / 2);
     ctx.fillStyle = ENEMY_COL[e.type] || '#fff'; ctx.strokeStyle = '#000'; ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.arc(a, b, s * (e.type === 'runner' ? .3 : .4), 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   }
@@ -222,7 +279,7 @@ function draw() {
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(.1, (now - last) / 1000); last = now;
-  if (!drag) { acc += dt * Number($('speed').value); while (acc >= DT) { step(); acc -= DT; } }
+  if (!drag && !terrain.enabled()) { acc += dt * Number($('speed').value); while (acc >= DT) { step(); acc -= DT; } }
   draw();
 }
 addEventListener('resize', resize);

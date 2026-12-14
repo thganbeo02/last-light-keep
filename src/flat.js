@@ -146,6 +146,29 @@ function landscapeSpans(start, length, before, after, scale, edge) {
   return spans;
 }
 
+// Silhouettes in the original 3840 x 2160 painting, relative to each bridge crop.
+// Clip only ground units so the original painted rail stays visible through the sprite.
+const fieldsRails = [
+  { x: 2430, y: 1230, path: new Path2D(
+    'M138 287 L138 224 Q149 210 160 224 L160 230 L210 210 L210 198 Q221 184 232 197 L232 201 L278 189 L278 182 Q289 169 299 182 L299 185 L348 180 L348 169 Q358 157 370 169 L367 227 L347 228 L347 192 L299 197 L298 235 L278 238 L278 201 L232 213 L231 251 L210 259 L210 223 L160 244 L160 282 Z') },
+  { x: 1410, y: 660, path: new Path2D(
+    'M70 135 L70 78 Q79 66 89 77 L89 86 Q122 136 138 232 L143 237 L136 297 L119 297 L118 278 Q110 185 79 147 L80 139 Z ' +
+    'M202 118 L203 69 Q214 58 224 70 L222 81 L234 101 Q246 101 243 120 Q267 178 273 221 Q283 221 286 230 L279 278 L262 287 L263 245 Q248 167 211 134 Z') },
+];
+function clipFieldsRail(unit, x0, y0, k) {
+  const u = (unit.x + 32) * 60, v = (unit.z + 18) * 60;
+  for (const rail of fieldsRails) {
+    const x = u - rail.x, y = v - rail.y;
+    if (x < 10 || x > 440 || y < 50 || y > 385) continue;
+    // Units standing on the foreground bank must remain in front of the fence.
+    if (rail === fieldsRails[0] ? y > 326 - .26*x : y > 307) continue;
+    const mask = new Path2D();
+    mask.rect(-10000,-10000,20000,20000);
+    mask.addPath(rail.path, new DOMMatrix([k/60,0,0,k/60,x0+(rail.x/60-9)*k,y0+(rail.y/60-2)*k]));
+    ctx.clip(mask, 'evenodd');
+  }
+}
+
 function drawMillbrookGround(ground, x, y, k, w, h) {
   const left = x - MILL_WEST * k, top = y - MILL_NORTH * k;
   const right = x + (W + MILL_WEST) * k, bottom = y + (H + MILL_SOUTH) * k;
@@ -517,6 +540,12 @@ export function makeFlat(after) {
       });
       if (selection) at(selection.x, selection.z, () => ell(0, 0, 33, 25, null, '#fff0ac', 3));
       // everything upright, sorted by depth; flyers last
+      const drawUnit = (unit, draw) => {
+        const masked = painted && G.def.key === 'fields' && !unit.def?.air;
+        if (masked) { ctx.save(); clipFieldsRail(unit, x0, y0, k); }
+        at(unit.x, unit.z, draw);
+        if (masked) ctx.restore();
+      };
       const list = [], cs = painted ? G.def.painted.lanes[0].at(-1) : G.def.castle; // the painted lane ends at the Keep
       const keepX = cs[0] - W / 2 + .5, keepZ = cs[1] - H / 2 + 2.4;
       if (!G.wideRoad) list.push({ z: keepZ, d: () => at(keepX, keepZ, () => castle(G.state === 'fallen')) }); // painted maps draw no Keep
@@ -542,7 +571,7 @@ export function makeFlat(after) {
             side = Math.abs(horizontal) > .15 ? Math.sign(horizontal) : walkSides.get(e) ?? 1;
             walkSides.set(e, side);
           }
-          at(e.x, e.z, () => mob(e, time, false, false, G.wideRoad, null, side));
+          drawUnit(e, () => mob(e, time, false, false, G.wideRoad, null, side));
           if (walk?.image.naturalWidth) {
             const scale = enemyWalkScale(r, walk);
             hit(e, e.x, e.z, walk.width * scale, walk.baseline * scale, 0, true);
@@ -562,7 +591,7 @@ export function makeFlat(after) {
           pose = { ...aldricPoseV2(G.time, s.atk?.t, G.hero.route.length > 0, G.report.hero.walked,
             G.time - view.hurtAt, !!s.target), side: view.side };
         }
-        at(s.x, s.z, () => mob(s, time, true, hero, G.wideRoad, pose));
+        drawUnit(s, () => mob(s, time, true, hero, G.wideRoad, pose));
         hit(s, s.x, s.z, hero ? 52 : 36, hero ? 63 : 47, 0, true);
       } });
       list.sort((a, b) => a.z - b.z).forEach(o => o.d());

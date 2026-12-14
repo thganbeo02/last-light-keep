@@ -8,6 +8,7 @@ import { clamp, fbm, smooth, type Vec2 } from './math.ts';
 export const W = 46, H = 32;
 export const gx2w = (g: number) => g - W / 2 + 0.5;
 export const gz2w = (g: number) => g - H / 2 + 0.5;
+export const paintedPoint = (x: number, z: number) => ({ x: x - W / 2, z: z - H / 2 });
 const id = (x: number, z: number) => z * W + x;
 
 /** Tile kinds, as main.js numbers them. */
@@ -23,8 +24,9 @@ export interface MapGeo {
   castle: Vec2;
 }
 
-export function makePath(wp: readonly (readonly number[])[]): Path {
-  const pts = wp.map(([x, z]) => ({ x: gx2w(x), z: gz2w(z) }));
+export function makePath(wp: readonly (readonly number[])[], painted = false): Path {
+  // Painted coordinates measure from the board edge. Legacy grid indices refer to tile centres.
+  const pts = wp.map(([x, z]) => painted ? paintedPoint(x, z) : { x: gx2w(x), z: gz2w(z) });
   const seg: number[] = [], cum = [0];
   for (let i = 0; i < pts.length - 1; i++) { // lengths as Three.js distanceTo computes them, so samples match bit for bit
     const dx = pts[i + 1].x - pts[i].x, dz = pts[i + 1].z - pts[i].z;
@@ -103,11 +105,19 @@ export function buildMap(index: number, wideRoad = false): MapGeo {
   }
   // paths and samples every .5 along them (later samples weigh more: they are closer to the castle)
   // The painted Millbrook battle walks the lanes traced from its painting instead.
-  const paths = (wideRoad && M.painted ? M.painted.lanes : M.paths).map(makePath), samples: Sample[] = [];
+  const paths = wideRoad && M.painted ? M.painted.lanes.map(l => makePath(l, true)) : M.paths.map(l => makePath(l)), samples: Sample[] = [];
   paths.forEach((P, pi) => { for (let d = 0; d < P.len; d += 0.5) { const p = smoothPath(P, d); samples.push({ x: p.x, z: p.z, w: 1 + 0.6 * d / P.len, path: pi, d }); } });
   // build plots: 2x2 flat pads 1–2 tiles off the road, picked greedily so they cover the road evenly
   const plots: Plot[] = [];
-  {
+  if (wideRoad && M.key === 'fields' && M.painted) {
+    // The painted field has no grid camps or castle footprint. Only its actual pads block movement.
+    for (let i = 0; i < T.length; i++) if (T[i] === TILE.camp || T[i] === TILE.castle) T[i] = TILE.grass;
+    for (const [x, z] of M.painted.pads) {
+      const gx = Math.floor(x), gz = Math.floor(z);
+      plots.push({ gx, gz, ...paintedPoint(x, z) });
+      T[id(gx, gz)] = TILE.plot;
+    }
+  } else {
     const ok = (x: number, z: number) => x >= 1 && z >= 1 && x < W - 1 && z < H - 1 && T[id(x, z)] === TILE.grass && HT[id(x, z)] === 1;
     const cands: Plot[] = [];
     for (let z = 1; z < H - 2; z++) for (let x = 1; x < W - 2; x++) {

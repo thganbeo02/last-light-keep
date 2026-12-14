@@ -111,6 +111,8 @@ These lineups and rank values are starting points for playtesting. Values are li
   - [x] Wire the eight-frame Orc Spearman march into the painted battle. The cycle takes 0.96 seconds at normal speed, holds its frame when stopped, and keeps its facing on near-vertical roads.
   - [x] Set the Goblin Raider and Orc Spearman reference heights to 4/3 and 2.2 tiles respectively (`ENEMY_HEIGHT` in `src/battle-unit-scale.js`), with selection areas that follow the sprites.
   - [x] Preview ambient brook, reed and wheat motion on the approved Millbrook Fields plate in the Asset Workshop.
+  - [x] Paint walkability and test routes in the Road Editor. Heroes and soldiers cross the Fields brook on the bridges.
+  - [x] Narrow enemy rows on both Fields bridges and draw ground units behind the painted railings.
 - [ ] **Progress.** A win and its stars survive reload. A save from 3.6 keeps its earned stars. On the artifact, verify that progress merges across two sessions and the older session cannot overwrite a newer win.
 - [ ] **Release build.** Tests, typecheck, and the single-file build pass. The HTML stays below 16 MB. Smoke-test the built file from title through battle and results before assigning a release version.
 

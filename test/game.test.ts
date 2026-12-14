@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MAPS } from '../src/content/maps.ts';
-import { spawnEnemy, updateEnemy } from '../src/engine/enemies.ts';
+import { formationPoint, formationScale, spawnEnemy, updateEnemy } from '../src/engine/enemies.ts';
 import { DT, sendWave, stars, tick, type Input } from '../src/engine/game.ts';
 import { smoothPath } from '../src/engine/map.ts';
 import { makeGame, type Game, type GameOptions } from '../src/engine/state.ts';
@@ -215,6 +215,35 @@ describe('Millbrook wave 1', () => {
       tick(g, [{ do: 'build', type: 'arrow', plot }]); tick(g, [{ do: 'callWave' }]);
       for (let i = 0; i < 30 * 90 && g.wave === 1 && (g.spawnQ.length || g.enemies.length); i++) tick(g);
       expect(g.hp, `${difficulty} seed ${seed}`).toBe(g.maxHp);
+    }
+  });
+});
+
+describe('Millbrook Fields bridge crossings', () => {
+  it.each([0, 1])('narrows path %i on each deck, then opens back up without reversing', path => {
+    const g = game({ map: MAPS.findIndex(m => m.key === 'fields'), wideRoad: true });
+    const P = g.map.paths[path], dir = { x: 0, z: 0 };
+    const row = [-.94, 0, .94].map(lane => spawnEnemy(g, 'soldier', 0, path, lane));
+    let crossings = 0, narrow = false;
+    for (let d = 0; d < P.len - .5; d += .1) {
+      const centre = smoothPath(P, d, undefined, dir), scale = formationScale(g.def, centre);
+      if (scale < .5 && !narrow) crossings++;
+      narrow = scale < .5;
+      for (const e of row) {
+        const p = formationPoint(g, e, d), next = formationPoint(g, e, d + .05);
+        if (scale < 1) expect((next.x-p.x)*dir.x + (next.z-p.z)*dir.z).toBeGreaterThan(0);
+        if (scale === 1) {
+          expect((p.x-centre.x)*dir.x + (p.z-centre.z)*dir.z).toBeCloseTo(0);
+        }
+      }
+    }
+    expect(crossings).toBe(path === 0 ? 1 : 2);
+    for (const bridge of g.def.bridges!.slice(path === 0 ? 1 : 0)) {
+      const i = P.pts.findIndex(p => Math.hypot(p.x+23-bridge.x, p.z+16-bridge.z)<.5);
+      const centre = smoothPath(P, P.cum[i], undefined, dir);
+      const points = row.map(e => formationPoint(g, e, P.cum[i]));
+      for (const p of points) expect(Math.abs((p.x-centre.x)*dir.z - (p.z-centre.z)*dir.x)).toBeLessThan(.65);
+      expect(Math.hypot(points[0].x-points[2].x,points[0].z-points[2].z)).toBeGreaterThan(1.5);
     }
   });
 });

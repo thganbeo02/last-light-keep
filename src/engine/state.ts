@@ -1,7 +1,8 @@
 // The whole battle as plain data. The engine mutates it in place, tick by tick; the renderer only reads it and
 // plays the events.
 import { LIQ, MAPS } from '../content/maps.ts';
-import { buildMap, gx2w, gz2w, H, W, type MapGeo } from './map.ts';
+import { navigation } from './navigation.ts';
+import { buildMap, paintedPoint, H, W, type MapGeo } from './map.ts';
 import { makeRng, range, type Rng } from './rng.ts';
 import type { Spawn } from './waves.ts';
 import { DIFFS, UNLOCKS } from '../content/campaign.ts';
@@ -55,6 +56,7 @@ export type GameEvent =
 
 export interface Game {
   rng: Rng; time: number;
+  navigation: Uint8Array | null;
   map: MapGeo; def: (typeof MAPS)[number]; liquidGround: number | null;
   mode: Mode;
   wideRoad: boolean;
@@ -98,11 +100,12 @@ export function makeGame(o: GameOptions): Game {
   const map = buildMap(o.map, wideRoad);
   // The painted battle builds on the pads in its painting.
   const plots = wideRoad && def.painted
-    ? def.painted.pads.map(([x, z]) => ({ gx: Math.floor(x), gz: Math.floor(z), x: gx2w(x), z: gz2w(z) }))
+    ? def.painted.pads.map(([x, z]) => ({ gx: Math.floor(x), gz: Math.floor(z), ...paintedPoint(x, z) }))
     : map.plots;
   const spots = plots.map(p => ({ ...p, used: false, block: 0 }));
   const g: Game = {
     rng: makeRng(o.seed ?? 1), time: 0,
+    navigation: wideRoad && def.painted ? navigation(def.painted.blocked, def.painted.pads) : null,
     map, def, liquidGround: liq ? LIQ[liq.kind].ground : null, wideRoad,
     mode: o.mode ?? 'play', diff: o.diff ?? DIFFS.find(d => d.k === o.difficulty)?.mul ?? 1, dmgMul: o.dmgMul ?? DIFFS.find(d => d.k === o.difficulty)?.dmg ?? 1, dotMul: 1,
     skills: new Set(o.mode === 'watch' ? [] : o.skills ?? []), // Watch mode plays without the War Council

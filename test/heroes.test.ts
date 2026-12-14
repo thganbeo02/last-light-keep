@@ -4,9 +4,10 @@ import { hurt, killReward, place, spawnEnemy } from '../src/engine/enemies.ts';
 import { DT, tick, type Input } from '../src/engine/game.ts';
 import { castHero, heroMoveSpot, heroRoadSpot, isBurning } from '../src/engine/heroes.ts';
 import type { Vec2 } from '../src/engine/math.ts';
-import { gx2w, gz2w, TILE, W } from '../src/engine/map.ts';
+import { gx2w, gz2w, H, TILE, W } from '../src/engine/map.ts';
 import { fireArrow } from '../src/engine/projectiles.ts';
 import { hurtSoldier } from '../src/engine/soldiers.ts';
+import { MAPS } from '../src/content/maps.ts';
 import { groundY, makeGame, type Game } from '../src/engine/state.ts';
 import { buildTower } from '../src/engine/towers.ts';
 
@@ -15,6 +16,21 @@ const battle = (hero: keyof typeof HEROES) => makeGame({ map: 0, hero, seed: 12 
 const cast = (g: Game, k: HeroAbility, { at, targetTower }: { at?: Vec2; targetTower?: number } = {}) => castHero(g, k, at, targetTower);
 
 describe('battle heroes', () => {
+  it('keeps precise Fields road destinations and blocks the painted pads', () => {
+    const g = makeGame({ map: MAPS.findIndex(m => m.key === 'fields'), hero: 'aldric', seed: 12, wideRoad: true });
+    for (const { x, z } of g.map.samples) {
+      if (Math.abs(x) < W / 2 && Math.abs(z) < H / 2) expect(heroMoveSpot(g, { x, z })).toEqual({ x, z });
+    }
+    for (const { x, z } of g.spots) expect(heroMoveSpot(g, { x, z })).not.toEqual({ x, z });
+  });
+
+  it('starts on the board and takes a move order on Millbrook Fields, whose road runs off the east edge', () => {
+    const g = makeGame({ map: MAPS.findIndex(m => m.key === 'fields'), hero: 'aldric', seed: 12, wideRoad: true }), h = g.hero!;
+    expect(Math.abs(h.unit.x)).toBeLessThan(W / 2);
+    const P = g.map.paths[0], q = P.pts[P.pts.length - 12];
+    tick(g, [{ do: 'heroMove', x: q.x, z: q.z }]);
+    expect(h.route.length).toBeGreaterThan(0);
+  });
   it('walks diagonally across clear ground at full speed', () => {
     const g = battle('aldric'), h = g.hero!, s = h.unit;
     g.map.tiles.fill(TILE.grass);

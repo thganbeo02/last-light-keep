@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-15 — Road Editor and bridge navigation
+
+- Added terrain painting, route testing and in-game draft previews. The editor now keeps the original map snapshot across reloads to detect conflicting edits. Review older drafts without a snapshot before applying them.
+- Aligned map clicks with the painted board and routed ground units around blocked terrain and across bridges.
+- The staged snapshot passed 217 tests, typecheck, the single-file build and the editor build. Verified a Millbrook Fields bridge route in the browser and ran `git diff --check`.
+- `npm run sim` still reports the same 3.x baseline gaps as the parent commit for Millbrook Lane win duration and Mire’s Edge win rate and castle HP.
+
 ## 2026-12-15 — Greenvale development roadmap
 
 - Grouped the 17 Linear batches by priority and linked the proposed sequence from the project guide, README, MVP plan and tutorial.

@@ -1,3 +1,5 @@
+import { laneColors, bridgeBand, roadSpread, roadTrace } from './road-trace.js';
+import { previewKey } from './road-preview.js';
 import worldMapArt from './art/ashen-march-switchbacks.webp';
 import millbrookBriefingArt from './art/millbrook-lane-briefing.jpg';
 import aldricSelectArt from './art/heroes/aldric-select.jpg';
@@ -129,7 +131,7 @@ function resetGame(mode, idx) {
   game.gate = gateFor(mode);
   SKILL_ACTIVE = game.mode === 'play' ? skCompute(loadSave()) : null;
   Object.assign(game, { state: 'play', stateT: 0, fading: false, paused: false, speed: game.mode === 'play' ? (game.speed || 1) : 1 });
-  $('hmap').textContent = (game.mode === 'play' && camp.level != null && LEVELS[camp.level] ? LEVELS[camp.level].id + ' ' : '') + MAP.name; hudCache = '';
+  $('hmap').textContent = (previewKey ? 'Preview · ' : '') + (game.mode === 'play' && camp.level != null && LEVELS[camp.level] ? LEVELS[camp.level].id + ' ' : '') + MAP.name; hudCache = '';
   game.spells = game.mode === 'play' ? spellsFor(camp.level ?? 0, !!loadSave().dev) : []; game.scd = {}; game.spellUsed = false; renderSpells();
   engineStart();
   tutorStart();
@@ -686,9 +688,11 @@ function updateCtrl() {
 // --- screens
 const fadeTo = fn => { fadeEl.style.opacity = 1; setTimeout(() => { fn(); fadeEl.style.opacity = 0; }, 900); };
 let playDiff = 1, playDmg = 1;
+// Keep preview progress in this tab, including resets and tutorial acknowledgements.
+const progressStore = () => previewKey ? sessionStorage : localStorage;
 const PROG_KEY = 'voxelSiege.stars.v1';
-function loadStars() { try { return JSON.parse(localStorage.getItem(PROG_KEY) || '{}') || {}; } catch (_) { return {}; } }
-function saveStars(key, n) { try { const p = loadStars(); if ((p[key] || 0) < n) { p[key] = n; localStorage.setItem(PROG_KEY, JSON.stringify(p)); } } catch (_) {} if (SAVE_MEM && (SAVE_MEM.stars[key] || 0) < n) SAVE_MEM.stars[key] = n; cloudPush(); }
+function loadStars() { try { return JSON.parse(progressStore().getItem(PROG_KEY) || '{}') || {}; } catch (_) { return {}; } }
+function saveStars(key, n) { try { const p = loadStars(); if ((p[key] || 0) < n) { p[key] = n; progressStore().setItem(PROG_KEY, JSON.stringify(p)); } } catch (_) {} if (SAVE_MEM && (SAVE_MEM.stars[key] || 0) < n) SAVE_MEM.stars[key] = n; cloudPush(); }
 function showTitle() { $('titleHint').hidden = !Object.values(loadSave().stars || {}).some(Boolean); $('title').hidden = false; $('ctrl').hidden = true; hideEnd(); }
 function startPlay(i = mapIdx) { fadeTo(() => { hideWorld(); $('brief').hidden = true; $('title').hidden = true; $('ctrl').hidden = false; resetGame('play', i); }); }
 $('bplay').addEventListener('click', showWorld);
@@ -832,7 +836,7 @@ const gateFor = mode => mode === 'play' ? levelUnlocks(camp.level, loadSave()) :
 const SAVE_KEY = 'voxelSiege.save.v2';
 let SAVE_MEM = null;
 function loadSave() {
-  let s = null; try { s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (_) {}
+  let s = null; try { s = JSON.parse(progressStore().getItem(SAVE_KEY) || 'null'); } catch (_) {}
   if (!s) s = { stars: {}, diff: 'normal', seen: {} };
   if (s.diff && !DIFFS.some(d => d.k === s.diff)) s.diff = 'normal'; // old Veteran is the new Normal
   s.sd = s.sd || {}; s.claims = s.claims || {};
@@ -843,11 +847,11 @@ function loadSave() {
   s.seen = s.seen || {}; s.diff = s.diff || 'normal';
   return s;
 }
-function writeSave(s) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); } catch (_) {} SAVE_MEM = JSON.parse(JSON.stringify(s)); cloudPush(); }
+function writeSave(s) { try { progressStore().setItem(SAVE_KEY, JSON.stringify(s)); } catch (_) {} SAVE_MEM = JSON.parse(JSON.stringify(s)); cloudPush(); }
 // ---- cloud save: each player's progress is kept in the artifact's own database, so it survives new versions of the page.
 // The browser copy above is only a fast local cache; on load the two are merged (best stars win) and written back to both.
 function mergeSave(s, o) { // a newer epoch means progress was reset: drop this browser's copy too
-  if ((o.epoch || 0) > (s.epoch || 0)) try { localStorage.removeItem(PROG_KEY); localStorage.removeItem(SAVE_KEY); } catch (_) {}
+  if ((o.epoch || 0) > (s.epoch || 0)) try { progressStore().removeItem(PROG_KEY); progressStore().removeItem(SAVE_KEY); } catch (_) {}
   return mergeSaves(s, o);
 }
 const cloud = { ref: null, t: 0, last: '' };
@@ -862,13 +866,13 @@ function cloudPush() {
 }
 (async () => {
   try {
-    if (!window.claude || !window.claude.use) return;
+    if (previewKey || !window.claude || !window.claude.use) return;
     const [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]); if (!db || !user) return;
     const id = await user.id(); if (!id) return;
     const ref = db.doc('data/users/' + id + '/save'), snap = await ref.get();
     const local = loadSave(), merged = snap.exists ? mergeSave(JSON.parse(JSON.stringify(local)), snap.data()) : local;
     SAVE_MEM = JSON.parse(JSON.stringify(merged));
-    try { localStorage.setItem(SAVE_KEY, JSON.stringify(merged)); } catch (_) {}
+    try { progressStore().setItem(SAVE_KEY, JSON.stringify(merged)); } catch (_) {}
     cloud.ref = ref; cloud.last = snap.exists ? JSON.stringify(snap.data()) : ''; cloudPush();
     if (typeof wmRefresh === 'function' && !wmapEl.hidden) wmRefresh();
   } catch (_) {}
@@ -1080,7 +1084,7 @@ $('setReset').addEventListener('click', () => {
   if (!reset.armed) { reset.armed = true; setRender(); clearTimeout(reset.t); reset.t = setTimeout(() => { reset.armed = false; setRender(); }, 4000); return; }
   reset.armed = false; clearTimeout(reset.t);
   const epoch = (loadSave().epoch || 0) + 1;
-  try { localStorage.removeItem(PROG_KEY); } catch (_) {}
+  try { progressStore().removeItem(PROG_KEY); } catch (_) {}
   writeSave({ stars: {}, diff: 'normal', seen: {}, epoch });
   tutor.replay = false; game.gate = gateFor(game.mode); wmRefresh(); setRender();
   wToast('Progress reset. Millbrook Lane starts fresh.');
@@ -1651,7 +1655,7 @@ function heroAimPoint(k, x, y) {
 }
 function finishHeroAim(x, y) {
   const target = heroAimPoint(ui.heroAim, x, y);
-  if (!target) { msg(AIM_TEXT.move); return; }
+  if (!target) { msg("Choose open ground or a bridge."); return; }
   eIn.push({ do: 'heroMove', x: target.x, z: target.z });
   closeMenus();
 }
@@ -1660,7 +1664,8 @@ cvs.addEventListener('pointermove', e => {
   if (!k || e.pointerType !== 'mouse') return;
   const p = heroAimPoint(k, e.clientX, e.clientY);
   spellRing.visible = false;
-  if (p) putRing(spellRing, p.x, p.z, .55, '#88bcff');
+  const at = p || groundAt(e.clientX, e.clientY);
+  putRing(spellRing, at.x, at.z, .55, p ? '#88bcff' : '#ff5141');
 });
 // the hero's ability areas on the ground, drawn with the other rings
 function heroRings() {
@@ -2050,10 +2055,13 @@ function routeDbgDraw() {
   if (!vopt.routes || game.mode !== 'play' || !G) return;
   const px = flatXY(1, 0)[0] - flatXY(0, 0)[0]; // screen pixels per world unit
   const line = (pts, color, w, op = 1) => `<polyline fill="none" stroke="${color}" stroke-opacity="${op}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" points="${pts.map(({ x, z }) => flatXY(x, z).map(Math.round)).join(' ')}"/>`;
-  // the lane enemies walk, with a lighter band for where they spread: their sideways offset plus wander (about 1 tile each way)
+  const spread = G.wideRoad ? roadSpread(G.def.painted.wander) : 1;
   routeDbg.innerHTML = G.map.paths.map((P, i) => {
-    const pts = Array.from({ length: 121 }, (_, k) => roadPoint(P, P.len * k / 120)), c = ['#ffd23f', '#3fd9ff'][i] || '#f0f';
-    return line(pts, c, 2 * px, .38) + line(pts, c, 3);
+    const pts = roadTrace(P), c = (G.wideRoad ? laneColors : ['#ffd23f', '#3fd9ff'])[i] || '#f0f';
+    const band = G.wideRoad && G.def.bridges
+      ? `<polygon fill="${c}" fill-opacity=".3" points="${bridgeBand(G.def, P).map(p => flatXY(p.x, p.z).join(',')).join(' ')}"/>`
+      : line(pts, c, 2 * spread * px, G.wideRoad ? .3 : .38);
+    return band + line(pts, c, G.wideRoad ? 2.5 : 3);
   }).join('');
 }
 function frame(now) {
@@ -2090,6 +2098,10 @@ window.__spotXY = i => { const fr = spots.filter(s => !s.used); return unitXY(fr
 window.__towerXY = i => unitXY(towers[i]);
 $('titleHint').hidden = !Object.values(loadSave().stars || {}).some(Boolean); // controls mean nothing before a first battle
 document.body.classList.add('ready');
+if (previewKey) {
+  camp.level = LEVELS.findIndex(l => l.map === previewKey);
+  $('bStart').click();
+}
 // stats of every attacking tower form, with the given War Council picks (none by default), plus upgrade and rank
 // costs: the engine's tower test compares against this
 window.__towerStats = (ids = []) => { SKILL_VIEW = { skills: new Set(ids) }; const out = {};

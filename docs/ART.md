@@ -38,3 +38,13 @@ Every new hero, unit and enemy brief points at this pair. Both ship with the doc
     - Almanac cards: `src/art/almanac/u_aldric`, `u_corwin` (256 px).
     - The originals (1254 px PNG, portraits 512 px) stay outside the repo.
 - [x] **Model reference sheets** for [Aldric](art/aldric-sheet.jpg) and [Corwin](art/corwin-sheet.jpg). The four views and palette swatches guided the voxel models. The sheets ship with the docs only.
+
+### Painting walkable terrain
+
+In the [Road Editor](http://localhost:5219/mockups/road-editor.html), choose the map and select **Edit → Walkability**. Inside the dashed board, paint **Block** over water, walls and other obstacles. **Restore** clears the mask. Purple tower footprints follow the pads automatically. Enemy lanes remain independent.
+
+**Detect water** adds blue areas to the draft. Check the banks for gaps and clear any false positives, especially on bridges. Undo and redo work per stroke or detection pass. **Test route** takes a start and destination and runs the same pathfinder as the battle. Check both crossing directions and try an open-field shortcut.
+
+**Preview in game** opens a temporary battle. **Apply to game** writes the selected map's roads, pads, amplitude and terrain to `src/content/maps.ts`. The `blocked` array stores pairs of start and exclusive end indices on a 184 × 128 grid, counted across each row from the board's top left. Older drafts without this array inherit the map's terrain.
+
+Drafts remember the map data they started from. If the file changes, copy the draft before choosing **Reset to file** and reapply your edits to the latest map. Drafts created before this check have no original snapshot, so compare them with the file manually before applying.

@@ -1,3 +1,5 @@
+import { findRoute, nearestGround, openGround, visible } from './navigation.ts';
+import type { Vec2 } from './math.ts';
 // Barracks soldiers: stats, spawning and respawning, targeting, blocking, the fan-out around an enemy, sword strikes,
 // Paladins' holy strikes and Rangers' arrows (with Overwatch). Ported from main.js (barrStat, class Soldier,
 // refreshSoldiers, barracksTick, defaultRally, rallyPick). Militia Call (spells step) uses the same soldiers.
@@ -23,6 +25,7 @@ export interface Rally { x: number; z: number; over?: boolean }
 export interface SoldierHost { x: number; z: number; bs: BarrStat; rally: Rally; soldiers: Soldier[]; resp: (number | undefined)[] }
 
 export interface Soldier {
+  path?: { goal: Vec2; points: Vec2[] };
   id: number; host: SoldierHost; i: number; type: string; name: string; st: BarrStat;
   hp: number; maxHp: number; alive: boolean; x: number; y: number; z: number; heading: number; want: number | null;
   target: Enemy | null; extra: Enemy | null; engaged: Enemy | null; scan: number;
@@ -59,7 +62,7 @@ export const inDrum = (g: Game, p: { x: number; z: number }, spec?: SpecKey) =>
 /** A new Barracks rallies on the road sample nearest to it. */
 export function defaultRally(g: Game, t: { x: number; z: number }): Rally {
   let best = null, bd = 1e9;
-  for (const s of g.map.samples) { const d = (s.x - t.x) ** 2 + (s.z - t.z) ** 2; if (d < bd) { bd = d; best = s; } }
+  for (const s of g.map.samples) { const d = (s.x - t.x) ** 2 + (s.z - t.z) ** 2; if (d < bd && (!g.navigation || openGround(g.navigation, s))) { bd = d; best = s; } }
   return best ? { x: best.x, z: best.z } : { x: t.x, z: t.z };
 }
 
@@ -75,7 +78,7 @@ export function rallyPick(g: Game, t: Tower, x: number, z: number): Rally | null
     const ok = gx >= 0 && gz >= 0 && gx < W && gz < H && ![2, 3, 4].includes(g.map.tiles[gz * W + gx]) && groundY(g, x, z) <= 2.1;
     if (ok) best = { x, z, over: true };
   }
-  return best;
+  return best && g.navigation && !openGround(g.navigation, best) ? null : best;
 }
 
 /** Moves a Barracks' rally point; its soldiers drop their fights and walk there. */
@@ -102,6 +105,7 @@ export function makeSoldier(g: Game, host: SoldierHost, i: number, atRally: bool
     atk: null, fighting: false, aiming: false, hawkT: 1, ttl: null, cheer: 0,
   };
   if (atRally) { const p = slot(s); s.x = p.x; s.z = p.z; }
+  if (g.navigation && !openGround(g.navigation, s)) Object.assign(s, nearestGround(g.navigation, s));
   s.y = groundY(g, s.x, s.z);
   g.soldiers.push(s);
   return s;
@@ -231,9 +235,23 @@ export function updateSoldier(g: Game, s: Soldier, dt: number) {
     goal = slot(s);
     if (s.calm > 2) s.hp = Math.min(s.maxHp, s.hp + s.maxHp * (st.heal || st.regen || SOL_REGEN) * (has(g, 'drum.hymn') && inDrum(g, s) ? 2 : 1) * dt);
   }
+  if (goal && g.navigation) {
+    // Follow the same bridge routes as heroes. Reuse detours while a moving target stays nearby.
+    const mask = g.navigation;
+    if (visible(mask, s, goal)) s.path = undefined;
+    else {
+      if (!s.path || Math.hypot(goal.x-s.path.goal.x, goal.z-s.path.goal.z) > .2) {
+        const to = nearestGround(mask, goal);
+        s.path = { goal, points: findRoute(mask, s, to) ?? [] };
+      }
+      const path = s.path.points;
+      if (path.length && Math.hypot(path[0].x-s.x, path[0].z-s.z) < 1e-6) path.shift();
+      goal = path[0] ?? null;
+    }
+  }
   if (goal) {
     const dx = goal.x - s.x, dz = goal.z - s.z, d = Math.hypot(dx, dz);
-    if (d > 0.06) { const sp = Math.min(d, 3.2 * (has(g, 'drum.march') && inDrum(g, s) ? 1.3 : 1) * dt); s.x += dx / d * sp; s.z += dz / d * sp; if (!e) face(s, dx, dz); }
+    if (d > (g.navigation ? 1e-6 : 0.06)) { const sp = Math.min(d, 3.2 * (has(g, 'drum.march') && inDrum(g, s) ? 1.3 : 1) * dt); s.x += dx / d * sp; s.z += dz / d * sp; if (!e) face(s, dx, dz); }
   }
   s.y = groundY(g, s.x, s.z);
   if (s.want != null) s.heading = lerpAngle(s.heading, s.want, 1 - Math.exp(-10 * dt));

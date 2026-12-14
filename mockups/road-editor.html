@@ -18,26 +18,49 @@
     textarea { width: 100%; height: 520px; box-sizing: border-box; padding: 8px; border: 1px solid var(--ws-line); border-radius: 6px; background: var(--ws-bg); color: var(--ws-text); font: 12px ui-monospace, monospace; }
     #status { min-height: 1.3em; color: var(--ws-live); }
     @media (max-width: 1100px) { .row { grid-template-columns: 1fr; } }
+    #terrainTools[hidden], #roadHelp[hidden], .controls[hidden] { display:none }
+    #terrainTools { padding:12px; background:#24352c; border-radius:10px; }
+    #terrainTools label:has(:checked) { color:var(--ws-live) }
+    #terrainTools small { flex-basis:100%;color:var(--ws-muted) }
+    #terrainTools button:disabled { opacity:.45 }
+    #view.paint { cursor:crosshair }
   </style>
 </head>
 <body class="ws">
   <header id="ws-top"></header>
   <main>
-    <p class="help">Drag a point to move the road. Points the two roads share move together. Double-click a line to add a point; right-click (or Alt-click) a point to remove it. Arrow keys nudge the selected point by 0.05 tiles (Shift: 0.5). The enemies are the real engine walking your roads; the pale band is how far they can spread.</p>
+    <p id="roadHelp" class="help">Drag a point to move the road. Points the two roads share move together. Double-click a line to add a point; right-click (or Alt-click) a point to remove it. Arrow keys nudge the selected point by 0.05 tiles (Shift: 0.5). The enemies are the real engine walking your roads; the pale band is how far they can spread.</p>
     <div class="controls">
       <label>Map <select id="map"></select></label>
+      <label>Edit <select id="mode"><option value="roads">Roads</option><option value="pads">Tower pads</option><option value="terrain">Walkability</option></select></label>
+      <button type="button" id="reset">Reset to file</button>
+    </div>
+    <div class="controls" id="terrainTools" hidden>
+      <label><input type="radio" name="brush" value="block" checked> 🔴 Block</label>
+      <label><input type="radio" name="brush" value="erase"> 🟢 Restore</label>
+      <label>Radius <input id="radius" type="range" min=".25" max="3" step=".25" value=".75"><output id="size">0.75 tiles</output></label>
+      <button id="undo">Undo</button><button id="redo">Redo</button>
+      <button id="water">Detect water</button>
+      <label><input type="radio" name="brush" value="route"> Test route</label>
+      <small>Drag to paint inside the dashed board. Red blocks movement. Purple marks automatic tower footprints. To test a route, click a start and destination.</small>
+    </div>
+    <div id="roadTools" class="controls">
       <label>Wave <select id="wave"></select></label>
       <label>Amplitude <input type="range" id="amp" min="0" max="1.2" step="0.01"> <input type="number" id="ampN" min="0" max="1.2" step="0.01" aria-label="Amplitude in tiles"> tiles</label>
       <label>Speed <select id="speed"><option value="1">1×</option><option value="2" selected>2×</option><option value="4">4×</option></select></label>
       <label><input type="checkbox" id="showEnemies" checked> Enemies</label>
       <label><input type="checkbox" id="showBand" checked> Spread</label>
-      <label><input type="checkbox" id="editPads"> Move pads</label>
+
       <button type="button" id="restart">Restart wave</button>
-      <button type="button" id="reset">Reset to file</button>
     </div>
     <div class="row">
       <canvas id="view" aria-label="Painted battle map with editable roads"></canvas>
       <div>
+        <div class="controls">
+          <button type="button" id="preview">Preview in game ↗</button>
+          <button type="button" id="apply">Apply to game</button>
+        </div>
+        <p class="help">Preview opens a separate battle with temporary progress. Apply saves roads, pads and walkability to the local project and reloads open battles.</p>
         <button type="button" id="copy">Copy for maps.ts</button>
         <p id="status" role="status"></p>
         <textarea id="out" readonly wrap="off" aria-label="The edited painted block for src/content/maps.ts"></textarea>

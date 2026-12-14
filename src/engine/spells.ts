@@ -1,3 +1,4 @@
+import { openGround } from './navigation.ts';
 // Spells: Militia Call and Catapult Barrage (from 1-3), Frost Nova (from 3-1). Ported from main.js (spellsFor,
 // pickSpell's checks, spellSpot, castSpell, spellsTick, class Boulder).
 import { MILITIA, SPELLS } from '../content/spells.ts';
@@ -28,8 +29,9 @@ export function cantCast(g: Game, k: SpellKey): string | null {
 export function spellSpot(g: Game, k: SpellKey, x: number, z: number): { x: number; z: number } | null {
   if (groundY(g, x, z) < -1) return null; // off the map
   if (k !== 'militia') return { x, z };
+  if (g.navigation && !openGround(g.navigation, { x, z })) return null;
   let best = null, bd = 4;
-  for (const s of g.map.samples) { const d = (s.x - x) ** 2 + (s.z - z) ** 2; if (d < bd) { bd = d; best = s; } }
+  for (const s of g.map.samples) { const d = (s.x - x) ** 2 + (s.z - z) ** 2; if (d < bd && (!g.navigation || openGround(g.navigation,s))) { bd = d; best = s; } }
   return best && { x: best.x, z: best.z };
 }
 

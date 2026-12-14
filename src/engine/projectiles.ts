@@ -2,7 +2,7 @@
 // Ported from main.js (class Arrow, Cannonball, Bomblet, Shard, freezeEnemy, and the patch loops in updateGame).
 // Each projectile is a timer or a homing point, so its hit lands on the same tick as in 3.x; the renderer draws it
 // from the fields kept here (start, aim, progress).
-import { centreDist2, hurt, wander, type Enemy } from './enemies.ts';
+import { centreDist2, hurt, formationPoint, type Enemy } from './enemies.ts';
 import { smoothPath } from './map.ts';
 import { next, range } from './rng.ts';
 import { groundY, has, type Game } from './state.ts';
@@ -46,12 +46,15 @@ export function fireArrow(g: Game, t: Tower | { x: number; z: number; y: number 
 export function fireBall(g: Game, t: Tower, e: Enemy, dmg: number, splash: number, cluster: boolean, arcMul: number, o: BallOpts) {
   const s = muzzle(t), d = Math.hypot(e.x - s.x, e.z - s.z), P = g.map.paths[e.path];
   let T = 0.75 + d * 0.06;
-  const fd = e.d + e.def.speed * (e.slow > 0 ? e.slowF : 1) * T, dir = { x: 0, z: 0 };
-  const ahead = smoothPath(P, Math.min(fd, P.len - 0.5), undefined, dir);
-  const on = smoothPath(P, e.d);
-  const aim = g.wideRoad
-    ? { x: ahead.x + dir.z * (e.lat + wander(e, fd, g.def.painted?.wander)), y: 0, z: ahead.z - dir.x * (e.lat + wander(e, fd, g.def.painted?.wander)) }
-    : { x: ahead.x + (e.x - on.x), y: 0, z: ahead.z + (e.z - on.z) };
+  const fd = e.d + e.def.speed * (e.slow > 0 ? e.slowF : 1) * T;
+  const distance = Math.min(fd, P.len - 0.5);
+  const ahead = g.wideRoad ? formationPoint(g, e, distance) : smoothPath(P, distance);
+  const aim = { ...ahead, y: 0 };
+  if (!g.wideRoad) {
+    const on = smoothPath(P, e.d);
+    aim.x += e.x - on.x;
+    aim.z += e.z - on.z;
+  }
   aim.y = groundY(g, aim.x, aim.z) + 0.2;
   if (arcMul > 1) T *= 1.25;
   const ball: BallProjectile = { k: 'ball', sourceTower: t, s, aim, dmg, splash, cluster, o, T, t: 0, arc: (1.6 + d * 0.35) * arcMul };
