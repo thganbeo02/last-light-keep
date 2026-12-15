@@ -38,7 +38,7 @@ export const LEVELS = [
     story: "A royal levy has claimed the grain Hessa Millward set aside for spring planting. Goblin scouts are already on the cart road. Hold the lane while Hessa gets the last seed cart uphill to the Keep.",
     victory: "The seed cart reached the Keep. A levy chit left by the raiders shows who counted Hessa’s grain.",
     tut: true,
-    noHero: true, // towers only: Aldric joins at 1-3 (see docs/TUTORIAL.md)
+    noHero: true, // towers only: Aldric joins at 1-2 (see docs/TUTORIAL.md)
   },
   {
     id: "1-2",

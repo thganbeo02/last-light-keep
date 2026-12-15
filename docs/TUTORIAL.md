@@ -36,7 +36,7 @@ I played a fresh save at 1024 × 768 on 2026-12-06.
 2. **Show the stakes first:** the road, where the goblins enter, and Hessa's cart at the Keep.
 3. **Hessa speaks.** Lines are in her voice and stay under about 15 words. The tutorial is part of the story, not a manual.
 4. **Just in time.** Upgrades come when there's gold for one. The second road comes right before wave 3.
-5. **No hero yet.** Millbrook is towers only. Aldric joins at 1-3 (or 1-2 once it's built), where his own first-time step teaches moving him.
+5. **No hero yet.** Millbrook is towers only. Aldric joins at 1-2 Millbrook Fields (see "Aldric at 1-2" below).
 6. **The player's own way counts.** Any plot or any tower finishes the step. Pointers suggest; they don't force.
 7. **Remember what's learned.** A step the player has finished never repeats, in a retry or a replay.
 
@@ -51,13 +51,13 @@ I played a fresh save at 1024 × 768 on 2026-12-06.
 | 2 | After the pan | A plot at the first bend, then the Archer in the ring | "Build on a marked plot. Archers are cheap and quick." | The Archer is built on that plot. Until this step, no plot opens; during it, only the pointed plot and the Archer do. Start wave stays hidden until this first tower. |
 | 3 | After the first build | **Start wave 1** (hovering it runs chevrons along the road the wave takes) | "Ready when you are. Call the first wave." | Wave 1 is called |
 | 4 | During wave 1 | (none: let them watch) | | |
-| 4b | Between waves 1 and 2, after the orc scene, with 100 gold | Plot 0, by the barrels, then the Cannon in the ring (every other tower dimmed, other plots closed). Towers can be selected for stats and range, but have no upgrade button, and Aim and Sell stay hidden until the orchard-road scene. | "Cannon blasts break orc shields. Build one here." | A Cannon is built. No hold: between waves nothing moves, and a hold would freeze the new tower before it rises. Cannon plus upgrade: no wave 2 leaks in 20 Casual runs (the plot above it: 6 of 20 leak). |
+| 4b | Between waves 1 and 2, after the orc scene, with 100 gold | Plot 0, by the barrels, then the Cannon in the ring (every other tower dimmed, other plots closed). Towers can be selected for stats and range, but have no upgrade button, and Aim and Sell stay hidden until the orchard-road scene. | "A Cannon hits a whole group. Build one here." | A Cannon is built. No hold: between waves nothing moves, and a hold would freeze the new tower before it rises. Cannon plus upgrade: no wave 2 leaks in 20 Casual runs (the plot above it: 6 of 20 leak). |
 | 5 | After the Cannon, once there's gold for an upgrade | The tower, then the upgrade button (Archer only; the Cannon can't be upgraded yet) | "Your archers can do better. Upgrade the tower." | The Archer reaches level 2. Until then wave 2's countdown stays frozen (while the player can afford the next step); the upgrade sends wave 2 in 3 s (`upgradeRush`). |
 | 6 | Once wave 3 is out | The wave panel | "Call the next wave early for bonus gold." | Waves 2 and 3 come on the 20 s countdown and can't be called early; from wave 4 the player can call once 4 or fewer enemies are on the road. |
 | 7 | Before wave 3 can be called | The camera pans to the orchard road, with a ghost arrow and the nearest free plot | LLK-5: "They've found the orchard track. Watch the upper road too." | Any tower near that road, or **Start wave 3** |
 
 **Notes** (one-shot cards with the enemy's art, shown the first time it appears):
-- **Orc Spearman:** shields blunt arrows; Cannon and Frost go through.
+- **Orc Spearman:** armour reduces physical damage. Upgrade the Archer and use Cannon splash against groups.
 - **Ogre Brute:** not on Millbrook since 2026-12-08. He's a mini-boss and debuts in River Crossing, where Frost is open.
 
 Millbrook has no hero, so the hero panel, hero choice and Aldric are all hidden there.
@@ -87,7 +87,7 @@ All of this is UI, so the engine doesn't change. Holding the battle uses the exi
   - The save keys and the cloud path stay the same.
 - **Not now:**
   - a "Replay tutorial" button (add it if playtesters ask);
-  - teaching Aldric (1-3; see `MVP.md`);
+  - teaching Aldric (1-2: see below);
   - phone and touch.
 
 ## Verify
@@ -120,7 +120,7 @@ A portrait panel across the bottom carries the story and the enemy warnings. The
 - **Replaying it (LLK-7):** in testing mode, Settings → Replay tutorial makes the next Millbrook battle show every step and scene again. It ignores `save.learned` for that battle instead of clearing it, because `mergeSave()` would merge the cloud copy's steps back. Pause → Jump to wave 6, Win now and Lose now reach the last-push, win and loss scenes in seconds.
 - **Wave 1 (one archer):** on the painted road, wave 1's goblins walk single file, at least 1.6 s apart, so the single Archer the build card asks for stops them all. Later waves still come three abreast.
 - **Starting over:** Settings → Reset all progress gives a fresh save on every device (two clicks).
-- **Wanted poster (LLK-8):** when a wave brings enemy types the save hasn't seen, calling it pauses the battle for a notice (up to three on one card, with a Sighted list to switch between them) with its art, bars and weaknesses (Millbrook: the Goblin Raider in wave 1 and the Orc Spearman in wave 2). Seen posters go in `save.learned` as `enemy.<type>`, so Replay tutorial brings Millbrook's back.
+- **Wanted poster (LLK-8):** when a wave in an enemy’s debut level brings types the save hasn't seen, calling it pauses the battle for a notice (up to three on one card, with a Sighted list to switch between them) with its art, bars and weaknesses (Millbrook: the Goblin Raider in wave 1 and the Orc Spearman in wave 2). Seen posters go in `save.learned` as `enemy.<type>`, so Replay tutorial brings Millbrook's back.
 - **Lane route:** the chevrons follow a hand-traced route (`PAN_ROUTES` in `src/tutorial.ts`), not the engine's path, so they stay in the middle of the painted road. The orchard pan's chevrons use the engine's path.
 - **No Keep sprite:** painted maps no longer draw the Keep at the end of the lane. Hessa's lines and the briefing still mention it.
 - **Spotlights:** the camera pans lock map input, the call-wave cards pulse Start wave (the first also dims the battlefield), and the build card dims every tower but the Archer.
@@ -128,3 +128,17 @@ A portrait panel across the bottom carries the story and the enemy warnings. The
 ## Nags (Stubborn as a Mule)
 
 After the lesson, a player with 60+ gold, a free plot and only Archers and Cannons gets a short Hessa card (6 s, never holds) once wave 3 is reached and again at wave 5 (`nagFor` in `src/tutorial.ts`). Any other tower type ends them. The achievement itself is planned in `docs/ACHIEVEMENTS.md`, not built.
+
+## Aldric at 1-2 (Millbrook Fields)
+
+The Frost Spire notice opens immediately on entering 1-2. Dismissing it starts the opening scene (`talk.fields.open`, Tam then Aldric) without a camera pan. Then, once per save (`save.learned`):
+
+1. **`fields.hero`**: Aldric's card, no hold: "Point me where you need a sword. Click me, then a spot on the road." The spotlight and pointer mark Aldric on the battlefield. Selecting him reveals his card and moves the pointer to the road. Both bottom cards hide during dialogue. Building opens with Start wave 1 after the abilities notice. The card stays up during his walk. Skip advances to the abilities even while he is moving.
+2. **`fields.heroAbilities`**: once Aldric arrives or the player skips movement, a held parchment notice names Rally the Line, Shield Wall and The Gate Holds with their triggers, effects and recharge. The abilities cast on their own, so the notice says when each fires.
+3. **`ability.<name>`**: the first time each ability fires, a toast (`#abToast`) names it. It never pauses the battle, and shows on any map with Aldric.
+
+Dismissing the abilities reveals Start wave 1.
+
+Hessa calls out the north bridge before wave 3. Tam and Aldric warn of the final push before wave 8. Both scenes wait for a clear road or play as the wave starts if called early. An ordinary retry remembers completed scenes. Settings → Replay first-time experience replays them using battle-local flags.
+
+The win and loss scenes are `talk.fields.win` (sets up 1-3's ferryman) and `talk.fields.lose`. 1-3 no longer introduces him. The junction pad and first-orc Frost hints, Militia Call step and wave script are still open (LLK-17 to LLK-19).

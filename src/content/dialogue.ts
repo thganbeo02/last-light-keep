@@ -1,12 +1,13 @@
 // Story scenes for the dialogue panel (docs/TUTORIAL.md). Each plays once per save; seen ids go in save.learned.
 // `mood` picks the portrait (src/art/portraits/<who>-<mood>.webp once painted). Hessa stands right, everyone else left.
 
-export interface Line { who: 'hessa' | 'tam' | 'goblin'; mood: string; text: string }
+export interface Line { who: 'hessa' | 'tam' | 'goblin' | 'aldric'; mood: string; text: string }
 
 export const SPEAKERS = {
   hessa: { name: 'Hessa', color: '#4f8f28' },
   tam: { name: 'Tam', color: '#c07a2a' },
   goblin: { name: 'Goblin scout', color: '#6a7d3a' },
+  aldric: { name: 'Aldric', color: '#3b6aa8' },
 };
 
 export const SCENES: Record<string, Line[]> = {
@@ -18,8 +19,8 @@ export const SCENES: Record<string, Line[]> = {
   'talk.mill.orcs': [
     { who: 'tam', mood: 'calm', text: "They're running!" },
     { who: 'goblin', mood: 'grinning', text: "Running for the big lads! Your grain's already been paid for." },
-    { who: 'hessa', mood: 'worried', text: 'Orcs. Their shields stop arrows.' },
-    { who: 'hessa', mood: 'calm', text: 'Stronger towers will break through. Upgrade, or build a cannon or frost tower.' },
+    { who: 'hessa', mood: 'worried', text: 'Orcs. Their shields blunt our arrows.' },
+    { who: 'hessa', mood: 'calm', text: 'Build a Cannon for the group, then upgrade your Archer.' },
   ],
   'talk.mill.road2': [
     { who: 'tam', mood: 'alarmed', text: "Some of them are cutting through the orchard!" },
@@ -36,5 +37,24 @@ export const SCENES: Record<string, Line[]> = {
   ],
   'talk.mill.lose': [
     { who: 'hessa', mood: 'calm', text: "They broke through, but the cart's still safe in the yard. Let's try again." },
+  ],
+  // 1-2 Millbrook Fields (docs/TUTORIAL.md): Aldric joins the defence.
+  'talk.fields.open': [
+    { who: 'tam', mood: 'alarmed', text: 'Two parties this time, Hessa. One from the north field, one down the lane!' },
+    { who: 'aldric', mood: 'calm', text: 'Captain Aldric of the Keep. Your cart reached us. Now we hold for your neighbours.' },
+  ],
+  'talk.fields.north': [
+    { who: 'hessa', mood: 'worried', text: 'They’re coming over the north bridge! Towers at the junction can cover both roads.' },
+  ],
+  'talk.fields.last': [
+    { who: 'tam', mood: 'alarmed', text: 'Both roads at once! The last sacks are still in the yard!' },
+    { who: 'aldric', mood: 'calm', text: 'Hold the junction. Give them time.' },
+  ],
+  'talk.fields.win': [
+    { who: 'hessa', mood: 'relieved', text: 'The sacks are moving. Every farm will plant.' },
+    { who: 'aldric', mood: 'calm', text: 'That chit has a royal seal. The ferryman at the river will know it.' },
+  ],
+  'talk.fields.lose': [
+    { who: 'aldric', mood: 'calm', text: 'We fall back and try again.' },
   ],
 };

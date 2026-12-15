@@ -2,6 +2,8 @@
 // nextStep() what to show, then draws the card and pointer and holds the battle when a step says so.
 
 import { W, H } from './engine/map.ts';
+import { LEVELS } from './content/campaign.ts';
+import { waveCounts } from './engine/waves.ts';
 import { MAPS } from './content/maps.ts';
 import { lerp, smooth } from './engine/math.ts';
 
@@ -19,10 +21,12 @@ export interface Snap {
   upgradeCost: number; // the cheapest Archer upgrade available now (Infinity when none)
   enemies: string[]; // enemy types on the road
   freePlots: number; // plots with no tower
+  heroWalking?: boolean;
+  heroMoved?: boolean; // the player has sent Aldric somewhere this battle
 }
 
 /** Where the pointer goes: main.js resolves these to the screen. A `pan` moves the camera along that road first. */
-export type Target = 'plot' | 'wave' | 'tower' | { pan: 0 | 1 };
+export type Target = 'plot' | 'wave' | 'tower' | 'hero' | { pan: 0 | 1 };
 
 /**
  * Hand-traced chevron routes (world x, z), by map and road. A road without one uses the engine's path.
@@ -53,7 +57,9 @@ export function tutorPanView(road: 0 | 1, elapsed: number, from: TutorView): Tut
 
 export interface Step {
   id: string;
-  line: string; // Hessa's words on the card
+  line: string; // the speaker's words on the card (Hessa unless `who` says otherwise)
+  who?: string; // the card's tag: Hessa by default
+  notice?: 'abilities'; // a held parchment notice (main.js) instead of a card
   target?: Target;
   hold?: boolean; // pause the battle until the step is done
   talk?: boolean; // a dialogue scene (src/content/dialogue.ts, same id) instead of a card
@@ -64,6 +70,13 @@ export interface Step {
   when(s: Snap): boolean;
   done?(s: Snap): boolean;
 }
+
+const fields = MAPS.find(m => m.key === 'fields')!;
+const beforeWave = (id: string, wave: number): Step => ({
+  id, talk: true, line: '', hold: true, ack: true,
+  // Catch an early call, but never show a stale warning after a wave jump.
+  when: s => (s.wave === wave - 1 && s.calm) || s.wave === wave,
+});
 
 export const STEPS: Record<string, Step[]> = {
   mill: [
@@ -81,7 +94,7 @@ export const STEPS: Record<string, Step[]> = {
     // One instruction at a time: the Cannon first (upgrades stay locked), then the upgrade; wave 2 waits for both.
     // Pad 0, by the barrels: with the Archer upgraded too, it stops every wave 2 leak in 20 test runs (the pad above it: 6 of 20 leak).
     // No hold on this step or the next: between waves nothing moves anyway, and a held battle freezes a new tower before it rises.
-    { id: 'mill.cannon', line: 'Cannon blasts break orc shields. Build one here.', target: 'plot', build: 'cannon', pad: 0,
+    { id: 'mill.cannon', line: 'A Cannon hits a whole group. Build one here.', target: 'plot', build: 'cannon', pad: 0,
       when: s => s.wave >= 1 && s.calm && s.gold >= 100, done: s => s.types.includes('cannon') },
     { id: 'mill.upgrade', line: 'Your archers can do better. Upgrade the tower.', target: 'tower',
       when: s => s.wave >= 1 && s.calm && s.types.includes('cannon') && s.gold >= s.upgradeCost, done: s => s.topLevel >= 2 },
@@ -93,6 +106,16 @@ export const STEPS: Record<string, Step[]> = {
       when: s => s.wave >= 3 && s.callable, done: s => s.wave >= 4 },
     { id: 'talk.mill.last', talk: true, line: '', hold: true, ack: true,
       when: s => (s.wave === 5 && s.calm) || s.wave >= 6 }, // once wave 5 is cleared, or as wave 6 starts if it was called early
+  ],
+  fields: [
+    { id: 'talk.fields.open', talk: true, line: '', hold: true, ack: true,
+      when: s => s.wave === 0, done: s => s.wave > 0 },
+    // Keep the engine running so Aldric can walk while the player waits or skips.
+    { id: 'fields.hero', ack: true, who: 'Aldric', line: 'Point me where you need a sword. Click me, then a spot on the road.', target: 'hero',
+      when: s => s.wave === 0, done: s => (!!s.heroMoved && !s.heroWalking) || s.wave > 0 },
+    { id: 'fields.heroAbilities', notice: 'abilities', line: '', ack: true, when: s => s.wave === 0, done: s => s.wave > 0 },
+    beforeWave('talk.fields.north', fields.painted!.split),
+    beforeWave('talk.fields.last', fields.waves),
   ],
 };
 
@@ -134,6 +157,19 @@ export function enemyPips(e: { hp: number; speed: number; armor?: number; mr?: n
   return rows;
 }
 
+// Campaign order differs from MAPS order. Replay clears seen flags but keeps each poster in its debut level.
+const enemyDebut = new Map<string, string>();
+for (const level of LEVELS) {
+  const map = MAPS.find(m => m.key === level.map);
+  if (!map) continue;
+  for (let wave = 1; wave <= map.waves; wave++) {
+    for (const [type, count] of Object.entries(waveCounts(map, wave))) {
+      if (count > 0 && !enemyDebut.has(type)) enemyDebut.set(type, map.key);
+    }
+  }
+}
+export const introducesEnemy = (map: string, type: string) => enemyDebut.get(type) === map;
+
 /** The new enemy types a wave brings, in arrival order, at most `cap` of them: one poster card introduces them together. */
 export const newEnemies = (types: readonly string[], learned: ReadonlySet<string>, cap = 3) =>
   [...new Set(types)].filter(t => !learned.has('enemy.' + t)).slice(0, cap);
@@ -142,8 +178,8 @@ export const newEnemies = (types: readonly string[], learned: ReadonlySet<string
 export const TUTOR_TOWERS = ['arrow', 'cannon'];
 /** The towers a battle introduces as it starts, in build-ring order: unlocked here, not taught by the tutorial and never
  * introduced before (save.learned keeps tower.<type>), at most `cap`. The tutorial battle introduces none. */
-export const newTowers = (towers: readonly string[], learned: ReadonlySet<string>, tutorial: boolean, cap = 3) =>
-  tutorial ? [] : towers.filter(t => !TUTOR_TOWERS.includes(t) && !learned.has('tower.' + t)).slice(0, cap);
+export const newTowers = (towers: readonly string[], learned: ReadonlySet<string>, map: string, cap = 3) =>
+  map === 'mill' ? [] : towers.filter(t => (map !== 'fields' || t === 'frost') && !TUTOR_TOWERS.includes(t) && !learned.has('tower.' + t)).slice(0, cap);
 
 /** A two- or three-word summary for the poster's Sighted list, from the same pips as its bars. */
 export function enemyTraits(rows: [string, number][]) {

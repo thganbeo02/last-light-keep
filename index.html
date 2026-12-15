@@ -78,6 +78,11 @@
 </div></div>
 <div id="setc" class="ui" hidden><div class="pz" role="dialog" aria-modal="true" aria-labelledby="setTitle">
   <header class="pz-head"><h2 id="setTitle">Settings</h2></header>
+  <section class="set-dev">
+    <h3>Story</h3>
+    <label class="set-row"><input id="setFirstTime" type="checkbox" aria-describedby="setFirstTimeNote"> Replay first-time experience</label>
+    <small id="setFirstTimeNote">Replay tutorials, story scenes and victory or defeat dialogue on every start and retry. Your progress stays saved.</small>
+  </section>
   <section id="setDev" class="set-dev" hidden>
     <h3>Testing</h3>
     <label class="set-row"><input id="setTesting" type="checkbox"> Testing mode <small>every level, tower and upgrade open</small></label>
@@ -101,6 +106,7 @@
 <div id="talk" class="ui" hidden><div id="talkPic" aria-hidden="true"><b></b><i></i></div><div class="tk-box"><span id="talkName"></span><p id="talkT" aria-live="polite"></p><i class="tk-more" aria-hidden="true">&#9662;</i><button id="talkSkip" type="button">Skip</button></div></div>
 <div id="newTw" class="ui" hidden role="dialog" aria-modal="true" aria-labelledby="ntHead"><h2 id="ntHead"></h2><div id="ntCards"></div><button id="ntOk" type="button">Got it</button></div>
 <div id="wanted" class="ui" hidden role="dialog" aria-modal="true" aria-labelledby="wnName"><div class="wn-wrap"><div class="wn"><span class="wn-nail" aria-hidden="true"></span><div class="wn-k">Beware</div><h3 id="wnName"></h3><div id="wnPic"><span class="wn-stamp">New enemy</span></div><p id="wnDesc"></p><dl id="wnStats"></dl><button id="wnOk" type="button">Got it</button></div><div id="wnSide" class="wn-side" hidden><h4>Sighted</h4><div id="wnList" role="tablist" aria-label="New enemies"></div><button id="wnAll" type="button">Got it</button></div></div></div>
+<div id="abToast" class="ui" hidden role="status"></div>
 <div id="tut" class="ui" hidden role="status"><b class="tut-k">Tip</b><p id="tutT"></p><button id="tutOk" type="button">Got it</button></div>
 <div id="wmap" class="ui" hidden>
   <div class="w-top"><h2>The Ashen March</h2><span class="w-total" aria-label="Stars earned"><i>&#9733;</i><span id="wstars">0 / 33</span></span>

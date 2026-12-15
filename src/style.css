@@ -749,12 +749,21 @@ body:has(#wanted:not([hidden])) #tut,body:has(#wanted:not([hidden])) #tutPtr{vis
 .nt-paper h3{margin:0;font:400 30px/1 var(--game-font)}
 .nt-paper img{width:140px;height:140px;object-fit:contain}
 .nt-paper p{margin:0;font:400 15px/1.35 var(--game-font)}
+.nt-tower .nt-paper p{font-size:18px}
 .nt-chips{display:flex;gap:8px;margin-top:4px}
 .nt-chips span{padding:3px 10px;background:#e8d3a0;border:2px solid #4a2f14;border-radius:14px 6px;font-size:14px}
 .nt-chips span+span{border-radius:6px 14px}
 #ntOk{font:400 20px var(--game-font);padding:8px 34px;border-radius:16px 8px;border:3px solid #1d1006;background:#2f7a2a;color:#fff;box-shadow:0 4px 0 #1d1006;cursor:pointer}
 body:has(#newTw:not([hidden])) #tut,body:has(#newTw:not([hidden])) #tutPtr{visibility:hidden}
 @media (prefers-reduced-motion:reduce){#newTw,.nt-card{animation:none}}
+.nt-paper .nt-foot{font-size:13px;color:#8a2b16}
+.nt-paper:has(.nt-foot) img{width:96px;height:96px}
+#abToast{left:50%;top:calc(76px + env(safe-area-inset-top,0px));transform:translate(-50%);z-index:44;display:flex;align-items:center;gap:12px;width:min(540px,calc(100vw - 24px));box-sizing:border-box;padding:10px 16px 10px 10px;border-radius:14px;background:#1c1008eb;border:2px solid rgba(242,193,78,.6);box-shadow:0 4px 12px #100a0690;font-family:var(--game-font);pointer-events:none;animation:tutIn .35s ease-out}
+#abToast[hidden]{display:none}
+#abToast img{width:52px;height:52px;flex:none;border-radius:50%;border:3px solid #ffd77a;object-fit:cover}
+#abToast b{display:block;font:400 21px/1.1 var(--game-font);color:#ffd77a}
+#abToast span{display:block;font:400 15px/1.35 var(--game-font);color:#fff;margin-top:2px}
+@media (prefers-reduced-motion:reduce){#abToast{animation:none}}
 @keyframes wnIn{from{opacity:0;transform:rotate(-6deg) scale(.85)}}
 @keyframes wnFade{from{opacity:0}}
 @media (prefers-reduced-motion:reduce){#wanted,#wanted .wn{animation:none}}
@@ -765,3 +774,18 @@ body:has(#newTw:not([hidden])) #tut,body:has(#newTw:not([hidden])) #tutPtr{visib
 #vopt label{display:flex;align-items:center;gap:8px}
 #vopt kbd{margin-left:auto;font:inherit;font-size:11px;padding:0 6px;border-radius:4px;background:rgba(255,255,255,.14)}
 #vopt small{opacity:.7;font-size:11px}
+
+/* Introduce the hero before the wave control. Dialogue temporarily clears both corners. */
+#heroHud, #bsend { transition: opacity .28s ease, translate .28s ease }
+body.fields-opening #heroHud, body.fields-intro #bsend,
+body:has(#talk:not([hidden])) :is(#heroHud, #bsend) {
+  opacity: 0; translate: 0 24px; pointer-events: none; visibility: hidden;
+}
+body:has(#talk:not([hidden])) #hm { visibility: hidden }
+@media (prefers-reduced-motion: reduce) { #heroHud, #bsend { transition: none } }
+
+body.hero-spotlight::after {
+  content:""; position:fixed; inset:0; z-index:3; pointer-events:none;
+  background:radial-gradient(circle at var(--hero-focus), transparent var(--hero-radius), rgba(18,10,4,.64) calc(var(--hero-radius) + 26px));
+}
+body.hero-spotlight #tutFlow { visibility:hidden }

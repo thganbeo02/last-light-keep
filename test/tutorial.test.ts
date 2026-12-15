@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { easeTutorView, enemyPips, enemyTraits, nagFor, newEnemies, newTowers, nextStep, STEPS, TUTOR_PAN_SECONDS, tutorPanView, type Snap } from '../src/tutorial.ts';
+import { easeTutorView, enemyPips, enemyTraits, introducesEnemy, nagFor, newEnemies, newTowers, nextStep, STEPS, TUTOR_PAN_SECONDS, tutorPanView, type Snap } from '../src/tutorial.ts';
 import { ED } from '../src/content/enemies.ts';
 import { UNLOCKS } from '../src/content/campaign.ts';
 import { SCENES } from '../src/content/dialogue.ts';
@@ -75,6 +75,14 @@ describe('the Millbrook tutorial', () => {
 });
 
 describe('the wanted poster (LLK-8)', () => {
+  it('keeps posters in their debut level even when replay clears every seen flag', () => {
+    const types = ['runner', 'soldier', 'flyer', 'brute'];
+    const posters = (map: string) => newEnemies(types.filter(t => introducesEnemy(map, t)), new Set());
+    expect(posters('mill')).toEqual(['runner', 'soldier']);
+    expect(posters('fields')).toEqual([]);
+    expect(posters('river')).toEqual(['flyer', 'brute']);
+    expect(posters('thorn')).toEqual([]);
+  });
   it('groups a wave\'s new enemies in arrival order, skips seen ones and caps the card at three', () => {
     expect(newEnemies(['runner', 'soldier', 'runner', 'flyer', 'brute', 'knight'], new Set(['enemy.flyer']))).toEqual(['runner', 'soldier', 'brute']);
     expect(newEnemies(['runner'], new Set(['enemy.runner']))).toEqual([]);
@@ -109,16 +117,58 @@ describe('Hessa nags', () => {
 });
 
 describe('new-tower notices', () => {
-  const at12 = UNLOCKS[1].towers; // what 1-2 unlocks
-  it('introduces Frost and Tesla at 1-2: the tutorial taught only the Archer and Cannon', () => {
-    expect(newTowers(at12, new Set(), false)).toEqual(['frost', 'tesla']);
+  it('introduces Frost in Fields even when testing mode opens every tower', () => {
+    for (const gate of [UNLOCKS[0], UNLOCKS[4]]) {
+      expect(newTowers(gate.towers, new Set(), 'fields')).toEqual(['frost']);
+      expect(newTowers(gate.towers, new Set(['tower.frost']), 'fields')).toEqual([]);
+    }
   });
-  it('introduces nothing in the tutorial battle, and each tower once per save', () => {
-    expect(newTowers(UNLOCKS[0].towers, new Set(), true)).toEqual([]);
-    expect(newTowers(at12, new Set(['tower.frost']), false)).toEqual(['tesla']);
-    expect(newTowers(at12, new Set(['tower.frost', 'tower.tesla']), false)).toEqual([]);
+  it('saves Tesla for River Crossing and introduces nothing on the Lane', () => {
+    expect(newTowers(UNLOCKS[0].towers, new Set(), 'mill')).toEqual([]);
+    expect(newTowers(UNLOCKS[1].towers, new Set(['tower.frost']), 'river')).toEqual(['tesla']);
   });
-  it('shows at most three at once (testing mode opens every tower)', () => {
-    expect(newTowers(UNLOCKS[4].towers, new Set(), false)).toEqual(['frost', 'tesla', 'flame']);
+  it('shows at most three at once', () => {
+    expect(newTowers(UNLOCKS[4].towers, new Set(), 'river')).toEqual(['frost', 'tesla', 'flame']);
+  });
+});
+
+describe('the Millbrook Fields opening (Aldric joins)', () => {
+  const f = (o: Partial<Snap> = {}) => snap({ map: 'fields', ...o });
+  it('opens with the scene, then asks the player to move Aldric, then names his abilities', () => {
+    expect(id(f())).toBe('talk.fields.open');
+    expect(id(f(), ['talk.fields.open'])).toBe('fields.hero');
+    const moving = f({ heroWalking: true, heroMoved: true });
+    expect(id(moving, ['talk.fields.open'])).toBe('fields.hero');
+    expect(id(moving, ['talk.fields.open'], ['fields.hero'])).toBe('fields.heroAbilities');
+    expect(id(f(), ['talk.fields.open', 'fields.hero'])).toBe('fields.heroAbilities');
+    expect(nextStep(f(), new Set(['talk.fields.open']), new Set(['fields.hero'])).step?.id).toBe('fields.heroAbilities');
+    expect(id(f(), ['talk.fields.open', 'fields.hero', 'fields.heroAbilities'])).toBeUndefined();
+  });
+  it('counts the move as learned when Aldric arrives, or when the wave starts first', () => {
+    expect(nextStep(f({ heroMoved: true }), new Set(['talk.fields.open'])).done).toContain('fields.hero');
+    expect(nextStep(f({ wave: 1 }), new Set(['talk.fields.open'])).done).toContain('fields.hero');
+    expect(nextStep(f(), new Set(['talk.fields.open'])).done).not.toContain('fields.hero');
+  });
+  it('never repeats a learned step, and the abilities notice waits for a click', () => {
+    expect(id(f({ wave: 1 }), ['talk.fields.open', 'fields.hero', 'fields.heroAbilities'])).toBeUndefined();
+    expect(nextStep(f(), new Set(['talk.fields.open', 'fields.hero']), new Set(['fields.heroAbilities'])).done).toContain('fields.heroAbilities');
+  });
+  it('signals the north road and final push on a clear road or an early call, once each', () => {
+    const seen = ['talk.fields.open', 'fields.hero', 'fields.heroAbilities'];
+    for (const [wave, scene] of [[3, 'talk.fields.north'], [8, 'talk.fields.last']] as const) {
+      expect(id(f({ wave: wave - 1, calm: false }), seen)).toBeUndefined();
+      expect(id(f({ wave: wave - 1, calm: true }), seen)).toBe(scene);
+      expect(id(f({ wave, calm: false }), seen)).toBe(scene);
+      expect(id(f({ wave }), seen, [scene])).toBeUndefined();
+      seen.push(scene);
+      expect(id(f({ wave }), seen)).toBeUndefined();
+    }
+    expect(id(f(), seen)).toBeUndefined();
+  });
+  it('has dialogue for its scenes, in short lines', () => {
+    for (const k of ['talk.fields.open', 'talk.fields.north', 'talk.fields.last', 'talk.fields.win', 'talk.fields.lose']) {
+      expect(SCENES[k]?.length).toBeGreaterThan(0);
+      for (const l of SCENES[k]) expect(l.text.split(' ').length).toBeLessThanOrEqual(15);
+    }
   });
 });

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-16 — Millbrook Fields tutorial and dialogue
+
+- Introduced Frost and Aldric in Fields, previewed both roads and added a skippable walk, automatic ability guide, north bridge warning, final push and ending scenes. Settings can replay first-time lessons without clearing progress.
+- Corrected the Lane briefing, posters and Cannon advice. Fields now introduces only Frost even in testing mode. The ability guide still waits for dismissal before building opens.
+- The staged snapshot passed 223 tests, typecheck, the 8.04 MB single-file build and `git diff --check`. Browser checks covered movement, Skip, defeat, retry, replay and victory. Wave jumps and forced endings verified scenes only. Full balance and unaided playtests remain open.
+
 ## 2026-12-15 — Road Editor and bridge navigation
 
 - Added terrain painting, route testing and in-game draft previews. The editor now keeps the original map snapshot across reloads to detect conflicting edits. Review older drafts without a snapshot before applying them.

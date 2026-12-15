@@ -13,7 +13,7 @@ Ship Greenvale as a short, complete chapter. Start with Hessa's seed cart, follo
 | Battle | What we have | MVP work |
 | --- | --- | --- |
 | 1-1 Millbrook Lane | Six waves on the painted farm. From wave 3, enemy groups split between the roads under and over the orchard. No hero: Aldric joins later, so the map is tuned for towers only (260 gold, enemy health ×1 so difficulty alone scales it, Archer damage 12). | Teach build, call wave and upgrade while protecting Hessa's seed cart (see `TUTORIAL.md`). Use the existing Archer, Cannon, and Frost as the proposed launch trio. Align the final farm terrain, road, and build pads. |
-| 1-3 River Crossing | Ten waves on a playable bridge map. Bats first appear here. | Introduce Aldric: his arrival, a first-time step for moving him, then a note on his abilities (move this to 1-2 once Millbrook Fields is built). Paint the crossing and use the first bat wave to teach air targeting. Give Cannon and Frost clear work on the ground approach. The rescued ferryman identifies the royal seal. |
+| 1-3 River Crossing | Ten waves on a playable bridge map. Bats first appear here. | Paint the crossing and use the first bat wave to teach air targeting. Give Cannon and Frost clear work on the ground approach. The rescued ferryman identifies the royal seal. |
 | 1-4 Thornwood | Ten waves on a playable forest map. Sappers join from wave two. | Paint the foresters' road. Show how sappers disable towers, then ask the player to cover the approach with Aldric and mixed towers. Let Corwin trace the shipment without requiring recruitment. |
 | 1-5 Mire's Edge | Twelve waves on a playable causeway map with boar riders and Gruk in the final wave. | Paint the causeway and barge market. Make charges and Gruk's final wave readable, then close the chapter with the reopened barge route and recovered ember. |
 
@@ -102,8 +102,9 @@ These lineups and rank values are starting points for playtesting. Values are li
 
 - [ ] **Start to finish.** From a fresh save, Play leads to Millbrook Lane and every required win opens the next battle. Mire's Edge ends the chapter with an explicit victory screen. Any future stages shown on the world map are clearly marked and cannot interrupt progression.
 - [ ] **Tutorial.** Millbrook Lane has one readable path. A first-time player can place a tower, start a wave, upgrade a tower, and understand where enemies are going without outside instructions. Have at least two new players try the opening unaided and fix anything that stops them.
+  - [x] Let players replay tutorials, battle dialogue and ending scenes from world map Settings without resetting tutorial progress.
   - [x] Testing tools (LLK-7): in testing mode, Settings on the world map can replay the whole Millbrook tutorial, and the pause menu can jump to a wave, add 1000 gold, or win or lose at once. Settings shows the version and build commit.
-  - [x] Wanted poster (LLK-8): each enemy type's first appearance pauses the battle for a notice, once per save.
+  - [x] Wanted poster (LLK-8): show each enemy only in its campaign debut level, once per save or on first-time replay of that level.
   - [x] Tutorial camera (LLK-10): frame the entrance, Keep and orchard fork, with the orchard dialogue clear of the route.
 - [ ] **Battle loop.** Complete all four stages on Normal using the launch roster. Verify a defeat, retry, replay, and return to the map. Each included tower has a reason to be picked, and each included enemy's distinguishing behavior is visible or explained before it matters.
 - [ ] **Art and input.** The four included battles share the painted style. Units stay on their visible lanes, build pads match their hit areas, and entrances and exits are readable. Check the title, map, briefings, HUD, and results at desktop widths with mouse and keyboard. Phone and touch support are out of scope for 1.0.
@@ -113,6 +114,9 @@ These lineups and rank values are starting points for playtesting. Values are li
   - [x] Preview ambient brook, reed and wheat motion on the approved Millbrook Fields plate in the Asset Workshop.
   - [x] Paint walkability and test routes in the Road Editor. Heroes and soldiers cross the Fields brook on the bridges.
   - [x] Narrow enemy rows on both Fields bridges and draw ground units behind the painted railings.
+  - [x] Introduce Frost Spire on entry, then play the opening dialogue, spotlight Aldric, reveal his card on selection and unlock building with Start wave 1.
+  - [x] Teach Aldric in Fields (1-2), before River Crossing. Warn about the north bridge and final push, then connect the win to the ferryman.
+  - [x] Preview both Millbrook Fields roads before wave 1 and keep Aldric’s road destinations precise.
 - [ ] **Progress.** A win and its stars survive reload. A save from 3.6 keeps its earned stars. On the artifact, verify that progress merges across two sessions and the older session cannot overwrite a newer win.
 - [ ] **Release build.** Tests, typecheck, and the single-file build pass. The HTML stays below 16 MB. Smoke-test the built file from title through battle and results before assigning a release version.
 
