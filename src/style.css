@@ -450,24 +450,31 @@ body.tut-lock canvas{cursor:default}
 @keyframes tutGlow{0%,100%{box-shadow:0 4px 0 rgba(20,50,20,.7),0 0 0 0 rgba(255,236,140,.9)}50%{box-shadow:0 4px 0 rgba(20,50,20,.7),0 0 0 10px rgba(255,236,140,0);transform:scale(1.04)}}
 @media (prefers-reduced-motion:reduce){#tut{animation:none}#tut.leaving{animation:none;opacity:0}#tutPtr::before,body.tut-wave #bsend{animation:none}}
 /* dialogue panel: a portrait stands behind the box, Hessa on the right (.r), everyone else on the left */
-#talk{left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(820px,calc(100vw - 24px));z-index:45;cursor:pointer;--who:#4f8f28;animation:talkIn .3s ease-out}
-#talk[hidden]{display:none}
-#talkPic{position:absolute;bottom:56px;left:18px;width:168px;height:210px;border-radius:18px 18px 0 0;border:4px solid #4a2f14;background:linear-gradient(#0000 55%,#0003),var(--who);display:grid;justify-items:center;align-content:start;padding-top:12px;box-sizing:border-box;gap:6px;color:#fff8e6}
-#talkPic i{order:-1}
-#talkPic b{font:400 84px/1 var(--game-font);text-shadow:0 4px 0 #0004}
-#talkPic i{font:700 13px/1 var(--game-font);font-style:normal;text-transform:uppercase;letter-spacing:.08em;opacity:.85}
-#talk.r #talkPic{left:auto;right:18px}
-.tk-box{position:relative;min-height:96px;padding:22px 22px 16px;border-radius:16px;border:4px solid #4a2f14;background:#f6ebcd;color:#3a2414;box-shadow:0 5px 0 #1d1006}
-#talkName{position:absolute;top:-18px;left:28px;padding:6px 14px;border-radius:10px;border:3px solid #4a2f14;background:var(--who);color:#fff;font:400 15px/1 var(--game-font)}
-#talk.r #talkName{left:auto;right:28px}
-#talkT{margin:0;min-height:2.8em;font:700 18px/1.45 var(--game-font)}
-.tk-more{position:absolute;right:20px;bottom:8px;font-style:normal;color:#8a5a2a;visibility:hidden;animation:tutBob .9s ease-in-out infinite}
-#talk.more .tk-more{visibility:visible}
-#talk.r .tk-more{right:auto;left:20px}
-#talkSkip{position:absolute;top:-16px;right:200px;padding:4px 10px;border-radius:9px;border:3px solid #6b4a22;background:#eadbb2;color:#3a2414;font-size:12px;cursor:pointer}
-#talk.r #talkSkip{right:auto;left:200px}
-@keyframes talkIn{from{opacity:0;transform:translate(-50%,16px)}}
-@media (prefers-reduced-motion:reduce){#talk,.tk-more{animation:none}}
+/* The dialogue as notes: the left speaker's note hangs from the top of their portrait, Hessa's sits on the bottom of hers.
+   The other side's last line stays up, dimmer and underneath; a goblin writes on a grubby scrap. */
+@keyframes talkIn{from{opacity:0}}
+#talk{inset:0;z-index:45;cursor:pointer;background:linear-gradient(#0c07031f,#0c070380);animation:talkIn .3s ease-out}
+#talk[hidden],.tk-side[hidden],.tk-pic[hidden],.tk-ph[hidden]{display:none}
+.tk-side{position:absolute;inset:0;pointer-events:none;z-index:2;transition:opacity .2s,filter .2s}
+.tk-side.old{z-index:1;opacity:.55;filter:saturate(.6) brightness(.8)}
+.tk-pic{object-fit:contain;object-position:center bottom}
+.tk-pic,.tk-ph{position:absolute;bottom:30px;left:40px;width:168px;height:210px;filter:drop-shadow(0 3px 3px #24140780)}
+.tk-ph{box-sizing:border-box;border:2.5px dashed #f6ebcdbf;border-radius:50% 50% 12px 12px;background:#1d100659;display:grid;place-items:center}
+.tk-ph b{font:700 64px/1 'Caveat',cursive;color:#f6ebcd}
+.tk-tag{position:absolute;bottom:8px;left:40px;width:168px;text-align:center}
+.tk-tag::before{content:attr(data-name);display:inline-block;padding:2px 16px 4px;background:#f4e6bf;box-shadow:0 4px 8px #0006;rotate:-3deg;font:700 28px/1.1 'Caveat',cursive;color:#2c1a0c;clip-path:polygon(0 8%,50% 0,100% 6%,97% 100%,3% 94%)}
+.tk-note{position:absolute;left:220px;top:calc(100% - 240px);width:min(460px,calc(50vw - 160px));box-sizing:border-box;padding:30px 28px 18px;background:#f4e6bf;box-shadow:0 10px 22px #0006;rotate:-1.5deg;
+  clip-path:polygon(0 2%,20% 0,55% 1.5%,100% 0,98.5% 50%,100% 97%,70% 100%,35% 98%,0 100%,1.5% 50%);font:400 29px/1.08 'Caveat',cursive;color:#2c1a0c}
+.tk-note::before{content:"";position:absolute;left:50%;top:8px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#9a8a7a,#3a2e24)}
+.tk-note p{margin:0;min-height:1.08em}
+.tk-rest{visibility:hidden}
+.tk-side.r :is(.tk-pic,.tk-ph,.tk-tag){left:auto;right:40px}
+.tk-side.r .tk-tag::before{rotate:3deg}
+.tk-side.r .tk-note{left:auto;right:220px;top:auto;bottom:30px;rotate:1.5deg}
+.tk-note.scrap{padding:32px 28px 24px;color:#6a1a10;background:radial-gradient(circle at 80% 20%,#5a461459,#0000 30%),radial-gradient(circle at 15% 85%,#463c144d,#0000 25%),#c9bf86;
+  clip-path:polygon(0 6%,12% 0,22% 5%,40% 1%,58% 6%,77% 0,100% 4%,96% 30%,100% 58%,95% 100%,70% 95%,45% 100%,20% 94%,3% 100%,0 70%,4% 40%);font:700 26px/1.25 'Caveat',cursive;text-transform:uppercase;letter-spacing:.02em}
+.tk-note.scrap::before{display:none}
+@media (prefers-reduced-motion:reduce){#talk{animation:none}.tk-side{transition:none}}
 /* Settings and the pause menu's testing tools (testing mode only) */
 #setc[hidden]{display:none}
 #setc{z-index:12}
@@ -656,6 +663,7 @@ body:has(#heroHud:not([hidden])) #spells{left:calc(328px + env(safe-area-inset-l
 
 /* Hero animation previews */
 
+.hero-choices [data-id="aldric"] img{border-radius:50%;object-fit:cover}
 .hero-choices .al-eg{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media (max-width:860px){
   .hero-choices{order:-2}

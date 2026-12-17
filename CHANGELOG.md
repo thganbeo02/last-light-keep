@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-17 — Millbrook portraits
+
+- Wired the paired dialogue notes and painted expressions, Workshop tutorial portraits and current Aldric picker portrait. The scout borrows the Raider until a dialogue bust exists.
+- Chrome decoded 23 lines and 49 Almanac entries. 228 tests, typecheck, single-file build and diff check passed.
+
 ## 2026-12-17 — Aldric previews
 
 - V2 uses packed battle sheets, pose rules and shared contact timing. V1 remains a labeled comparison.

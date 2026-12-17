@@ -427,7 +427,7 @@ const IC = {
   hex: '<path d="M12 2l8.5 5v10L12 22l-8.5-5V7z"/><circle cx="12" cy="12" r="3"/><path d="M12 6v3M12 15v3"/>',
 };
 // painted round badges (src/art/badges): actions by key, specialisations by their name ("Siege Mortar" → siege-mortar)
-const BADGE = Object.fromEntries(Object.entries(import.meta.glob('./art/badges/*.webp', { eager: true, import: 'default' })).map(([p, url]) => [p.split('/').pop().slice(0, -5), url]));
+const BADGE = Object.fromEntries(Object.entries(import.meta.glob(['./art/badges/*.webp', '!./art/badges/hero-aldric.webp'], { eager: true, import: 'default' })).map(([p, url]) => [p.split('/').pop().slice(0, -5), url]));
 const badge = n => `<img src="${BADGE[n]}" alt="" draggable="false">`;
 const specBadge = name => badge(name.toLowerCase().replace(/ /g, '-'));
 const hx = c => '#' + c.toString(16).padStart(6, '0');
@@ -1523,7 +1523,7 @@ function updatePlayUI(dt) {
 // ================================================================ hero controls and effects
 const HERO_ART = Object.fromEntries(Object.entries(import.meta.glob(['./art/heroes/ab-*.webp', './art/heroes/*-determined.webp'], { eager: true, import: 'default' })).map(([p, url]) => [p.split('/').pop().slice(0, -5), url]));
 const abilitiesFor = key => Object.entries(HERO_ABILITIES).filter(([, a]) => a.hero === key);
-const heroBadge = key => BADGE['hero-' + key];
+const heroBadge = key => key === 'aldric' ? heroPortrait(key) : BADGE['hero-' + key];
 const HERO_ACTION_LABEL = { 'rally-the-line': 'Rally', 'shield-wall': 'Wall', 'the-gate-holds': 'Gate', kindle: 'Kindle', 'ashen-ward': 'Ward', 'undying-coal': 'Coal' };
 let heroChoice = 'aldric', hudHeroKey, heroHudCache = '';
 const heroHud = $('heroHud');
@@ -2020,24 +2020,38 @@ function tutorHoldStep() {
   engineSync();
 }
 // ---- the dialogue panel (src/content/dialogue.ts): a scene types out line by line; the tutor holds the battle meanwhile
-const talk = { id: null, i: 0, n: 0, then: null };
+const portraits = import.meta.glob('./art/portraits/**/*.webp', { eager: true, import: 'default' });
+const talk = { id: null, i: 0, n: 0, then: null, p: null };
 const talkEl = $('talk'), talkLine = () => SCENES[talk.id][talk.i];
+const talkSide = who => talkEl.querySelector(who === 'hessa' ? '.tk-side.r' : '.tk-side.l'); // Hessa on the right, everyone else on the left
 function talkPlay(id, then) {
   if (!SCENES[id]) { then?.(); return; }
-  Object.assign(talk, { id, i: 0, n: 0, then }); talkEl.hidden = false; talkShow();
+  Object.assign(talk, { id, i: 0, n: 0, then }); talkEl.hidden = false;
+  for (const el of talkEl.querySelectorAll('.tk-side')) el.hidden = true;
+  talkShow();
 }
+// The new line takes its side and sits on top; the other side's last line stays up, dimmer, only if it came right before.
 function talkShow() {
-  const L = talkLine(), S = SPEAKERS[L.who];
-  talkEl.classList.toggle('r', L.who === 'hessa');
-  talkEl.style.setProperty('--who', S.color);
-  $('talkName').textContent = S.name;
-  $('talkPic').dataset.who = L.who; $('talkPic').querySelector('b').textContent = S.name[0]; $('talkPic').querySelector('i').textContent = L.mood;
-  // ponytail: portraits are placeholders (initial + mood) until src/art/portraits/<who>-<mood>.webp exist
+  const L = talkLine(), S = SPEAKERS[L.who], prev = SCENES[talk.id][talk.i - 1];
+  const el = talkSide(L.who), other = talkSide(L.who === 'hessa' ? 'tam' : 'hessa');
+  other.hidden = !prev || talkSide(prev.who) !== other; other.classList.add('old');
+  el.hidden = false; el.classList.remove('old');
+  el.querySelector('.tk-tag').dataset.name = S.name;
+  el.querySelector('.tk-note').classList.toggle('scrap', L.who === 'goblin');
+  const file = `${L.who}-${L.mood}.webp`;
+  const src = (L.to === 'player' && portraits[`./art/portraits/player/${file}`]) || portraits[`./art/portraits/${file}`]
+    || (L.who === 'goblin' && almEArt('runner'));
+  const pic = el.querySelector('.tk-pic'), ph = el.querySelector('.tk-ph');
+  pic.hidden = !src; ph.hidden = !!src;
+  if (src) { pic.src = src; pic.alt = `${S.name}, ${L.mood}`; } else ph.querySelector('b').textContent = S.name[0];
+  talk.p = el.querySelector('.tk-note p');
   talkType(matchMedia('(prefers-reduced-motion: reduce)').matches ? Infinity : 0);
 }
 function talkType(n) {
   const t = talkLine().text; talk.n = Math.min(t.length, n);
-  $('talkT').textContent = t.slice(0, talk.n | 0); talkEl.classList.toggle('more', talk.n >= t.length);
+  // the unwritten rest is laid out but hidden, so the note keeps its full size and words don't jump lines as they type
+  const rest = document.createElement('span'); rest.className = 'tk-rest'; rest.textContent = t.slice(talk.n | 0);
+  talk.p.replaceChildren(t.slice(0, talk.n | 0), rest); talkEl.classList.toggle('more', talk.n >= t.length);
 }
 function talkTick(dt) { if (talk.id && !talkEl.classList.contains('more')) talkType(talk.n + dt * 45); }
 function talkNext() {
@@ -2048,11 +2062,10 @@ function talkNext() {
 function talkEnd() { const then = talk.then; talkClose(); then?.(); }
 function talkClose() { talk.id = talk.then = null; talkEl.hidden = true; }
 talkEl.addEventListener('click', talkNext);
-$('talkSkip').addEventListener('click', e => { e.stopPropagation(); talkEnd(); });
-// A scene takes Space and Enter (next) and Esc (skip) before the battle's own keys.
+// A scene takes Space and Enter (next) before the battle's own keys. There's no skip: every line is read.
 addEventListener('keydown', e => {
   if (!talk.id) return;
-  if (e.code === 'Space' || e.code === 'Enter') talkNext(); else if (e.code === 'Escape') talkEnd(); else return;
+  if (e.code === 'Space' || e.code === 'Enter' || e.code === 'NumpadEnter') talkNext(); else if (e.code !== 'Escape') return;
   e.preventDefault(); e.stopImmediatePropagation();
 }, true);
 // ---- the wanted poster (LLK-8): a wave's new enemy types (up to three) pause the battle for one card: a poster, plus a

@@ -105,6 +105,8 @@ These lineups and rank values are starting points for playtesting. Values are li
   - [x] Let players replay tutorials, battle dialogue and ending scenes from world map Settings without resetting tutorial progress.
   - [x] Testing tools (LLK-7): in testing mode, Settings on the world map can replay the whole Millbrook tutorial, and the pause menu can jump to a wave, add 1000 gold, or win or lose at once. Settings shows the version and build commit.
   - [x] Wanted poster (LLK-8): show each enemy only in its campaign debut level, once per save or on first-time replay of that level.
+  - [x] Match Hessa’s six expressions and gaze direction to her dialogue in Millbrook Lane and Millbrook Fields.
+  - [x] Give Tam six right-facing expressions across the two Millbrook battles.
   - [x] Tutorial camera (LLK-10): frame the entrance, Keep and orchard fork, with the orchard dialogue clear of the route.
 - [ ] **Battle loop.** Complete all four stages on Normal using the launch roster. Verify a defeat, retry, replay, and return to the map. Each included tower has a reason to be picked, and each included enemy's distinguishing behavior is visible or explained before it matters.
 - [ ] **Art and input.** The four included battles share the painted style. Units stay on their visible lanes, build pads match their hit areas, and entrances and exits are readable. Check the title, map, briefings, HUD, and results at desktop widths with mouse and keyboard. Phone and touch support are out of scope for 1.0.

@@ -49,7 +49,7 @@
   .shade { left: 0; right: 0; bottom: 0; height: 32cqw; background: linear-gradient(transparent, rgba(20,10,2,.55)); }
   .new-talk { left: 50%; transform: translateX(-50%); bottom: 2cqw; width: 66cqw; height: 10.5cqw; }
   .new-talk .bust { left: -4cqw; bottom: 0; width: 19cqw; height: 22cqw; }
-  .new-talk .bust svg { position: static; width: 100%; height: 100%; filter: drop-shadow(0 .6cqw 0 rgba(29,16,6,.6)); }
+  .new-talk .bust img { object-fit:contain; object-position:bottom; position: static; width: 100%; height: 100%; filter: drop-shadow(0 .6cqw 0 rgba(29,16,6,.6)); }
   .new-talk .box { left: 13cqw; right: 0; top: 0; bottom: 0; border-radius: 1.4cqw; border: 3px solid var(--edge); background: var(--paper); color: var(--ink); box-shadow: 0 4px 0 var(--dark); }
   .new-talk .name { left: 2cqw; top: -2.1cqw; padding: .5cqw 2.6cqw .5cqw 1.6cqw; background: var(--tam); color: #fff; font-size: 1.6cqw;
     clip-path: polygon(0 0, 100% 0, 88% 50%, 100% 100%, 0 100%); border-radius: .6cqw 0 0 .6cqw; }
@@ -72,7 +72,7 @@
   .new-tip { width: 31cqw; padding: 1.2cqw 1.4cqw 1.2cqw 6.8cqw; border-radius: 1.4cqw; border: 3px solid var(--edge); background: var(--paper); color: var(--ink); box-shadow: 0 4px 0 var(--dark); position: absolute; }
   .new-tip * { position: static; }
   .new-tip .face { position: absolute; left: 1cqw; top: 50%; transform: translateY(-50%); width: 4.8cqw; height: 4.8cqw; border-radius: 50%; border: 3px solid var(--edge); background: var(--hessa); overflow: hidden; }
-  .new-tip .face svg { width: 100%; height: 100%; }
+  .new-tip .face img { object-fit:cover; object-position:top; width: 100%; height: 100%; }
   .new-tip small { display: block; font-size: 1.15cqw; color: #4f8f28; letter-spacing: .06em; }
   .new-tip p { margin: .2cqw 0 0; font-size: 1.55cqw; line-height: 1.3; }
   .new-tip .lessons { display: flex; gap: .4cqw; margin-top: .8cqw; }
@@ -106,7 +106,7 @@
 <body>
 <header id="ws-top"></header>
 <main>
-  <p class="lede">Sketches for Millbrook's tutorial, each before and after on the real painting. They show layout and feel, not final art. The portraits are stand-in silhouettes until the six painted busts exist.</p>
+  <p class="lede">Sketches for Millbrook's tutorial, each before and after on the real painting.</p>
 
   <!-- 1 -->
   <section>
@@ -124,8 +124,8 @@
           <div class="hud"><span class="t">1-1 Millbrook Lane</span><div class="row"><span>Wave<b>2/6</b></span><span>Gold<b>164</b></span><span>Castle<b>100</b></span></div><i class="bar"></i></div>
           <div class="shade"></div>
           <div class="new-talk">
-            <div class="bust"><svg viewBox="0 0 120 140" aria-label="Tam, alarmed (stand-in for tam-alarmed.webp)"><path d="M10 140c4-30 22-44 50-44s46 14 50 44z" fill="#7a4a24" stroke="#1d1006" stroke-width="4"/><path d="M38 100l22 24 22-24" fill="#d9b98a" stroke="#1d1006" stroke-width="3"/><ellipse cx="60" cy="60" rx="27" ry="31" fill="#e9c39a" stroke="#1d1006" stroke-width="4"/><path d="M33 52c2-24 16-33 28-33s26 8 27 31c-8-10-22-14-27-14s-20 6-28 16z" fill="#8a5a2a" stroke="#1d1006" stroke-width="4"/><circle cx="50" cy="62" r="4.5" fill="#1d1006"/><circle cx="70" cy="62" r="4.5" fill="#1d1006"/><ellipse cx="60" cy="78" rx="5" ry="6" fill="#6a2a1a"/><path d="M42 50l10 4M78 50l-10 4" stroke="#1d1006" stroke-width="3" stroke-linecap="round"/></svg></div>
-            <div class="box"><span class="name">Tam</span><span class="skip">Skip scene</span><p>Some of them are cutting through the orchard!</p><span class="dots"><i class="on"></i><i class="on"></i><i></i></span><span class="more">click ▾</span></div>
+            <div class="bust"><img src="../src/art/portraits/tam-alarmed.webp" alt="Tam, alarmed"></div>
+            <div class="box"><span class="name">Tam</span><p>Some of them are cutting through the orchard!</p><span class="dots"><i class="on"></i><i class="on"></i><i></i></span><span class="more">click ▾</span></div>
           </div>
         </div>
       </div>
@@ -150,7 +150,7 @@
           <div class="hud"><span class="t">1-1 Millbrook Lane</span><div class="row"><span>Wave<b>1/6</b></span><span>Gold<b>249</b></span><span>Castle<b>100</b></span></div><i class="bar"></i></div>
           <div class="ring-pad" style="left: 47.5cqw; top: 35cqw"></div>
           <div class="new-tip" style="left: 37cqw; top: 13cqw; --tail: 52%">
-            <span class="face"><svg viewBox="0 0 60 60" aria-label="Hessa (stand-in)"><rect width="60" height="60" fill="#6ea83f"/><path d="M6 60c2-14 11-20 24-20s22 6 24 20z" fill="#2f5a22"/><ellipse cx="30" cy="28" rx="12" ry="14" fill="#efc9a0"/><path d="M15 27c0-14 8-19 15-19s15 5 15 19c-3-6-9-9-15-9s-12 3-15 9z" fill="#c0682a"/><circle cx="25" cy="29" r="2" fill="#1d1006"/><circle cx="35" cy="29" r="2" fill="#1d1006"/></svg></span>
+            <span class="face"><img src="../src/art/portraits/player/hessa-confident.webp" alt="Hessa"></span>
             <small>HESSA · LESSON 3 OF 6</small>
             <p>Cannon blasts break orc shields. Build one here, or upgrade your Archer.</p>
             <span class="lessons"><i class="done"></i><i class="done"></i><i class="now"></i><i></i><i></i><i></i></span>
