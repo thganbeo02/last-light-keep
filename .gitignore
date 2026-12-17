@@ -6,3 +6,4 @@ art-src/
 /generated_images/
 /hero-viewer-claude/
 .linear-migration/
+/vite.config.js.timestamp-*.mjs

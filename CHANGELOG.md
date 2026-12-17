@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-17 — 0.6 · A Fresh Coat of Paint
+
+- Prepared the Millbrook Fields playtest, including the new dialogue, towers, navigation, lesson cues, Archer upgrades, 65% ground ranges and battle results. Ignored Vite’s temporary config module so clean builds display their commit without a false local-change marker. No artifact deployment.
+- 228 tests, typecheck, diff checks and single-file build (9.74 MB) passed. Chrome checked the game and Workshop. No full manual campaign run.
+- npm run sim completed 280 Watch battles and exited 1 against the 3.x baseline. Win rates were 28% on Mire’s Edge, 13% on Highland Pass and 0% on Frostmere and Ember Crater. Fields has no legacy baseline. Eight additional Normal runs per hero setup all won. Balance needs human playtesting.
+
 ## 2026-12-17 — Source art archive
 
 - Preserved the remaining badge studies, Barracks sources, dialogue and hero portraits, enemy concepts and animation experiments in their existing locations. Only runtime imports enter the game.
