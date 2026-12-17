@@ -1,10 +1,10 @@
-import { HEROES, HERO_SPEED } from '../src/content/heroes.ts';
-import { ALDRIC_ART, ALDRIC_HIT, ALDRIC_RUN, aldricPose } from '../src/aldric-battle.ts';
+import { HERO_SWING, HEROES, HERO_SPEED } from '../src/content/heroes.ts';
+import { ALDRIC_V2, ALDRIC_ART, ALDRIC_HIT, aldricPoseV2, aldricPose } from '../src/aldric-battle.ts';
 import { HERO_ART_HEIGHT, HERO_HEIGHT } from '../src/battle-unit-scale.js';
 import aldricUrl from '../src/art/battle/aldric-animation.webp';
-import chibiIdleUrl from './art/aldric-v2/idle.png';
-import chibiRunUrl from './art/aldric-v2/run.png';
-import chibiAttackUrl from './art/aldric-v2/attack.png';
+import chibiIdleUrl from '../src/art/battle/aldric-v2-idle.webp';
+import chibiRunUrl from '../src/art/battle/aldric-v2-run.webp';
+import chibiAttackUrl from '../src/art/battle/aldric-v2-attack.webp';
 
 const RATE = HEROES.aldric.rate;
 const HERO_TILES = HERO_HEIGHT;
@@ -39,31 +39,24 @@ function sample(t) {
 // (the run sheet’s is scaled from its shield, which is the same size in every sheet).
 const V1 = { url: aldricUrl, ...ALDRIC_ART, columns: 8, anchorX: ALDRIC_ART.width / 2 };
 const V2 = {
-  idle: { url: chibiIdleUrl, width: 1254, height: 1254, baseline: 1179, contactHeight: 1105, columns: 6, anchorX: 625.5, frames: 12, frameTime: .12 },
-  run: { url: chibiRunUrl, width: 512, height: 469, baseline: 444, contactHeight: 395, columns: 4, anchorX: 312, rowOffsets: [0, 470], frames: 8 },
-  attack: { url: chibiAttackUrl, width: 540, height: 555, baseline: 525, contactHeight: 442.5, columns: 8, anchorX: 270,
-    starts: [0, .05, .12, .22, .27, .39, .47, .54], swing: .6 },
+  idle: { ...ALDRIC_V2.idle, url: chibiIdleUrl },
+  run: { ...ALDRIC_V2.run, url: chibiRunUrl },
+  attack: { ...ALDRIC_V2.attack, url: chibiAttackUrl },
 };
 
 function v1Pose(t, s) {
-  const attack = s.swing !== undefined && s.swing < .36 ? s.swing : undefined; // the engine ends a swing at .36 s
+  const attack = s.swing !== undefined && s.swing < HERO_SWING.duration ? s.swing : undefined; // the engine ends a swing at .36 s
   const p = aldricPose(t, attack, s.name === 'Run', s.walked, s.hitAge, s.braced);
   const label = p.row === 3 ? 'Hit reaction' : p.row === 2 ? 'Attack' : p.row === 1 ? 'Run' : s.braced ? 'Ready (held idle cel)' : 'Idle';
   return { art: V1, frame: p.frame, row: p.row, recoil: p.recoil, flash: p.flash, overlay: p.flash > 0 ? { frame: 0, row: 4 } : null, label, frames: [8, 8, 8, 3][p.row] };
 }
 
 function v2Pose(t, s) {
-  const hit = s.hitAge < ALDRIC_HIT.duration ? aldricPose(0, undefined, false, 0, s.hitAge, false) : null;
-  const ready = { art: V2.attack, frame: 0, label: 'Ready (slash frame 1)', frames: 8 };
-  let pose;
-  if (hit) pose = { ...ready, label: 'Hit reaction (code flash)' };
-  else if (s.swing !== undefined && s.swing < V2.attack.swing) {
-    pose = { art: V2.attack, frame: V2.attack.starts.findLastIndex(start => start <= s.swing), label: 'Attack', frames: 8 };
-  } else if (s.name === 'Run') {
-    pose = { art: V2.run, frame: Math.floor(s.walked / ALDRIC_RUN.tilesPerFrame) % V2.run.frames, label: 'Run', frames: 8 };
-  } else if (s.braced) pose = ready;
-  else pose = { art: V2.idle, frame: Math.floor(t / V2.idle.frameTime) % V2.idle.frames, label: 'Idle', frames: 12 };
-  return { ...pose, row: 0, recoil: hit?.recoil ?? 0, flash: hit?.flash ?? 0 };
+  const attack = s.swing < HERO_SWING.duration ? s.swing : undefined;
+  const pose = aldricPoseV2(t, attack, s.name === 'Run', s.walked, s.hitAge, s.braced);
+  const art = V2[pose.sheet];
+  const label = s.name === 'Attack' && attack === undefined ? 'Ready' : s.name;
+  return { ...pose, art, row: 0, label, frames: art.frames };
 }
 
 const images = new Map();

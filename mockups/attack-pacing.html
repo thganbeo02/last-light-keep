@@ -33,15 +33,15 @@
     </select></label>
   </div>
   <div id="lanes"></div>
-  <p class="notes">Edits apply here only. A swing always finishes before the next one starts, as in battle, so an attack interval shorter than the swing is capped at the swing length. Changing the swing length stretches every frame evenly, so the hit moves with the slash frame. Hit Aldric plays his hit reaction with the game’s recoil and flash timing: V1 uses its painted hurt cels and flash, while V2 keeps its current pose and draws the white flash in code, so it needs no extra art. The orc’s reaction is a stand-in.</p>
+  <p class="notes">Edits apply here only. A swing always finishes before the next one starts, as in battle, so an attack interval shorter than the swing is capped at the swing length. Changing the swing length stretches every frame evenly, so the hit moves with the slash frame. Hit Aldric plays his hit reaction with the game’s recoil and flash timing: V1 uses its painted hurt cels and flash, while V2 holds its ready pose and draws the white flash in code, so it needs no extra art. The orc’s reaction is a stand-in.</p>
 </main>
 <template id="lane-template">
   <section class="lane">
     <div class="lane-head">
       <span class="lane-title"></span>
       <label>Sprites <select class="version">
-        <option value="v2">V2 · Chibi slash</option>
-        <option value="v1">V1 · Current game</option>
+        <option value="v2">V2 · Current game</option>
+        <option value="v1">V1 · Legacy</option>
       </select></label>
       <label>Attack every (s) <input class="interval" type="number" min=".2" max="4" step=".05"></label>
       <label>Swing (s) <input class="swing" type="number" min=".15" max="2" step=".01"></label>

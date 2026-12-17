@@ -1,14 +1,14 @@
 import { ED } from '../src/content/enemies.ts';
 import { HEROES, HERO_SPEED } from '../src/content/heroes.ts';
-import { ALDRIC_RUN } from '../src/aldric-battle.ts';
+import { ALDRIC_V2, ALDRIC_RUN } from '../src/aldric-battle.ts';
 import { ENEMY_WALKS } from '../src/enemy-walks.js';
 import { ENEMY_HEIGHT, HERO_HEIGHT, METRES_PER_TILE } from '../src/battle-unit-scale.js';
-import aldricRunUrl from './art/aldric-v2/run.png';
-import aldricIdleUrl from './art/aldric-v2/idle.png';
+import aldricRunUrl from '../src/art/battle/aldric-v2-run.webp';
+import aldricIdleUrl from '../src/art/battle/aldric-v2-idle.webp';
 
 // Aldric V2. `anchorX` is the feet centre in a cell; heights are scaled from his shield so every sheet matches.
-const ALDRIC_V2_RUN = { width: 512, height: 470, baseline: 444, contactHeight: 395, columns: 4, frames: 8, anchorX: 312 };
-const ALDRIC_V2_IDLE = { url: aldricIdleUrl, art: { width: 1254, height: 1254, baseline: 1179, contactHeight: 1105, columns: 6, anchorX: 625.5 } };
+const ALDRIC_V2_RUN = ALDRIC_V2.run;
+const ALDRIC_V2_IDLE = { url: aldricIdleUrl, art: ALDRIC_V2.idle };
 
 const portraits = import.meta.glob('../src/art/almanac/{e_,u_}*.webp', {
   eager: true, import: 'default', query: '?url',

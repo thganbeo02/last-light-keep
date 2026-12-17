@@ -33,11 +33,11 @@
     <section class="sprite-unit" id="aldric-sprites" aria-labelledby="aldric-sprites-heading">
     <div class="sprite-heading">
       <h2 id="aldric-sprites-heading">Sprites</h2>
-      <div class="links"><a href="../src/art/battle/aldric-animation.webp">Game atlas</a><a href="#choreography">Choreography</a></div>
+      <div class="links"><a href="../src/art/battle/aldric-v2-idle.webp">V2 idle</a> <a href="../src/art/battle/aldric-v2-run.webp">V2 run</a> <a href="../src/art/battle/aldric-v2-attack.webp">V2 attack</a> <a href="../src/art/battle/aldric-animation.webp">V1 atlas</a><a href="#choreography">Choreography</a></div>
     </div>
     <div class="sprite-version-picker" role="group" aria-label="Aldric sprite versions">
-      <button type="button" data-select-aldric="game" aria-label="V1 · Current game sprites" aria-pressed="false" aria-controls="aldric-idle-game aldric-run-game aldric-attack-game aldric-hit-game">V1</button>
-      <button type="button" data-select-aldric="chibi" aria-label="V2 · Chibi sprites" aria-pressed="true" aria-controls="aldric-idle-chibi aldric-run-chibi aldric-attack-chibi aldric-hit-chibi">V2</button>
+      <button type="button" data-select-aldric="game" aria-label="V1 · Legacy sprites" aria-pressed="false" aria-controls="aldric-idle-game aldric-run-game aldric-attack-game aldric-hit-game">V1</button>
+      <button type="button" data-select-aldric="chibi" aria-label="V2 · Current game sprites" aria-pressed="true" aria-controls="aldric-idle-chibi aldric-run-chibi aldric-attack-chibi aldric-hit-chibi">V2</button>
     </div>
     <div class="sprite-version-row">
       <div id="aldric-idle-game" data-aldric-version="game" hidden></div>
@@ -73,14 +73,14 @@
     <span id="time"></span>
   </div>
   <section class="stage" aria-labelledby="v2-title">
-    <div class="stage-head"><span class="stage-title" id="v2-title">V2 · Chibi</span><span class="stage-pose" id="v2-pose"></span></div>
+    <div class="stage-head"><span class="stage-title" id="v2-title">V2 · Current game</span><span class="stage-pose" id="v2-pose"></span></div>
     <canvas id="v2" role="img" aria-label="Aldric V2 playing the battle sequence"></canvas>
   </section>
   <section class="stage" aria-labelledby="v1-title">
-    <div class="stage-head"><span class="stage-title" id="v1-title">V1 · Current game</span><span class="stage-pose" id="v1-pose"></span></div>
+    <div class="stage-head"><span class="stage-title" id="v1-title">V1 · Legacy</span><span class="stage-pose" id="v1-pose"></span></div>
     <canvas id="v1" role="img" aria-label="Aldric V1 playing the battle sequence"></canvas>
   </section>
-  <p class="notes">One grid column is one tile, and he runs at the game’s hero speed. V1 uses the game’s own pose rules. V2 uses the chibi idle, run and slash sheets, the slower 600 ms slash, and the code-made hit flash. Neither changes the game.</p>
+  <p class="notes">One grid column is one tile, and he runs at the game’s hero speed. V2 uses the battle sheets and pose rules. V1 is kept for comparison.</p>
   </section>
   <noscript><p>Enable JavaScript to preview animations and export sheets.</p></noscript>
 </main>

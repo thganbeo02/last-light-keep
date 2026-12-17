@@ -20,6 +20,7 @@ export const HEROES = {
 };
 
 export const HERO_RECOVERY = 12;
+export const HERO_SWING = { duration: .36, contact: .15 } as const;
 export const HERO_SPEED = 4;
 export const HERO_BURN_DPS = 7;
 /** Share of max health a hero heals each second after 2 s out of combat, like a Paladin. */

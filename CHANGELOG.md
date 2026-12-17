@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-17 — Aldric previews
+
+- V2 uses packed battle sheets, pose rules and shared contact timing. V1 remains a labeled comparison.
+- Chrome verified 360 ms swings and 150 ms contact. 228 tests, typecheck, single-file build and diff check passed. No new animation art.
+
 ## 2026-12-17 — Enemy guide and briefings
 
 - Both guides read campaign waves and enemy data. Battle rewards include Tax. Briefings use the unlock list.

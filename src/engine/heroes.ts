@@ -1,6 +1,6 @@
 import { findRoute, nearestGround, openGround } from './navigation.ts';
 import { ATK } from '../content/enemies.ts';
-import { HERO_ABILITIES as AB, HERO_BURN_DPS, HEROES, HERO_RECOVERY, HERO_REGEN, HERO_SPEED, type HeroAbility, type HeroKey } from '../content/heroes.ts';
+import { HERO_ABILITIES as AB, HERO_BURN_DPS, HEROES, HERO_RECOVERY, HERO_REGEN, HERO_SPEED, HERO_SWING, type HeroAbility, type HeroKey } from '../content/heroes.ts';
 import { hurt, type Enemy } from './enemies.ts';
 import { lerpAngle, type Vec2 } from './math.ts';
 import { gx2w, gz2w, H, smoothPath, TILE, W, type Sample } from './map.ts';
@@ -406,7 +406,7 @@ export function updateHero(g: Game, dt: number) {
   if (s.want != null) s.heading = lerpAngle(s.heading, s.want, 1 - Math.exp(-10 * dt));
   if (s.atk) {
     s.atk.t += dt;
-    if (!s.atk.hit && s.atk.t >= 0.15) {
+    if (!s.atk.hit && s.atk.t >= HERO_SWING.contact) {
       s.atk.hit = true;
       const e = s.atk.e;
       if (inReach(e)) {
@@ -415,6 +415,6 @@ export function updateHero(g: Game, dt: number) {
         if ('cleave' in def) for (const o of h.blocked) if (o !== e && inReach(o)) hurt(g, o, def.dmg * def.cleave, 'phys', 0, null, 'hero');
       }
     }
-    if (s.atk.t >= 0.36) s.atk = null;
+    if (s.atk.t >= HERO_SWING.duration) s.atk = null;
   }
 }

@@ -1,20 +1,20 @@
-import { HEROES } from '../src/content/heroes.ts';
-import { ALDRIC_ART, ALDRIC_ATTACK, ALDRIC_HIT, ALDRIC_IDLE, aldricPose } from '../src/aldric-battle.ts';
+import { HERO_SWING, HEROES } from '../src/content/heroes.ts';
+import { ALDRIC_V2, ALDRIC_ART, ALDRIC_ATTACK, ALDRIC_HIT, ALDRIC_IDLE, aldricPoseV2, aldricPose } from '../src/aldric-battle.ts';
 import { ENEMY_WALKS } from '../src/enemy-walks.js';
 import { ENEMY_HEIGHT, HERO_ART_HEIGHT, HERO_HEIGHT } from '../src/battle-unit-scale.js';
 import aldricUrl from '../src/art/battle/aldric-animation.webp';
-import chibiAttackUrl from './art/aldric-v2/attack.png';
+import chibiAttackUrl from '../src/art/battle/aldric-v2-attack.webp';
 
 const aldric = HEROES.aldric;
 // `starts`, `swing` and `hit` are in seconds at the version's own pace; the Swing input stretches them evenly.
 const VERSIONS = {
   v1: {
     url: aldricUrl, art: { ...ALDRIC_ART, columns: 8 }, row: 2, starts: ALDRIC_ATTACK.starts,
-    swing: .36, hit: .15, rest: { row: 0, frame: ALDRIC_IDLE.braceFrame }, // the engine's swing and contact today
+    swing: HERO_SWING.duration, hit: HERO_SWING.contact, rest: { row: 0, frame: ALDRIC_IDLE.braceFrame }, // the engine's swing and contact today
   },
   v2: {
-    url: chibiAttackUrl, art: { width: 540, height: 555, baseline: 525, contactHeight: ALDRIC_ART.contactHeight * 3, columns: 8 },
-    row: 0, starts: [0, .05, .12, .22, .27, .39, .47, .54], swing: .6, hit: .27, rest: { row: 0, frame: 0 },
+    url: chibiAttackUrl, art: ALDRIC_V2.attack,
+    row: 0, starts: ALDRIC_V2.attack.starts, swing: HERO_SWING.duration, hit: HERO_SWING.contact, rest: { row: 0, frame: 0 },
   },
 };
 const hero = { tiles: HERO_HEIGHT };
@@ -94,15 +94,16 @@ function draw(lane) {
   const age = s.sinceHit, orcHit = reaction(age);
   drawCel(ctx, orc.url, orc.art, orc.tiles, tile, orcX + orcHit.shove, ground, 0, 0, -1, orcHit.flash);
   // Aldric's own hit uses the game's recoil and flash. V1 swaps to its hurt cels and painted flash (rows 3 and 4);
-  // V2 has no hit art, so it keeps the current cel and makes the flash from it in code.
+  // V2 has no hit art, so it holds the ready cel and makes the flash from it in code.
   const hurt = lane.time - lane.hurtAt;
-  const pose = hurt < ALDRIC_HIT.duration ? aldricPose(0, undefined, false, 0, hurt, false) : null;
+  const hurtPose = lane.version === 'v1' ? aldricPose : aldricPoseV2;
+  const pose = hurt < ALDRIC_HIT.duration ? hurtPose(0, undefined, false, 0, hurt, false) : null;
   const heroX2 = heroX - (pose?.recoil ?? 0) * hero.tiles * tile / HERO_ART_HEIGHT;
   if (pose && lane.version === 'v1') {
     drawCel(ctx, s.v.url, s.v.art, hero.tiles, tile, heroX2, ground, pose.frame, pose.row, 1);
     if (pose.flash > 0) { ctx.save(); ctx.globalAlpha = pose.flash; drawCel(ctx, s.v.url, s.v.art, hero.tiles, tile, heroX2, ground, 0, 4, 1); ctx.restore(); }
   } else {
-    drawCel(ctx, s.v.url, s.v.art, hero.tiles, tile, heroX2, ground, s.frame, s.row, 1, pose?.flash ?? 0);
+    drawCel(ctx, s.v.url, s.v.art, hero.tiles, tile, heroX2, ground, pose?.frame ?? s.frame, s.row, 1, pose?.flash ?? 0);
   }
   if (age < .6) {
     ctx.save();

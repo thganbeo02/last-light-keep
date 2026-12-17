@@ -1,3 +1,5 @@
+import { HERO_SWING } from './content/heroes.ts';
+
 export const ALDRIC_ART = { width: 180, height: 185, baseline: 175, contactHeight: 147.5 };
 export const ALDRIC_IDLE = { frames: 8, frameTime: .18, braceFrame: 2 };
 export const ALDRIC_RUN = { row: 1, frames: 8, tilesPerFrame: .34 };
@@ -28,8 +30,8 @@ export const ALDRIC_V2 = {
   idle: { width: 209, height: 209, baseline: 196.5, contactHeight: 184.2, anchorX: 104.25, columns: 6, frames: 12, frameTime: .12 },
   run: { width: 256, height: 235, baseline: 222, contactHeight: 197.5, anchorX: 156, columns: 4, frames: 8 },
   attack: { width: 243, height: 250, baseline: 236.25, contactHeight: 199.1, anchorX: 121.5, columns: 8, frames: 8,
-    // drawn at 0.6 s, played at 5/9 speed so the slash (frame 5) lands on the engine's .15 s contact and ends at .33 s
-    starts: [0, .05, .12, .22, .27, .39, .47, .54].map(t => Math.round(t * 5000 / 9) / 1000) },
+    // Scale the draft timing so frame 5 lands on melee contact.
+    starts: [0, .05, .12, .22, .27, .39, .47, .54].map(t => Math.round(t * 1000 * HERO_SWING.contact / .27) / 1000) },
 } as const;
 export type AldricSheet = keyof typeof ALDRIC_V2;
 

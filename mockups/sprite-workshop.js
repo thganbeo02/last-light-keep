@@ -1,12 +1,9 @@
 import aldricUrl from '../src/art/battle/aldric-animation.webp';
-import chibiSheetUrl from './art/aldric-v2/idle.png';
-import chibiGifUrl from './art/aldric-v2/idle.gif';
-import chibiRunSheetUrl from './art/aldric-v2/run.png';
-import chibiRunGifUrl from './art/aldric-v2/run.gif';
-import chibiAttackSheetUrl from './art/aldric-v2/attack.png';
-import chibiAttackGifUrl from './art/aldric-v2/attack.gif';
-import { ALDRIC_ART, ALDRIC_ATTACK, ALDRIC_HIT, ALDRIC_IDLE, ALDRIC_RUN, aldricPose } from '../src/aldric-battle.ts';
-import { HERO_SPEED } from '../src/content/heroes.ts';
+import chibiSheetUrl from '../src/art/battle/aldric-v2-idle.webp';
+import chibiRunSheetUrl from '../src/art/battle/aldric-v2-run.webp';
+import chibiAttackSheetUrl from '../src/art/battle/aldric-v2-attack.webp';
+import { ALDRIC_V2, ALDRIC_ART, ALDRIC_ATTACK, ALDRIC_HIT, ALDRIC_IDLE, ALDRIC_RUN, aldricPoseV2, aldricPose } from '../src/aldric-battle.ts';
+import { HERO_SWING, HERO_SPEED } from '../src/content/heroes.ts';
 import { ENEMY_WALKS } from '../src/enemy-walks.js';
 
 const milliseconds = seconds => Math.round(seconds * 1000);
@@ -19,69 +16,57 @@ function loop(label, id, frames, frameTime, row = 0) {
 
 const aldricClips = [
   {
-    ...loop('Idle · Current game', 'idle', ALDRIC_IDLE.frames, ALDRIC_IDLE.frameTime),
+    ...loop('Idle · Legacy', 'idle', ALDRIC_IDLE.frames, ALDRIC_IDLE.frameTime),
     targetId: 'aldric-idle-game',
     note: `Frame ${ALDRIC_IDLE.braceFrame + 1} is also the held combat-ready pose.`,
   },
   {
-    ...loop('Run · Current game', 'run', ALDRIC_RUN.frames, runFrameTime, ALDRIC_RUN.row),
+    ...loop('Run · Legacy', 'run', ALDRIC_RUN.frames, runFrameTime, ALDRIC_RUN.row),
     targetId: 'aldric-run-game',
     note: `At normal hero speed. In battle, each frame advances after ${ALDRIC_RUN.tilesPerFrame} tiles of movement.`,
   },
   {
-    label: 'Attack · Current game', id: 'attack', row: 2, targetId: 'aldric-attack-game', starts: ALDRIC_ATTACK.starts.map(milliseconds),
-    duration: 360, // The melee swing ends at .36 s in the battle engine.
+    label: 'Attack · Legacy', id: 'attack', row: 2, targetId: 'aldric-attack-game', starts: ALDRIC_ATTACK.starts.map(milliseconds),
+    duration: milliseconds(HERO_SWING.duration), // The melee swing ends at .36 s in the battle engine.
     note: 'The sword connects at 150 ms, on frame 4.',
   },
   {
-    label: 'Hit Reaction · Current game', id: 'hit', row: 3, targetId: 'aldric-hit-game', starts: ALDRIC_HIT.starts.map(milliseconds),
+    label: 'Hit Reaction · Legacy', id: 'hit', row: 3, targetId: 'aldric-hit-game', starts: ALDRIC_HIT.starts.map(milliseconds),
     duration: milliseconds(ALDRIC_HIT.duration),
     note: 'Playback applies the in-game recoil and flash. The flash overlay is a separate cel.',
   },
 ];
 
 const chibiIdle = {
-  ...loop('Idle · Chibi', 'chibi-idle', 12, .12),
+  ...loop('Idle · Current game', 'chibi-idle', ALDRIC_V2.idle.frames, ALDRIC_V2.idle.frameTime),
   targetId: 'aldric-idle-chibi',
-  sheetUrl: chibiSheetUrl,
-  gifUrl: chibiGifUrl,
 };
 
 const chibiRun = {
-  label: 'Run · Chibi',
-  id: 'chibi-run',
-  row: 0,
-  starts: [0, 80, 170, 250, 340, 420, 510, 590],
-  duration: 680,
-  loop: true,
+  ...loop('Run · Current game', 'chibi-run', ALDRIC_V2.run.frames, runFrameTime),
   targetId: 'aldric-run-chibi',
-  sheetUrl: chibiRunSheetUrl,
-  gifUrl: chibiRunGifUrl,
 };
 
-// The slower draft swing: frame 3 holds the wind-up and frame 5 holds the full slash, where the hit would land.
 const chibiAttack = {
-  label: 'Attack · Chibi slash',
+  label: 'Attack · Current game',
   id: 'chibi-attack',
   row: 0,
-  starts: [0, 50, 120, 220, 270, 390, 470, 540],
-  duration: 600,
+  starts: ALDRIC_V2.attack.starts.map(milliseconds),
+  duration: milliseconds(HERO_SWING.duration),
   targetId: 'aldric-attack-chibi',
-  sheetUrl: chibiAttackSheetUrl,
-  gifUrl: chibiAttackGifUrl,
-  note: 'The full slash appears at 270 ms, on frame 5. The game swing is 360 ms with the hit at 150 ms, so wiring this in moves the hit to 270 ms.',
+  note: `Frame 5 lands at ${milliseconds(HERO_SWING.contact)} ms.`,
 };
 
 // No hit cels: the ready pose gets the game's recoil, and its white flash is made from the cel itself.
 const chibiHit = {
-  label: 'Hit Reaction · Chibi (code)',
+  label: 'Hit Reaction · Current game (code)',
   id: 'chibi-hit',
   row: 0,
   starts: [0],
   duration: milliseconds(ALDRIC_HIT.duration),
   targetId: 'aldric-hit-chibi',
   codeFlash: true,
-  note: 'Drawn in code from whatever cel is showing, so it needs no extra art: a short recoil and a white flash that fades in 76 ms.',
+  note: 'Drawn in code from the ready cel, so it needs no extra art: a short recoil and a white flash that fades in 76 ms.',
 };
 
 const versionButtons = document.querySelectorAll('[data-select-aldric]');
@@ -218,7 +203,8 @@ function addClip(container, unitId, name, atlas, art, clip) {
       status.textContent = `Frame ${frame + 1} / ${starts.length} · ${starts[frame]} ms`;
     }
     preview.clearRect(0, 0, stage.width, stage.height);
-    const hit = reacts ? aldricPose(0, undefined, false, 0, time / 1000, false) : null;
+    const hitPose = clip.codeFlash ? aldricPoseV2 : aldricPose;
+    const hit = reacts ? hitPose(0, undefined, false, 0, time / 1000, false) : null;
     const x = 4 - (hit?.recoil ?? 0) * stageHeight / ALDRIC_ART.height; // the game's recoil, scaled to this stage
     drawCel(preview, frame, row, x, stageWidth, stageHeight);
     if (hit?.flash > 0 && clip.codeFlash) {
@@ -285,9 +271,9 @@ const goblin = ENEMY_WALKS.runner;
 const orc = ENEMY_WALKS.soldier;
 const ogre = ENEMY_WALKS.brute;
 loadUnit('aldric', 'Aldric Vane', { ...ALDRIC_ART, url: aldricUrl, columns: 8 }, aldricClips);
-loadUnit('aldric', 'Aldric Vane', { url: chibiSheetUrl, columns: 6, width: 1254, height: 1254, baseline: 1179 }, [chibiIdle]);
-loadUnit('aldric', 'Aldric Vane', { url: chibiAttackSheetUrl, columns: 8, width: 540, height: 555, baseline: 525 }, [chibiAttack, chibiHit]);
-loadUnit('aldric', 'Aldric Vane', { url: chibiRunSheetUrl, columns: 4, width: 512, height: 469, rowOffsets: [0, 470] }, [chibiRun]);
+loadUnit('aldric', 'Aldric Vane', { url: chibiSheetUrl, ...ALDRIC_V2.idle }, [chibiIdle]);
+loadUnit('aldric', 'Aldric Vane', { url: chibiAttackSheetUrl, ...ALDRIC_V2.attack }, [chibiAttack, chibiHit]);
+loadUnit('aldric', 'Aldric Vane', { url: chibiRunSheetUrl, ...ALDRIC_V2.run }, [chibiRun]);
 loadUnit('goblin', 'Goblin Raider', goblin, [loop('Sprint', 'sprint', goblin.frames, goblin.frameTime)]);
 loadUnit('orc', 'Orc Spearman', orc, [loop('March', 'march', orc.frames, orc.frameTime)]);
 loadUnit('ogre', 'Ogre Brute', ogre, [loop('Walk', 'walk', ogre.frames, ogre.frameTime)]);
