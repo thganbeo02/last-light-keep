@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-17 — Enemy guide and briefings
+
+- Both guides read campaign waves and enemy data. Battle rewards include Tax. Briefings use the unlock list.
+- 228 tests, typecheck, single-file build and diff check passed. No balance changes.
+
 ## 2026-12-16 — Millbrook Fields tutorial and dialogue
 
 - Introduced Frost and Aldric in Fields, previewed both roads and added a skippable walk, automatic ability guide, north bridge warning, final push and ending scenes. Settings can replay first-time lessons without clearing progress.

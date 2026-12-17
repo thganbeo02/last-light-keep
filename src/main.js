@@ -21,7 +21,9 @@ import { waveCounts as eWaveCounts } from './engine/waves.ts';
 import { makeWatchGame } from './engine/ai.ts';
 import { bannerHaste, heroMoveSpot, heroRoadSpot, isBurning } from './engine/heroes.ts';
 import { MAPS, LIQ } from './content/maps.ts';
-import { ED, ATK, ATKX } from './content/enemies.ts';
+import { atkText, enemyGuide } from './enemy-guide.ts';
+import { killReward } from './engine/enemies.ts';
+import { ED } from './content/enemies.ts';
 import { TT, DTYPE, DNAME, SPEC, UPC } from './content/towers.ts';
 import { ABILITIES, WIDE_FORMATION, WIDE_FORMATION_DAMAGE } from './content/abilities.ts';
 import { HEROES, HERO_ABILITIES, HERO_ABILITY_TEXT } from './content/heroes.ts';
@@ -88,7 +90,6 @@ const tStat = (type, lvl) => {
   if (type === 'drum') return drumAsStat(drumStat(Math.min(lvl, 3)));
   return eTStat(uiSkills(), type, lvl);
 };
-const atkText = k => { const A = ATK[k]; if (!A) return 'None: flies over soldiers'; return `${A[0]} per hit, every ${A[1]} s, ${A[2] > 1.5 ? 'ranged ' + A[2] + ' tiles' : 'melee'}${A[3] === 'magic' ? ', magic' : ''}${ATKX[k] ? '; ' + ATKX[k] : ''}`; };
 const barrStat = (k, rank = 1) => eBarrStat(uiSkills(), k, rank);
 const drumStat = (k, rank = 1) => eDrumStat(uiSkills(), k, rank);
 const dpct = v => Math.round(v * 100) + '%';
@@ -1021,7 +1022,7 @@ function openBrief(i) {
   const art = $('bArt');
   art.hidden = L.map !== 'mill';
   if (!art.hidden) art.src = millbrookBriefingArt;
-  $('bStory').textContent = L.story + (L.tut ? ' Tips will guide you through your first battle.' : '') + (L.map === 'thorn' ? ' Unlocks the Flame Tower and specialisations.' : L.map === 'mire' ? ' Unlocks the Barracks.' : L.map === 'frost' ? ' Unlocks the War Drum.' : '');
+  $('bStory').textContent = L.story + (L.tut ? ' Tips will guide you through your first battle.' : '');
   $('bFacts').innerHTML = [[m.waves, 'waves'], ...(n => [[n, n > 1 ? 'roads' : 'road']])(m.painted ? m.painted.lanes.length : m.paths.length), [m.gold, 'gold to start']].map(([a, b]) => `<span><b>${a}</b> ${b}</span>`).join('');
   { const previous = previousPlayableLevel(i), g = levelUnlocks(i, s), pg = previous >= 0 ? UNLOCKS[levelTier(previous)] : null, newUp = !pg || g.max > pg.max || (g.spec && !pg.spec);
     $('bFacts').innerHTML += `<span>${g.spec ? 'All upgrades and specialisations' : 'Upgrades up to level ' + g.max}${newUp ? '<i class="b-newp">New</i>' : ''}</span>`;
@@ -1264,7 +1265,6 @@ pnDots();
 const hex = c => '#' + c.toString(16).padStart(6, '0');
 const ECOL = { runner: 0x6cbf4a, soldier: 0x8a8f99, knight: 0xdde0e6, shaman: 0x4aaa6a, brute: 0xa99bb4, golem: 0x3ae0ff, flyer: 0x7a3aa0, wraith: 0xa8d8ff, boss: 0xffc830, rider: 0xa0643a, gruk: 0x6f9a4a, sapper: 0xc8302a };
 const pct = v => v ? Math.round(v * 100) + '%' : 'None';
-const firstSeen = k => { for (const m of MAPS) { const w = k === 'boss' ? Math.min(...Object.keys(m.bosses).map(Number)) : m.units[k] && m.units[k][0]; if (w) return `${m.name}, wave ${w}`; } return '—'; };
 const speedWord = v => v >= 2.5 ? 'Fast' : v >= 1.5 ? 'Medium' : v >= .9 ? 'Slow' : 'Very slow';
 const einfoEl = $('einfo');
 function selectEnemy(e) {
@@ -1290,7 +1290,7 @@ function updateEnemyCard(dt, force) {
   if (!force && key === ecache) return; ecache = key;
   $('ehp').style.width = f * 100 + '%';
   $('ehp').style.background = f > .6 ? 'var(--go)' : f > .3 ? '#f2c94c' : 'var(--bad)';
-  const d = e.def, rew = Math.round(d.reward * 1.6 * (1 + .05 * (game.wave - 1)));
+  const d = e.def, rew = killReward(G, e);
   const st = [slowed && 'slowed', burning && 'burning'].filter(Boolean).join(', ');
   $('ekv').innerHTML = [
     ['Health', `${Math.ceil(e.hp)} / ${Math.ceil(e.maxHp)}`],
@@ -1460,14 +1460,14 @@ function renderBook0() {
   } else if (bk.tab === 'heroes') {
     renderHeroBook(bk.id);
   } else {
-    const k = bk.id, d = ED[k], FM = MAPS.find(m => m.units[k] || (k === 'boss' && Object.keys(m.bosses).length)) || MAP, g = FM.growth[0]; // health on the map where it first appears
+    const k = bk.id, d = enemyGuide(k), FM = d.map || MAP, g = FM.growth[0]; // health on the map where it first appears
     const res = (lab, v, what, col) => `<div title="${v > 0 ? `Blocks ${Math.round(v * 100)}% of ${what} damage` : `No ${what} resistance`}"><em>${lab}</em>${v > 0
       ? `<span class="al-bars" style="--rc:${col}" role="img" aria-label="${lab} ${Math.round(v * 100)}%">${[0, 1, 2, 3, 4].map(i => `<i${v >= (i + 1) * .2 - .001 ? ' class="on"' : ''}></i>`).join('')}</span>` : '<span>None</span>'}</div>`;
     bkB.innerHTML = `<div class="al-l"><div class="al-eg">${Object.keys(ED).map(id => `<button class="ek${id === k ? ' on' : ''}" data-id="${id}" aria-pressed="${id === k}"><img alt="" src="${almEArt(id)}"><span>${ED[id].title}</span></button>`).join('')}</div></div>
       <section class="al-r" aria-live="polite"><div class="al-stage en"><img alt="${d.title}" src="${almEArt(k)}">
         <div class="al-ban"><span>${d.title}</span><span class="al-tag">${d.air ? 'Flying' : 'Ground'}</span></div></div>
         <div class="al-body"><p>${d.desc.replace(/armour/g, 'armor')}</p>
-          <div class="al-st"><div><em>Health:</em> ${d.hp}</div><div><em>Speed:</em> ${d.speed} tiles/s</div><div><em>Bounty:</em> ${Math.round(d.reward * 1.6)} gold</div><div><em>Castle damage:</em> ${d.dmg}</div><div style="grid-column:1/-1"><em>Attack:</em> ${atkText(k)}</div><div><em>First seen:</em> ${firstSeen(k)}</div></div>
+          <div class="al-st"><div><em>Health:</em> ${d.hp}</div><div><em>Speed:</em> ${d.speed} tiles/s</div><div><em>Bounty:</em> ${d.bounty} gold</div><div><em>Castle damage:</em> ${d.dmg}</div><div style="grid-column:1/-1"><em>Attack:</em> ${d.attack}</div><div><em>First seen:</em> ${d.firstSeen}</div></div>
           <div class="al-res">${res('Armor', d.armor, 'physical', '#8f561a')}${res('Magic resist', d.mr, 'magic', '#6a3fc6')}</div>
           <div class="al-waves"><em>Health by wave:</em>${[1, 5, 10].map(w => `<span>Wave ${w} · ${Math.round(d.hp * FM.hpBase * Math.pow(g, w - 1))}</span>`).join('')}<small>+${Math.round((g - 1) * 100)}% per wave on ${FM.name}</small></div>
           <div class="al-tip"><em>Weak to:</em> ${d.weak}</div></div></section>`;
