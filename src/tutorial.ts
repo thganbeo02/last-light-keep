@@ -179,7 +179,7 @@ export const TUTOR_TOWERS = ['arrow', 'cannon'];
 /** The towers a battle introduces as it starts, in build-ring order: unlocked here, not taught by the tutorial and never
  * introduced before (save.learned keeps tower.<type>), at most `cap`. The tutorial battle introduces none. */
 export const newTowers = (towers: readonly string[], learned: ReadonlySet<string>, map: string, cap = 3) =>
-  map === 'mill' ? [] : towers.filter(t => (map !== 'fields' || t === 'frost') && !TUTOR_TOWERS.includes(t) && !learned.has('tower.' + t)).slice(0, cap);
+  map === 'mill' ? [] : towers.filter(t => (map !== 'fields' || t === 'frost' || t === 'barracks') && !TUTOR_TOWERS.includes(t) && !learned.has('tower.' + t)).slice(0, cap);
 
 /** A two- or three-word summary for the poster's Sighted list, from the same pips as its bars. */
 export function enemyTraits(rows: [string, number][]) {

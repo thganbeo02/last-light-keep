@@ -1,8 +1,13 @@
 # Changelog
 
+## 2026-12-17 — Millbrook progression and results
+
+- Realigned both fields of play, adjusted the camera, added tutorial rings, and updated Escape and the wax-seal results card. Barracks join Frost in Fields and the Shaman enters on wave 4.
+- Checked the guide against the scripted waves. Eight Normal simulated Fields battles per setup reached victory with Aldric, Corwin or no hero. The camera fades the mirrored border, which can still be seen at wide zoom (LLK-12).
+
 ## 2026-12-17 — Ground range at 65%
 
-- Matched targeting, placement, Workshop and guide readouts to the projected ring. Widening horizontal reach preserves the previous 75% ellipse area. Movement is unchanged.
+- Matched targeting, placement, Workshop and guide readouts to the projected ring. Castle damage stops at the health left on the final hit. Widening horizontal reach preserves the previous 75% ellipse area. Movement is unchanged.
 - Checked with engine tests, typecheck, build and diff checks. Historical simulator gaps remain under review for 0.6.
 
 ## 2026-12-17 — Battle and Workshop art
@@ -24,6 +29,32 @@
 
 - Both guides read campaign waves and enemy data. Battle rewards include Tax. Briefings use the unlock list.
 - 228 tests, typecheck, single-file build and diff check passed. No balance changes.
+
+## 2026-12-16 — Ground range perspective (superseded by 65% on 12-17)
+
+- Tower, drum, hero, rally and spell areas use 75% vertical reach. The game shares placement checks with the engine. The Battle Sandbox and tower viewer show the same proportions.
+- Verified the Archer ring in Chrome (264 × 198 radii) and 226 tests including tower, mortar, rally and Nova boundaries.
+- Watch mode, same eight seeds per map before and after. Wins fell from 7 to 5 on River Crossing, 5 to 2 on Mire’s Edge, and 1 to 0 on both Frostmere and Ember Crater. Millbrook Lane and Thornwood stayed at 8, Highland Pass at 2. The simulator flags differences from the historic 3.x baseline. Campaign balance still needs playtesting.
+
+## 2026-12-16 — Tam’s dialogue expressions
+
+- Matched six portraits to seven Millbrook lines. All share a clean cape and silhouette. Dialogue text is unchanged.
+- Verified matching alpha masks and all seven lines at 168 × 210 in Chrome using a temporary copy of the build. Checked scenes directly without playing full battles. Typecheck, 223 tests, single-file build (9.43 MB) and git diff --check passed.
+
+## 2026-12-16 — Tam’s lookout portraits
+
+- Cast Tam as Hessa’s teenage niece and added calm and alarmed portraits for both Millbrook battles.
+- Verified matching alpha masks, all seven Tam lines in Chrome at 168 × 210, 223 tests, typecheck, single-file build (9.16 MB) and git diff --check. Checked dialogue directly without playing full battles.
+
+## 2026-12-16 — Millbrook Lane pads and roads realigned
+
+- The 12-15 Road Editor commit dropped the half-tile offset for painted maps, but Millbrook Lane's pads and lanes were traced with it, so towers sat about half a tile up-left of their painted pads. Shifted Lane's pad and lane data by +0.5 tile; Fields was already traced to the new rule and is unchanged.
+- Checked in the browser by overlaying the pad positions and lane paths on the painting. 223 tests and typecheck pass. Known limit: no test pins Lane's pads to the painting, only the shared formula.
+
+## 2026-12-16 — Hessa’s dialogue portraits
+
+- Matched six transparent expressions to Hessa’s 11 lines across Millbrook Lane and Millbrook Fields. She faces the player for eight lines and the other characters for three. Other speakers retain their placeholders.
+- Verified gaze selection on all 11 Hessa lines in Chrome, alpha masks, 223 passing tests, typecheck, the single-file build (9.03 MB) and diff whitespace. Checked scenes directly without playing through the battles.
 
 ## 2026-12-16 — Millbrook Fields tutorial and dialogue
 

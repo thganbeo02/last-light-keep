@@ -117,18 +117,18 @@ describe('Hessa nags', () => {
 });
 
 describe('new-tower notices', () => {
-  it('introduces Frost in Fields even when testing mode opens every tower', () => {
-    for (const gate of [UNLOCKS[0], UNLOCKS[4]]) {
-      expect(newTowers(gate.towers, new Set(), 'fields')).toEqual(['frost']);
-      expect(newTowers(gate.towers, new Set(['tower.frost']), 'fields')).toEqual([]);
+  it('introduces Frost and Barracks in Fields even when testing mode opens every tower', () => {
+    for (const gate of [UNLOCKS[1], UNLOCKS[4]]) {
+      expect(newTowers(gate.towers, new Set(), 'fields')).toEqual(['frost', 'barracks']);
+      expect(newTowers(gate.towers, new Set(['tower.frost', 'tower.barracks']), 'fields')).toEqual([]);
     }
   });
   it('saves Tesla for River Crossing and introduces nothing on the Lane', () => {
     expect(newTowers(UNLOCKS[0].towers, new Set(), 'mill')).toEqual([]);
-    expect(newTowers(UNLOCKS[1].towers, new Set(['tower.frost']), 'river')).toEqual(['tesla']);
+    expect(newTowers(UNLOCKS[2].towers, new Set(['tower.frost', 'tower.barracks']), 'river')).toEqual(['tesla']);
   });
   it('shows at most three at once', () => {
-    expect(newTowers(UNLOCKS[4].towers, new Set(), 'river')).toEqual(['frost', 'tesla', 'flame']);
+    expect(newTowers(UNLOCKS[4].towers, new Set(), 'river')).toEqual(['frost', 'barracks', 'tesla']);
   });
 });
 

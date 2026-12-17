@@ -19,7 +19,7 @@ for (const key of ['mill', 'fields']) {
     draft.lanes[0][1][0] += .05;
     draft.pads[0][0] += .05;
     const changed = editRoads(source, { key, base, draft });
-    expect(changed).toContain('towerZ: 0,');
+    expect(changed).toContain('towerZ: 0.35,');
     expect(changed).toContain('blocked: [10,14,17,20]');
     expect(() => editRoads(source, { key, base, draft: { ...draft, blocked: [2,1] } })).toThrow(/terrain mask/);
     expect(changed).toContain('wander: 0.51,');

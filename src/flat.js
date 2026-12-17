@@ -193,6 +193,15 @@ function drawMillbrookGround(ground, x, y, k, w, h) {
     ctx.drawImage(ground, col.from, row.from, col.length, row.length, 0, 0, dw, dh);
     ctx.restore();
   }
+  // Fade the mirrored strips into the dark ground over 3 tiles, so the repeated scenery reads as a frame, not more map.
+  const fade = 3 * k, edge = (x0, y0, x1, y1, rx, ry, rw, rh) => {
+    const g = ctx.createLinearGradient(x0, y0, x1, y1);
+    g.addColorStop(0, '#24301d00'); g.addColorStop(1, '#24301d'); ctx.fillStyle = g; ctx.fillRect(rx, ry, rw, rh);
+  };
+  if (left > 0) edge(left, 0, left - fade, 0, 0, 0, left, h);
+  if (right < w) edge(right, 0, right + fade, 0, right, 0, w - right, h);
+  if (top > 0) edge(0, top, 0, top - fade, 0, 0, w, top);
+  if (bottom < h) edge(0, bottom, 0, bottom + fade, 0, bottom, w, h - bottom);
 }
 function paintLiquid(L, theme) {
   const [deep, lite, dark] = th.liq;
@@ -504,6 +513,7 @@ export function makeFlat(after) {
       const at = ev.e ? { x: ev.e.x, z: ev.e.z } : ev.at;
       if (ev.t === 'kill') fx.push({ k: 'poof', ...at, t: 0, n: ev.reward });
       else if (ev.t === 'gate') fx.push({ k: 'poof', ...at, t: 0 });
+      else if (ev.t === 'heal') fx.push({ k: 'heal', ...at, t: 0 });
       else if (ev.t === 'blast') fx.push({ k: 'boom', ...at, r: ev.r, t: 0 });
       else if (ev.t === 'upgrade' || ev.t === 'specialise' || ev.t === 'wideFormation') archerShots.delete(ev.tower);
       else if (ev.t === 'fire' && ev.arrows) {
@@ -660,6 +670,16 @@ export function makeFlat(after) {
         if (o.k === 'poof') at(o.x, o.z, () => { const q = o.t / .5; ctx.globalAlpha = 1 - q; for (let i = 0; i < 5; i++) blob(Math.cos(i * 1.26) * 18 * q, -14 + Math.sin(i * 1.26) * 10 * q - 10 * q, 10 * (1 - q) + 4, '#f4ead2', ink, 2.5);
           if (o.n) { ctx.font = rewardFont; ctx.textAlign = 'center'; ctx.lineWidth = 5; ctx.strokeStyle = ink; ctx.strokeText('+' + o.n, 0, -40 - 30 * q); ctx.fillStyle = '#f2b544'; ctx.fillText('+' + o.n, 0, -40 - 30 * q); }
           ctx.globalAlpha = 1; });
+        else if (o.k === 'heal') at(o.x, o.z, () => {
+          const q = o.t / .35;
+          ctx.globalAlpha = 1 - q * q;
+          ctx.fillStyle = '#95ffb6';
+          for (let i = -1; i <= 1; i++) {
+            const x = i * (12 + 7 * q), y = -ENEMY_HEIGHT.shaman * S - 15 * q + 7 * Math.abs(i);
+            ctx.fillRect(x - 5, y - 1.5, 10, 3);
+            ctx.fillRect(x - 1.5, y - 5, 3, 10);
+          }
+        });
         else if (o.k === 'boom') at(o.x, o.z, () => { const q = o.t / .35; ctx.globalAlpha = 1 - q; blob(0, 0, (o.r || 1) * S * (.4 + q * .6), '#ffc23a', ink, 4); blob(0, 0, (o.r || 1) * S * .4 * (1 - q), '#fff6c8'); ctx.globalAlpha = 1; });
         else { const [sx, sy] = toScreen(o.from.x, o.from.z), pts = [[sx, sy - (o.k === 'tesla' ? 120 : 80) * f], ...o.chain.map(c => { const [a, b] = toScreen(c.x, c.z); return [a, b - 20 * f]; })];
           ctx.lineJoin = 'round'; for (const [col, lw] of [[ink, 7], [o.k === 'tesla' ? '#e6dcff' : '#ffb04a', 3.5]]) { ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath();

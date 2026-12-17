@@ -219,9 +219,13 @@ function showRange(x, z, r, dead = 0) { putRing(rangeG, x, z, r); deadG.visible 
 // --- the overhead view: a straight-down camera over the map, panned and zoomed
 const flatView = { x: 0, z: 0, zoom: 1, half: 16 };
 function camHome() { Object.assign(flatView, { x: 0, z: 0, zoom: 1 }); flatCam(); }
+// The scale at zoom 1, in screen pixels a tile: the whole board fits the window, but never smaller than units can be
+// clicked (a small window crops and pans) or larger than the painting's own detail (a big screen shows more scenery).
+const TILE_PX_MIN = 17, TILE_PX_MAX = 53; // the painted plates are 42.5px a tile; allow 1.25× before it blurs
+const baseTilePx = () => clamp(Math.min(innerHeight / H, innerWidth / W) / 1.02, TILE_PX_MIN, TILE_PX_MAX);
 // How far the view may move from the map's centre at a zoom (it stops short of the edges).
 function flatLimits(zoom) {
-  const aspect = innerWidth / innerHeight, halfHeight = 1.02 * Math.max(H / 2, W / (2 * aspect)) / zoom;
+  const aspect = innerWidth / innerHeight, halfHeight = innerHeight / 2 / baseTilePx() / zoom;
   return { halfHeight, limitX: Math.max(4, W / 2 - halfHeight * aspect * .65), limitZ: Math.max(4, H / 2 - halfHeight * .65) };
 }
 function flatCam() {
@@ -243,7 +247,7 @@ function grabPan(x0, y0, x1, y1) {
 function zoomFlat(factor, x, y) {
   const before = flatView.zoom;
   flatView.zoom = clamp(before * factor, 1, 1.8);
-  const shift = 1.02 * Math.max(W / innerWidth, H / innerHeight) * (1 / before - 1 / flatView.zoom);
+  const shift = (1 / before - 1 / flatView.zoom) / baseTilePx();
   flatView.x += (x - innerWidth / 2) * shift;
   flatView.z += (y - innerHeight / 2) * shift;
   flatCam();
@@ -292,7 +296,8 @@ addEventListener('keydown', e => {
   if (!$('brief').hidden) { if (e.code === 'Escape') $('brief').hidden = true; return; }
   if (game.mode !== 'play') return;
   if (e.code === 'Space' && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); togglePause(); }
-  if (e.code === 'Escape') { if (game.paused && !pauseEl.hidden) togglePause(); else closeMenus(); }
+  // Esc first closes an open menu or selection, otherwise it opens (or closes) the pause menu
+  if (e.code === 'Escape') { if (!game.paused && (ui.sel || ui.spot || ui.spell || ui.heroAim || ui.rally || ui.enemy || ui.soldier)) closeMenus(); else togglePause(); }
 });
 
 // ================================================================ spells: Militia Call and Catapult Barrage (from 1-2), Frost Nova (from 3-1)
@@ -657,7 +662,7 @@ function updateCtrl() {
   const n = game.wave + 1, spawning = game.spawnQ.length > 0, done = game.wave >= MAP.waves;
   const cd = Math.ceil(Math.max(0, game.countdown)), bonus = Math.round(Math.max(0, game.countdown) * 2);
   const busy = !!G && roadBusy(G); // too many on the road to call the next wave (src/engine/game.ts)
-  const noSpeed = game.mode === 'play' && MAP.key === 'mill'; // Millbrook has no speed button: it's taught later
+  const noSpeed = game.mode === 'play' && MAP.key === 'mill' && !PN_DEV; // Millbrook has no speed button: it's taught later (localhost keeps it, for testing)
   if (noSpeed) game.speed = 1;
   const key = `${n}|${spawning}|${done}|${cd}|${game.speed}|${game.paused}|${game.state}|${busy}|${noSpeed}`;
   if (key === ctrlCache) return; ctrlCache = key;
@@ -707,15 +712,17 @@ function showEnd() {
   const hf = game.hp / (game.maxHp || 100), stars = won ? (hf > .8 ? 3 : hf > .4 ? 2 : 1) : 0;
   let rec = null;
   if (won) { saveStars(MAP.key, stars); if (game.mode === 'play') rec = recordWin(MAP.key, game.diffI ?? 1, stars); }
-  const dI = game.diffI ?? 1, sc = DCOLS[dI];
-  $('estars').innerHTML = won ? [0, 1, 2].map(k => k < stars ? `<span style="color:${sc.f};-webkit-text-stroke:1px ${sc.e}">\u2605</span>` : '<span><i>\u2605</i></span>').join('') : '';
-  let eb = $('ebonus'); if (!eb) { eb = document.createElement('div'); eb.id = 'ebonus'; $('estars').after(eb); }
-  eb.innerHTML = rec ? `<span class="eb-d">${crestSVG(dI, 18)} ${DIFFS[dI].name}</span>${rec.gained ? ` <b>+${rec.gained} star${rec.gained > 1 ? 's' : ''}</b>` : ' <span class="eb-m">No new stars: your best here is ' + rec.best + '</span>'}${rec.bounty ? ` <span class="eb-new">First clear</span> <b>+${rec.bounty} skill point${rec.bounty > 1 ? 's' : ''}</b>` : ''}` : '';
+  const dI = game.diffI ?? 1;
+  // stars are red wax seals stamped one by one; an unearned one is an empty ink outline
+  $('estars').innerHTML = won ? [0, 1, 2].map(k => `<span class="seal${k < stars ? '' : ' off'}" role="img" aria-label="${k < stars ? 'star' : 'no star'}">${k < stars ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8l3.1 6.6 7.2.9-5.3 5 1.4 7.2L12 18l-6.4 3.5 1.4-7.2-5.3-5 7.2-.9z"/></svg>' : ''}</span>`).join('') : '';
+  $('ekick').textContent = `${MAP.name} · ${DIFFS[dI].name}`;
+  const eb = $('ebonus');
+  eb.innerHTML = rec ? `${rec.gained ? ` <b>+${rec.gained} star${rec.gained > 1 ? 's' : ''}</b>` : ' <span class="eb-m">No new stars: your best here is ' + rec.best + '</span>'}${rec.bounty ? ` <span class="eb-new">First clear</span> <b>+${rec.bounty} skill point${rec.bounty > 1 ? 's' : ''}</b>` : ''}` : '';
   eb.hidden = !rec;
   const outcome = game.mode === 'play' && LEVELS[camp.level]?.map === MAP.key ? LEVELS[camp.level].victory : null;
   $('ecampaign').textContent = won ? outcome || '' : '';
   $('ecampaign').hidden = !won || !outcome;
-  $('esub').textContent = won ? `${MAP.name}: all ${MAP.waves} waves repelled with ${Math.ceil(game.hp)} castle health left.` : `${MAP.name}: the castle fell on wave ${game.wave} of ${MAP.waves}.`;
+  $('esub').textContent = won ? `All ${MAP.waves} waves repelled with ${Math.ceil(game.hp)} castle health left.` : `The castle fell on wave ${game.wave} of ${MAP.waves}.`;
   $('bnext').hidden = !won; $('bnext').textContent = 'Continue';
   $('btitle').hidden = won; $('btitle').textContent = 'World map';
   $('bretry').textContent = won ? 'Replay' : 'Retry';
@@ -823,7 +830,7 @@ function gateTier(s = loadSave()) {
     return state === 'open' || state === 'done' ? Math.max(tier, levelTier(i)) : tier;
   }, 0);
 }
-const levelTier = i => i >= 8 ? 4 : i >= 4 ? 3 : i >= 3 ? 2 : i >= 2 ? 1 : 0;
+const levelTier = i => i >= 8 ? 4 : i >= 3 ? 3 : i >= 2 ? 2 : i >= 1 ? 1 : 0;
 const levelUnlocks = (i, save) => UNLOCKS[save.dev ? 4 : i == null ? gateTier(save) : levelTier(i)];
 const gateFor = mode => mode === 'play' ? levelUnlocks(camp.level, loadSave()) : UNLOCKS[4];
 const SAVE_KEY = 'voxelSiege.save.v2';
@@ -1755,10 +1762,17 @@ $('tutOk').addEventListener('click', () => {
 const tutor = { learned: new Set(), acked: new Set(), nags: 0, nag: null, step: null, pan: null, hold: false, replay: false, autoT: 0, leave: null, heroMoved: false };
 const tutPtr = document.createElement('div');
 tutPtr.id = 'tutPtr'; tutPtr.className = 'ui'; tutPtr.hidden = true; tutPtr.setAttribute('aria-hidden', 'true');
+// On a spot on the map the arrow gets an ink ring that pulses around the spot, and a soft pool of light around it.
+// The ring is 85% drawn: its back arc opens behind the sign's post (about 50 of its ~332 units).
+const tutRing = document.createElement('div'); // its own element, so it stays on the spot while the arrow moves to a button
+tutRing.id = 'tutRing'; tutRing.className = 'ui'; tutRing.hidden = true; tutRing.setAttribute('aria-hidden', 'true');
+tutRing.innerHTML = '<svg class="tut-ring" viewBox="-80 -40 160 80"><mask id="tutRingSign"><rect x="-80" y="-40" width="160" height="80" fill="#fff"/><rect x="-25" y="-40" width="50" height="20" fill="#000"/></mask><g mask="url(#tutRingSign)"><ellipse rx="70" ry="32"/><ellipse rx="70" ry="32"/></g></svg>';
+const tutPool = document.createElement('div');
+tutPool.id = 'tutPool'; tutPool.hidden = true; tutPool.setAttribute('aria-hidden', 'true');
 // While a pan step is up, small chevrons stream along its road to show which way the enemies march.
 const tutFlow = document.createElement('div');
 tutFlow.id = 'tutFlow'; tutFlow.className = 'ui'; tutFlow.hidden = true; tutFlow.setAttribute('aria-hidden', 'true');
-document.body.append(tutPtr, tutFlow);
+document.body.append(tutPool, tutRing, tutPtr, tutFlow);
 // ---- hovering the Send wave card runs chevrons along the roads the next wave will take
 const peek = { flow: null, opening: null };
 // The lanes wave n walks: on the painted Millbrook only the lower road until the split, else every road.
@@ -1792,7 +1806,7 @@ function tutorStart() {
   const firstTime = replay || (game.mode === 'play' && replayFirstTime.checked);
   tutor.learned = new Set(firstTime ? [] : loadSave().learned || []);
   tutor.acked.clear(); tutor.nags = 0; tutor.nag = null;
-  tutor.step = tutor.pan = tutor.flow = null; tutor.hold = false; tutor.heroMoved = false; abToastClose(); tutPtr.hidden = tutFlow.hidden = true; talkClose(); wanted.q.length = 0; wantedClose();
+  tutor.step = tutor.pan = tutor.flow = null; tutor.hold = false; tutor.heroMoved = false; abToastClose(); tutPtr.hidden = tutFlow.hidden = tutPool.hidden = tutRing.hidden = true; talkClose(); wanted.q.length = 0; wantedClose();
   ntClose();
   // Testing mode can bring a different hero. Keep Aldric's lesson available for an Aldric run.
   if (MAP.key === 'fields' && G.hero?.key !== 'aldric') {
@@ -1823,7 +1837,7 @@ function tutorSnap() {
     topLevel: Math.max(0, ...G.towers.filter(t => t.type === 'arrow').map(t => t.lvl)), gold: G.gold, upgradeCost: cost, enemies: [...new Set(G.enemies.map(e => e.type))], freePlots: spots.filter(s => !s.used).length, heroMoved: tutor.heroMoved, heroWalking: !!G.hero?.route.length };
 }
 const toScreen = flatXY;
-const rectPoint = el => { const r = el?.getBoundingClientRect(); return r && r.width ? [r.left + r.width / 2, r.top] : null; };
+const rectPoint = el => { const r = el?.getBoundingClientRect(); return r && r.width ? Object.assign([r.left + r.width / 2, r.top], { ui: true }) : null; }; // a button, not a spot on the map
 // The plot a build step points at: the step's own pad if it's free, else the free plot nearest the lower road's first bend.
 function tutorPlot() {
   const pad = spots[tutor.step?.pad];
@@ -1831,16 +1845,18 @@ function tutorPlot() {
   const P = G.map.paths[0], bend = roadPoint(P, P.len * .3);
   return spots.filter(s => !s.used).sort((a, b) => Math.hypot(a.x - bend.x, a.z - bend.z) - Math.hypot(b.x - bend.x, b.z - bend.z))[0];
 }
+// a button that acts on a spot on the map: the arrow goes to the button, the ring and pool stay on the spot
+const onSpot = (p, s) => p && Object.assign(p, { spot: toScreen(s.x, s.z) });
 function tutorPoint(target) {
   if (target === 'wave') return rectPoint($('bsend'));
   if (target === 'plot') {
-    if (ui.spot) return rectPoint(ringEl.querySelector(`button[data-t="${tutor.step?.build || 'arrow'}"]`));
+    if (ui.spot) return onSpot(rectPoint(ringEl.querySelector(`button[data-t="${tutor.step?.build || 'arrow'}"]`)), ui.spot);
     const s = tutorPlot(); return s && toScreen(s.x, s.z);
   }
   if (target === 'tower') {
     // Hessa asks for the Archer's upgrade: point at an Archer first, then at its upgrade button once it's selected.
     const ok = t => !towerActs(t).max && !towerActs(t).choose, t = towers.filter(ok).sort((a, b) => (a.type !== 'arrow') - (b.type !== 'arrow') || towerActs(a).upCostNow - towerActs(b).upCostNow)[0];
-    if (ui.sel && ui.sel === t) return rectPoint(trBtn('up'));
+    if (ui.sel && ui.sel === t) return onSpot(rectPoint(trBtn('up')), t);
     return t && toScreen(t.x, t.z);
   }
   if (target === 'hero') {
@@ -1967,7 +1983,16 @@ function tutorTick(dt) {
   }
   const at = card && !walking && tutorPoint(card.target);
   tutPtr.hidden = !at;
+  const ground = !!at && !at.ui && card.target !== 'hero'; // a plot or a tower, not a button or the hero
+  const spot = ground ? at : at?.spot; // where the ring and pool go: the spot, also while the arrow is on its button
+  tutPtr.classList.toggle('ground', ground); tutPtr.classList.toggle('over', ground && card.target === 'tower'); tutPtr.classList.toggle('ring', !!spot); tutPool.hidden = tutRing.hidden = !spot;
   if (at) tutPtr.style.transform = `translate(${at[0]}px,${at[1]}px)`;
+  if (spot) {
+    const s = Math.min(1.6, Math.max(.6, pxPerTile() / 24)); // ring and pool follow the zoom; ponytail: tuned so a plot sits inside the ring at Millbrook's opening view (about 22px a tile), retune if the camera changes
+    tutPtr.style.setProperty('--s', s.toFixed(3)); tutRing.style.setProperty('--s', s.toFixed(3));
+    tutRing.style.transform = `translate(${spot[0]}px,${spot[1]}px)`;
+    tutPool.style.background = `radial-gradient(circle ${170 * s | 0}px at ${spot[0] | 0}px ${spot[1] | 0}px, #0c070300 55%, #0c07034d 100%)`;
+  }
 }
 // Millbrook opens what it has taught: Archers from the build step, Cannons and upgrades from the step that offers them
 // (mill.cannon, then mill.upgrade: upgrades stay locked until the Cannon is built). Other towers stay hidden through the battle.
@@ -2187,6 +2212,9 @@ function routeDbgDraw() {
       ? `<polygon fill="${c}" fill-opacity=".3" points="${bridgeBand(G.def, P).map(p => flatXY(p.x, p.z).join(',')).join(' ')}"/>`
       : line(pts, c, 2 * spread * px, G.wideRoad ? .3 : .38);
     return band + line(pts, c, G.wideRoad ? 2.5 : 3);
+  }).join('') + G.spots.map(s => { // each build pad: its point, circled about as wide as a painted stone ring
+    const [x, y] = flatXY(s.x, s.z).map(Math.round);
+    return `<ellipse cx="${x}" cy="${y}" rx="${2.9 * px | 0}" ry="${1.3 * px | 0}" fill="none" stroke="#ff3df0" stroke-width="2.5"/><circle cx="${x}" cy="${y}" r="4" fill="#ff3df0" stroke="#fff" stroke-width="1.5"/>`;
   }).join('');
 }
 function frame(now) {
