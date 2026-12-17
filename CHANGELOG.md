@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-17 — Source art archive
+
+- Preserved the remaining badge studies, Barracks sources, dialogue and hero portraits, enemy concepts and animation experiments in their existing locations. Only runtime imports enter the game.
+- Decoded all 123 new images across the art and Workshop groups and tested six ZIP archives. Tests, typecheck, single-file build and whitespace checks passed. Drafts are reference material.
+
 ## 2026-12-17 — Thornwolf and Briar previews
 
 - Added sprint, attack, hatching and awakening studies with focused keyboard playback. These creatures remain Workshop previews.
