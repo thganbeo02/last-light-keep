@@ -109,6 +109,7 @@ These lineups and rank values are starting points for playtesting. Values are li
   - [x] Give Tam six right-facing expressions across the two Millbrook battles.
   - [x] Tutorial camera (LLK-10): frame the entrance, Keep and orchard fork, with the orchard dialogue clear of the route.
 - [ ] **Battle loop.** Complete all four stages on Normal using the launch roster. Verify a defeat, retry, replay, and return to the map. Each included tower has a reason to be picked, and each included enemy's distinguishing behavior is visible or explained before it matters.
+- [x] Match Archer and Cannon guide art to the battle layers and show each Barracks level with its own soldiers.
 - [ ] **Art and input.** The four included battles share the painted style. Units stay on their visible lanes, build pads match their hit areas, and entrances and exits are readable. Check the title, map, briefings, HUD, and results at desktop widths with mouse and keyboard. Phone and touch support are out of scope for 1.0.
   - [x] Wire the ten-frame Goblin Raider run into Millbrook's painted battle. The cycle takes 0.7 seconds at normal speed, holds its frame when stopped, and keeps its facing on near-vertical roads.
   - [x] Wire the eight-frame Orc Spearman march into the painted battle. The cycle takes 0.96 seconds at normal speed, holds its frame when stopped, and keeps its facing on near-vertical roads.

@@ -167,7 +167,7 @@ function engineStep(dt) {
     eAcc -= EDT;
     const hero = G.hero?.unit, heroHp = hero?.hp;
     for (const ev of eTick(G, eIn.splice(0))) engineEvent(ev);
-    if (G.wideRoad && G.hero?.key === 'aldric' && hero === G.hero.unit && hero.hp < heroHp) FLAT.aldricHurt(hero, G.time);
+    if (G.hero?.key === 'aldric' && hero === G.hero.unit && hero.hp < heroHp) FLAT.aldricHurt(hero, G.time);
   }
   engineSync();
 }

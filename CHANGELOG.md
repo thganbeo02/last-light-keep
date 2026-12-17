@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-17 — Battle and Workshop art
+
+- Packed current Archer and Cannon layers, three Barracks levels, Frost paintings and badges. Battle and Workshop share the Shaman walk and static soldier art. Militia borrow the Footman. Frost specialisations have static art only.
+- Chrome rendered 20 tower forms and five soldiers. 228 tests, typecheck, single-file build (9.74 MB) and diff check passed in the working tree. Full campaign playthrough pending.
+
 ## 2026-12-17 — Millbrook portraits
 
 - Wired the paired dialogue notes and painted expressions, Workshop tutorial portraits and current Aldric picker portrait. The scout borrows the Raider until a dialogue bust exists.

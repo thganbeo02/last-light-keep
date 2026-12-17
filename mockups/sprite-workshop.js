@@ -277,3 +277,9 @@ loadUnit('aldric', 'Aldric Vane', { url: chibiRunSheetUrl, ...ALDRIC_V2.run }, [
 loadUnit('goblin', 'Goblin Raider', goblin, [loop('Sprint', 'sprint', goblin.frames, goblin.frameTime)]);
 loadUnit('orc', 'Orc Spearman', orc, [loop('March', 'march', orc.frames, orc.frameTime)]);
 loadUnit('ogre', 'Ogre Brute', ogre, [loop('Walk', 'walk', ogre.frames, ogre.frameTime)]);
+
+const shaman = ENEMY_WALKS.shaman;
+loadUnit('shaman', 'Goblin Shaman', shaman, [{
+  ...loop('Walk', 'walk', shaman.frames, shaman.frameTime),
+  gifUrl: '../docs/art/shaman-walk-11-transparent.gif',
+}]);

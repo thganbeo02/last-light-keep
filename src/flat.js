@@ -10,6 +10,7 @@ import archerTowersUrl from './art/battle/archer-animation.webp';
 import archerCrewUrl from './art/battle/archer-crew.webp';
 import millbrookUrl from './art/battle/millbrook-lane.webp';
 import fieldsUrl from './art/battle/millbrook-fields.webp';
+import { FROST_FOOT, FROST_MAGE_SIZE, FROST_MAGE_WAIST, FROST_MAGE_X, FROST_MAGE_Y, FROST_SCALE, frostRow } from './frost-battle.ts';
 import { ENEMY_HEIGHT_DIVISOR, ENEMY_WALKS as enemyWalkArt } from './enemy-walks.js';
 import { BATTLE_ART_PIXELS_PER_TILE as S, ENEMY_HEIGHT, HERO_ART_HEIGHT, UNIT_SCALE } from './battle-unit-scale.js';
 
@@ -24,7 +25,10 @@ const ENEMY_WALKS = Object.fromEntries(Object.entries(enemyWalkArt).map(([key, w
   image.src = walk.url;
   return [key, { ...walk, image }];
 }));
-const millSprites = Object.fromEntries(Object.entries(import.meta.glob(['./art/battle/*.webp', '!./art/battle/{millbrook*,dirt,keep,archer-animation,archer-crew,ogre-walk,runner-sprint,orc-march,aldric-animation}.webp'], { eager: true, import: 'default' })).map(([file, url]) => {
+const millSprites = Object.fromEntries(Object.entries(import.meta.glob([
+  './art/battle/{aldric-v2-*,cannon-crew,*-battle,frost-spire,frost-mage}.webp',
+  './art/almanac/{barracks-*,frost-a,frost-b,u_*}.webp',
+], { eager: true, import: 'default' })).map(([file, url]) => {
   const img = new Image();
   img.src = url;
   return [file.split('/').pop().slice(0, -5), img];
@@ -294,6 +298,23 @@ function paintArcher(t, art, shot, battleTime) {
   ctx.restore();
   layer(1);
 }
+// The Frost Spire: spire, then the casting mage, then the spire's front rim over the mage's waist.
+const frostReady = t => t.type === 'frost' && millSprites['frost-spire']?.naturalWidth && millSprites['frost-mage']?.naturalWidth;
+function paintFrost(t, shot, battleTime) {
+  ctx.imageSmoothingQuality = 'high';
+  const row = frostRow(t.lvl), size = 512 * FROST_SCALE, foot = FROST_FOOT * FROST_SCALE;
+  const atlas = millSprites['frost-spire'], mage = millSprites['frost-mage'], cell = mage.naturalHeight / 2;
+  const layer = col => ctx.drawImage(atlas, col * 512, row * 512, 512, 512, -size / 2, -foot, size, size);
+  layer(0);
+  const tracking = t.target?.alive && t.stunT <= 0, age = shot ? battleTime - shot.time : Infinity;
+  const side = age < .19 ? shot.sides[0] : tracking ? facing(t.x, t.target) : shot?.sides[0] ?? 1, m = FROST_MAGE_SIZE * FROST_SCALE;
+  ctx.save();
+  ctx.translate((FROST_MAGE_X - 256) * FROST_SCALE, (FROST_MAGE_Y[row] - FROST_FOOT) * FROST_SCALE);
+  ctx.scale(side, 1);
+  ctx.drawImage(mage, archerFrame(t.cool, tracking, age) * cell, 0, cell, cell, -m / 2, -FROST_MAGE_WAIST * m, m, m);
+  ctx.restore();
+  layer(1);
+}
 const cannonArt = t => t.type === 'cannon' ? CANNON_ART[cannonTier(t.lvl, t.spec)] : null;
 const headingTo = (tower, target) => cannonHeading(target.x - tower.x, target.z - tower.z);
 
@@ -330,16 +351,19 @@ function paintCannon(t, art, aim, battleTime) {
   }
 }
 
-function tower(t, time, painted, shot, battleTime, cannon) {
+function tower(t, time, shot, battleTime, cannon) {
   const art = archerTowers.naturalWidth && archerCrew.naturalWidth && archerArt(t);
-  const st = '#d8cfbd', sh = '#aaa192', lvl = t.spec ? 4 : t.lvl, k = art || cannon ? 1 : towerScale(lvl);
+  const frost = !t.spec && frostReady(t);
+  const st = '#d8cfbd', sh = '#aaa192', lvl = t.spec ? 4 : t.lvl, k = art || cannon || frost ? 1 : towerScale(lvl);
   ell(0, 0, 39, 7, '#00000032');
   const b = t.buildT ?? 1, rise = 1 - (1 - b) ** 3; // a new tower settles in from just above and fades up, with a dust ring; no squashing
   if (b < 1) ell(0, 0, 39 + 26 * b, 7 + 5 * b, `rgba(214,198,168,${.45 * (1 - b)})`);
   ctx.save(); ctx.scale(k, k); ctx.translate(0, -(1 - rise) * 24); ctx.globalAlpha = Math.min(1, b * 3);
   if (art) paintArcher(t, art, shot, battleTime);
   if (cannon) paintCannon(t, cannonArt(t), cannon, battleTime);
-  const hasArt = art || cannon || (painted && !t.spec && paintSprite(t.type, 96, 119));
+  if (frost) paintFrost(t, shot, battleTime);
+  const still = t.type === 'barracks' ? 104 : t.type === 'frost' && t.spec ? 142 : 0;
+  const hasArt = art || cannon || frost || (still && paintSprite(`${t.type}-${t.spec || t.lvl}`, still, still));
   if (!hasArt && t.type === 'barracks') { rrect(-40, -46, 80, 48, 5, st, ink, 5); ctx.fillStyle = sh; ctx.fillRect(20, -42, 16, 42);
     poly([[-50, -44], [0, -84], [50, -44]], t.spec === 'a' ? '#d8a030' : t.spec === 'b' ? '#3f7a3a' : '#b8402a', ink, 5); poly([[0, -84], [50, -44], [10, -44]], '#00000030');
     rrect(-11, -28, 22, 30, [11, 11, 0, 0], '#5a3a22', ink, 4); ell(0, -58, 10, 12, '#3f6fd0', ink, 3); ctx.fillStyle = '#f2b544'; ctx.fillRect(-2, -66, 4, 16);
@@ -399,9 +423,10 @@ function mobBody(e, time, isSoldier, hero, painted, aldric, walkSide) {
   ell(0, 2, 14, 5, '#00000040');
   ctx.save(); ctx.translate(0, -bob - (air ? 46 : 0));
   const h = isSoldier ? (hero ? HERO_ART_HEIGHT : 42) : (EN[e.type]?.[2] ?? 10) * 3.5;
-  const art = isSoldier ? (hero ? e.type : 'infantry') : e.type;
+  // Militia share the Footman until they have their own sprite.
+  const art = e.type === 'militia' ? 'u_footman' : 'u_' + e.type;
   const flip = Math.sin(e.heading) < -.1;
-  const hasArt = walkScale || (aldric && paintAldric(aldric, h)) || (painted && paintSprite(art, h, h, flip));
+  const hasArt = walkScale || (aldric && paintAldric(aldric, h)) || (isSoldier && paintSprite(art, h, h, flip));
   if (walkScale) {
     const { image, width, height, columns, frames, baseline, frameTime } = walk;
     const stride = Math.floor((painted ? e.walked : e.d) / (e.def.speed * frameTime)) % frames;
@@ -493,7 +518,8 @@ export function makeFlat(after) {
           });
         });
         archerShots.set(t, { time: battleTime, sides });
-      } else if (ev.t === 'fire' && ev.tower.type === 'cannon') {
+      } else if (ev.t === 'fire' && ev.tower.type === 'frost') archerShots.set(ev.tower, { time: battleTime, sides: [facing(ev.tower.x, ev.target)] });
+      else if (ev.t === 'fire' && ev.tower.type === 'cannon') {
         const t = ev.tower, aim = aimFor(t);
         aim.heading = headingTo(t, ev.target);
         aim.nextStep = null;
@@ -551,14 +577,14 @@ export function makeFlat(after) {
       if (!G.wideRoad) list.push({ z: keepZ, d: () => at(keepX, keepZ, () => castle(G.state === 'fallen')) }); // painted maps draw no Keep
       boxes = [];
       for (const t of G.towers) list.push({ z: t.z + .3, d: () => {
-        const gun = G.wideRoad && cannonArt(t);
+        const gun = cannonArt(t);
         const aim = gun && millSprites[gun.key].naturalWidth ? aimFor(t) : null;
         if (aim && G.time - aim.shot >= .175) {
           turnCannon(aim, t.target?.alive && t.stunT <= 0 ? headingTo(t, t.target) : null, G.time);
         }
-        at(t.x, t.z + (G.def.painted?.towerZ ?? .3), () => tower(t, time, G.wideRoad, archerShots.get(t), G.time, aim));
+        at(t.x, t.z + (G.def.painted?.towerZ ?? .3), () => tower(t, time, archerShots.get(t), G.time, aim));
         const art = archerArt(t);
-        hit(t, t.x, t.z + .3, aim ? 112 : art?.width ?? 94, art?.height ?? 128);
+        hit(t, t.x, t.z + .3, aim ? 112 : art?.width ?? (t.type === 'frost' ? 132 : 94), art?.height ?? (t.type === 'frost' ? 152 : 128));
       } });
       for (const e of G.enemies) if (e.alive) {
         const r = EN[e.type]?.[2] ?? 10, air = EN[e.type]?.[4];
@@ -584,7 +610,7 @@ export function makeFlat(after) {
       for (const s of units) if (s.alive) list.push({ z: s.z, d: () => {
         const hero = s === G.hero?.unit;
         let pose;
-        if (hero && G.wideRoad && G.hero.key === 'aldric') {
+        if (hero && G.hero.key === 'aldric') {
           const view = aldricView(s);
           const horizontal = s.atk ? s.atk.e.x - s.x : Math.sin(s.heading);
           if (Math.abs(horizontal) > .15) view.side = Math.sign(horizontal);

@@ -7,6 +7,10 @@
 <link rel="stylesheet" href="../workshop.css">
 <style>
   .shell { display: grid; grid-template-columns: 230px minmax(0, 1fr) 300px; gap: 16px; align-items: start; max-width: 1480px; margin: auto; padding: 18px clamp(14px, 2vw, 28px) 40px }
+  .stills { display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:10px; margin-top:12px }
+  .stills a { display:grid; justify-items:center; gap:6px; text-align:center; font-size:.85rem }
+  .stills img { width:96px; height:96px; object-fit:contain; background:var(--ws-stage); border-radius:7px }
+  .stills img.unit { width:56px; height:56px }
   .gallery { display: grid; gap: 14px }
   .family h2 { font: 600 12px var(--ws-body); letter-spacing: .08em; text-transform: uppercase; color: var(--ws-gold); margin: 0 0 6px }
   .forms, .frames { display: grid; gap: 5px }
@@ -66,6 +70,10 @@
       <div id="shown" class="shown"></div>
       <p id="error" class="error" role="alert" hidden>Some layers failed to load. Keep the asset folder next to this page.</p>
     </section>
+    <section class="ws-panel" aria-labelledby="stills-title">
+      <h2 id="stills-title">Static battle art</h2>
+      <div class="stills" id="stills"></div>
+    </section>
   </div>
   <aside aria-label="Inspector">
     <section class="ws-panel" aria-labelledby="playback">
@@ -104,6 +112,20 @@
 <script type="module" src="../shell.js"></script>
 <script type="module" src="viewer.js"></script>
 <script type="module">
+  import { SPEC } from '../../src/content/towers.ts';
+  import { BARR } from '../../src/content/barracks.ts';
+  const stills = document.getElementById('stills');
+  const card = (id, label, unit = false) => {
+    const url = `../../src/art/almanac/${id}.webp`;
+    return `<a href="${url}"><img class="${unit ? 'unit' : ''}" src="${url}" alt="">${label}</a>`;
+  };
+  for (const level of [1, 2, 3, 'a', 'b']) {
+    const label = SPEC.barracks[level]?.name ?? 'Barracks ' + level;
+    const unit = BARR[level].unit;
+    stills.insertAdjacentHTML('beforeend', card('barracks-' + level, label) + card('u_' + unit, unit, true));
+  }
+  for (const spec of ['a', 'b']) stills.insertAdjacentHTML('beforeend', card('frost-' + spec, SPEC.frost[spec].name));
+
   const box = document.getElementById('stage-box'), buttons = document.querySelectorAll('[data-stage-set]');
   for (const button of buttons) button.addEventListener('click', () => {
     box.dataset.stage = button.dataset.stageSet;
