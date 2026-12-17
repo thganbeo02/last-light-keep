@@ -100,6 +100,7 @@ These lineups and rank values are starting points for playtesting. Values are li
 
 ## Exit checklist
 
+- [x] Match ground range indicators and targeting with vertical reach at 65% of horizontal reach.
 - [ ] **Start to finish.** From a fresh save, Play leads to Millbrook Lane and every required win opens the next battle. Mire's Edge ends the chapter with an explicit victory screen. Any future stages shown on the world map are clearly marked and cannot interrupt progression.
 - [ ] **Tutorial.** Millbrook Lane has one readable path. A first-time player can place a tower, start a wave, upgrade a tower, and understand where enemies are going without outside instructions. Have at least two new players try the opening unaided and fix anything that stops them.
   - [x] Let players replay tutorials, battle dialogue and ending scenes from world map Settings without resetting tutorial progress.

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { rangeDist2 } from '../src/engine/math.ts';
 import { DRUM } from '../src/content/barracks.ts';
 import { drumPass, drumStat } from '../src/engine/drum.ts';
 import { hurt, spawnEnemy } from '../src/engine/enemies.ts';
@@ -11,7 +12,7 @@ const DT = 1 / 30;
 const game = (o: Partial<GameOptions> = {}) => { const g = makeGame({ map: 0, ...o }); g.wave = 1; g.gold = 1e5; return g; };
 const build = (g: Game, type: TowerType, plot: number) => buildTower(g, type, plot, { instant: true })!;
 /** Two plots within reach of each other (the drum's level-1 radius is 5). */
-const pair = (g: Game) => { for (let a = 0; a < g.spots.length; a++) for (let b = 0; b < g.spots.length; b++) if (a !== b && Math.hypot(g.spots[a].x - g.spots[b].x, g.spots[a].z - g.spots[b].z) < 4.5) return [a, b]; throw new Error('no pair'); };
+const pair = (g: Game) => { for (let a = 0; a < g.spots.length; a++) for (let b = 0; b < g.spots.length; b++) if (a !== b && rangeDist2(g.spots[a], g.spots[b]) < 4.5 ** 2) return [a, b]; throw new Error('no pair'); };
 const maxUp = (g: Game, t: Tower, k: 'a' | 'b') => { upgradeTower(g, t); upgradeTower(g, t); specialise(g, t, k); };
 
 describe('drum stats match the 3.x game exactly', () => {

@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { RANGE_ASPECT as A, RANGE_WIDEN as W } from '../src/engine/math.ts';
 import { BARR } from '../src/content/barracks.ts';
 import { ATK } from '../src/content/enemies.ts';
 import { spawnEnemy, updateEnemy, type Enemy } from '../src/engine/enemies.ts';
 import { updateProjectiles } from '../src/engine/projectiles.ts';
-import { barrStat, rallyPick, setRally, updateSoldier } from '../src/engine/soldiers.ts';
+import { barrStat, rallyPick, rallyRadius, setRally, updateSoldier } from '../src/engine/soldiers.ts';
 import { makeGame, type Game, type GameOptions } from '../src/engine/state.ts';
 import { buildTower, sellTower, specialise, updateTower, upgradeTower, type Tower } from '../src/engine/towers.ts';
 import type { EnemyType } from '../src/engine/waves.ts';
@@ -37,6 +38,16 @@ describe('soldier stats match the recorded snapshot', () => { // 3.x numbers, th
 });
 
 describe('the Barracks', () => {
+  it('limits road rallies by the depth of the placement ellipse', () => {
+    const g = game(), t = buildTower(g, 'barracks', 0, { instant: true })!;
+    const p = g.map.samples[40];
+    g.map.samples = [p];
+    const depth = rallyRadius(t) * W * A; // the ellipse's reach up and down
+    t.x = p.x; t.z = p.z + depth + .01;
+    expect(rallyPick(g, t, p.x, p.z)).toBeNull();
+    t.z = p.z + depth - .01;
+    expect(rallyPick(g, t, p.x, p.z)).toMatchObject({ x: p.x, z: p.z });
+  });
   it('puts its soldiers on the road nearest to it', () => {
     const g = game(), t = barracks(g);
     expect(t.soldiers.length).toBe(BARR[1].n);

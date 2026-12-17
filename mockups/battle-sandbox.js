@@ -6,10 +6,11 @@ import { TT } from '../src/content/towers.ts';
 import { WIDE_FORMATION_DAMAGE } from '../src/content/abilities.ts';
 import { ENEMY_WALKS } from '../src/enemy-walks.js';
 import { ENEMY_HEIGHT } from '../src/battle-unit-scale.js';
+import { RANGE_ASPECT, reach } from '../src/engine/math.ts';
 import { DT, tick } from '../src/engine/game.ts';
 import { H, W } from '../src/engine/map.ts';
 import { makeGame } from '../src/engine/state.ts';
-import { buildTower, specialise, stats, upgradeTower, upgradeWideFormation } from '../src/engine/towers.ts';
+import { buildTower, inRange as withinReach, tooClose, specialise, stats, upgradeTower, upgradeWideFormation } from '../src/engine/towers.ts';
 import { cannonHeading, cannonMuzzle, turnCannon } from '../src/cannon-battle.ts';
 import { ARCHER_BOARD, ARCHER_SCALE, ARCHER_TIERS, archerCrewLayout, archerSlot } from '../src/archer-battle.ts';
 import { TOWER_ART, TOWER_FRAMES } from './tower-animation/forms.js';
@@ -120,7 +121,7 @@ function draw() {
     ctx.beginPath(); ctx.ellipse(a, b, s, s * .7, 0, 0, 7); ctx.stroke();
   }
   if ($('ring').checked) {
-    ctx.save(); ctx.globalAlpha = .18; ctx.fillStyle = '#5fd0ff'; ctx.beginPath(); ctx.arc(tx, ty, st.range * s, 0, 7); ctx.fill();
+    ctx.save(); ctx.globalAlpha = .18; ctx.fillStyle = '#5fd0ff'; ctx.beginPath(); ctx.ellipse(tx, ty, reach(st.range) * s, reach(st.range) * s * RANGE_ASPECT, 0, 0, 7); ctx.fill();
     ctx.globalAlpha = 1; ctx.setLineDash([10, 8]); ctx.strokeStyle = '#5fd0ff'; ctx.lineWidth = 2; ctx.stroke(); ctx.restore();
   }
   // things sort by depth, like the game's flat view
@@ -173,9 +174,9 @@ function dot(x, y, r, fill) { ctx.fillStyle = fill; ctx.strokeStyle = '#000'; ct
 // ---- the check: the gap between shots is the stat cooldown
 function readout() {
   const st = stats(g, t), gaps = shots.map((v, i) => (v.cont ? v.at - shots[i - 1].at : null)).filter(d => d != null);
-  $('sDmg').textContent = st.dmg.toFixed(1); $('sRange').textContent = `${st.range.toFixed(2)} tiles`; $('sRate').textContent = `Every ${st.rate.toFixed(3)} s`;
+  $('sDmg').textContent = st.dmg.toFixed(1); $('sRange').textContent = `${reach(st.range).toFixed(2)} tiles`; $('sRate').textContent = `Every ${st.rate.toFixed(3)} s`;
   $('sShots').textContent = String(t.shots);
-  const inRange = g.enemies.filter(e => e.alive && Math.hypot(e.x - t.x, e.z - t.z) <= st.range).length;
+  const inRange = g.enemies.filter(e => e.alive && withinReach(t, e, st.range) && !tooClose(g, t, e)).length;
   $('sIn').textContent = String(inRange);
   const v = $('verdict');
   if (gaps.length) {

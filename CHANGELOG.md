@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-17 — Ground range at 65%
+
+- Matched targeting, placement, Workshop and guide readouts to the projected ring. Widening horizontal reach preserves the previous 75% ellipse area. Movement is unchanged.
+- Checked with engine tests, typecheck, build and diff checks. Historical simulator gaps remain under review for 0.6.
+
 ## 2026-12-17 — Battle and Workshop art
 
 - Packed current Archer and Cannon layers, three Barracks levels, Frost paintings and badges. Battle and Workshop share the Shaman walk and static soldier art. Militia borrow the Footman. Frost specialisations have static art only.

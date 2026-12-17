@@ -10,10 +10,11 @@ import { enemyPips, enemyTraits, introducesEnemy, nagFor, needsAck, newEnemies, 
 import { SCENES, SPEAKERS } from './content/dialogue.ts';
 import { smoothPath as roadPoint, W, H } from './engine/map.ts';
 import { makeFlat } from './flat.js';
-import { makeGame as eMakeGame, has as hasSkill, groundY as eGroundY } from './engine/state.ts';
-import { barrAsStat, barrStat as eBarrStat } from './engine/soldiers.ts';
+import { makeGame as eMakeGame, has as hasSkill } from './engine/state.ts';
+import { barrAsStat, rallyPick as engineRallyPick, rallyRadius, barrStat as eBarrStat } from './engine/soldiers.ts';
 import { drumAsStat, drumStat as eDrumStat } from './engine/drum.ts';
-import { spellsFor } from './engine/spells.ts';
+import { rangeDist2, reach } from './engine/math.ts';
+import { spellsFor, spellSpot as engineSpellSpot } from './engine/spells.ts';
 import { ARCHER_SECOND_ARROW, rankCost, upCost, wideFormationNextCost, mortarPierce, overloadCap, tStat as eTStat, specStat as eSpecStat, skMod as eSkMod, mortarDead as eMortarDead, sellRate as eSellRate } from './engine/towers.ts';
 import { stats as eTowerStats } from './engine/towers.ts';
 import { tick as eTick, DT as EDT, roadBusy } from './engine/game.ts';
@@ -73,7 +74,7 @@ const NOTE = {
   tesla: l => `Chains to ${2 + l} enemies, 28% less damage per jump.`,
   flame: l => 'Hits everything in its cone and sets enemies burning. Ground only.',
   barracks: l => `${BARR[l].n} soldiers with ${BARR[l].hp} health block the road and fight. Tap the flag button to move their rally point.`,
-  drum: l => `Towers within ${DRUM[l].rad} tiles fire ${dpct(DRUM[l].haste)} faster. Deals no damage itself.`,
+  drum: l => `Towers within ${reach(DRUM[l].rad).toFixed(1)} tiles fire ${dpct(DRUM[l].haste)} faster. Deals no damage itself.`,
 };
 let spots = [];
 // ---- skill tree effects. SKILL_ACTIVE is set for battles you play; SKILL_VIEW while the almanac draws
@@ -199,7 +200,7 @@ function engineEvent(ev) {
 function castMsg(k, q) {
   if (k === 'militia') msg('Militia called: two militiamen hold the road for 12 s');
   else if (k === 'catapult') msg('Catapults loading: boulders land in 3 s');
-  else if (k === 'nova') { const r = SPELLS.nova.r, n = G.enemies.filter(e => e.alive && !e.def.air && (e.x - q.x) ** 2 + (e.z - q.z) ** 2 <= r * r).length;
+  else if (k === 'nova') { const r = SPELLS.nova.r, n = G.enemies.filter(e => e.alive && !e.def.air && rangeDist2(e, q) <= r * r).length;
     msg(n ? `Frost Nova froze ${n} ${n === 1 ? 'enemy' : 'enemies'}` : 'Frost Nova'); }
 }
 const towerStat = t => eTowerStats(G, t);
@@ -299,10 +300,8 @@ addEventListener('keydown', e => {
 const SPELL_ART = Object.fromEntries(Object.entries(import.meta.glob('./art/spells/*.webp', { eager: true, import: 'default' })).map(([p, url]) => [p.split('/').pop().slice(0, -5), url]));
 // where a spell lands: militia snaps to the nearest road, the others hit any ground on the map
 function spellSpot(k, x, y) {
-  const p = groundAt(x, y); if (groundY(p.x, p.z) < -1) return null;
-  if (k !== 'militia') return { x: p.x, z: p.z };
-  let best = null, bd = 4; for (const sm of G.map.samples) { const d = (sm.x - p.x) ** 2 + (sm.z - p.z) ** 2; if (d < bd) { bd = d; best = sm; } }
-  return best && { x: best.x, z: best.z };
+  const p = groundAt(x, y);
+  return engineSpellSpot(G, k, p.x, p.z);
 }
 function spellHover(x, y) {
   const k = ui.spell; if (!k) { spellRing.visible = false; return; }
@@ -349,17 +348,9 @@ cvs.addEventListener('pointermove', e => { if (ui.spell && e.pointerType === 'mo
 addEventListener('keydown', e => { if (game.mode !== 'play' || !$('book').hidden || !$('skills').hidden) return; const n = ['Digit1', 'Digit2', 'Digit3'].indexOf(e.code); if (n >= 0 && game.spells && game.spells[n]) pickSpell(game.spells[n]); });
 
 // --- tapping the world
-const groundY = (x, z) => eGroundY(G, x, z);
-const tileAt = (x, z) => { const gx = Math.floor(x + W / 2), gz = Math.floor(z + H / 2); return gx >= 0 && gz >= 0 && gx < W && gz < H ? G.map.tiles[gz * W + gx] : -1; };
-// rally point: the road sample nearest the pointer, within 3.3 tiles of the barracks
 function rallyPick(t, x, y) {
-  const p = groundAt(x, y), rng = t.spec === 'b' ? .64 : 2.25; let best = null, bd = rng;
-  for (const sm of G.map.samples) { const d = (sm.x - p.x) ** 2 + (sm.z - p.z) ** 2; if (d < bd && (sm.x - t.x) ** 2 + (sm.z - t.z) ** 2 < 3.3 * 3.3) { bd = d; best = sm; } }
-  if (!best && t.spec === 'b' && (p.x - t.x) ** 2 + (p.z - t.z) ** 2 < 3.6 * 3.6) { // Rangers may stand off the road: Overwatch
-    const ok = ![-1, 2, 3, 4].includes(tileAt(p.x, p.z)) && groundY(p.x, p.z) <= 2.1;
-    if (ok) best = { x: p.x, z: p.z, over: true };
-  }
-  return { p, best };
+  const p = groundAt(x, y);
+  return { p, best: engineRallyPick(G, t, p.x, p.z) };
 }
 function rallyHover(x, y) {
   const t = ui.rally; if (!t) { rallyGhost.visible = false; return; }
@@ -444,7 +435,7 @@ function statTiles(type, a, b, bo) {
   const hs = !b && bo && type !== 'drum' ? bo.haste || 0 : 0, rb = !b && bo && type !== 'barracks' && type !== 'drum' ? bo.rngB || 0 : 0;
   const ry = !b ? rallyBoost(bo) : 0; // the War Drum speeds the tower's clock and Rally its cooldown, so they multiply
   if (hs || ry) a = Object.assign({}, a, { rate: a.rate / (1 + hs) / (1 + ry) });
-  const x = b || a, f = type === 'drum' ? [['Fire rate', 'spd', v => '+' + dpct(v.haste)], ['Radius', 'rng', v => v.range.toFixed(1)], ...(x.rngB ? [['Tower range', 'rng', v => '+' + dpct(v.rngB || 0)]] : x.hex ? [['Damage taken', 'dmg', v => '+' + dpct(v.hex || 0)]] : [])] : type === 'barracks' ? [['Health', 'max', v => Math.round(v.hp)], ['Damage', 'dmg', v => r1(v.dmg)], ['Radius', 'rng', v => v.range.toFixed(1)]] : [[type === 'flame' ? 'Dmg / tick' : 'Damage', 'dmg', v => r1(v.dmg)], ['Range', 'rng', v => v.range.toFixed(1)], ['Fires every', 'spd', v => v.rate.toFixed(2) + 's']];
+  const x = b || a, f = type === 'drum' ? [['Fire rate', 'spd', v => '+' + dpct(v.haste)], ['Radius', 'rng', v => reach(v.range).toFixed(1)], ...(x.rngB ? [['Tower range', 'rng', v => '+' + dpct(v.rngB || 0)]] : x.hex ? [['Damage taken', 'dmg', v => '+' + dpct(v.hex || 0)]] : [])] : type === 'barracks' ? [['Health', 'max', v => Math.round(v.hp)], ['Damage', 'dmg', v => r1(v.dmg)], ['Radius', 'rng', v => reach(v.range).toFixed(1)]] : [[type === 'flame' ? 'Dmg / tick' : 'Damage', 'dmg', v => r1(v.dmg)], ['Range', 'rng', v => reach(v.range).toFixed(1)], ['Fires every', 'spd', v => v.rate.toFixed(2) + 's']];
   const worse = (ic, x, y) => { const p = v => parseFloat(String(v).replace('+', '')), d = p(y) - p(x); return ic === 'spd' && type !== 'drum' ? d > 0 : d < 0; }; // fire interval: lower is better
   return `<div class="tst">${f.map(([lab, ic, fn]) => `<div${(ic === 'spd' && (hs || ry)) || (ic === 'rng' && rb) ? ` class="bst" title="Boosted by ${ic === 'spd' && ry ? (hs ? 'a War Drum and Rally the Line' : 'Rally the Line') : 'a War Drum'}"` : ''}><span class="ti">${svg(ic, 20)}</span><b>${fn(a)}</b>${b ? `<em${worse(ic, fn(a), fn(b)) ? ' class="dn"' : ''}>&rarr; ${fn(b)}</em>` : ''}<small>${lab}</small></div>`).join('')}</div>`;
 }
@@ -582,7 +573,7 @@ function ringAct(k) {
   const t = ui.sel; if (!t) return;
   if ((k === 'aim' || k === 'sell') && tutorBasicRing()) return;
   const A = towerActs(t);
-  if (k === 'aim' && t.type === 'barracks') { closeMenus(); ui.rally = t; showRange(t.x, t.z, 3.2); msg('Tap the road to set the rally point: green flag = a valid spot'); return; }
+  if (k === 'aim' && t.type === 'barracks') { closeMenus(); ui.rally = t; showRange(t.x, t.z, rallyRadius(t)); msg('Tap the road to set the rally point: green flag = a valid spot'); return; }
   // the action is an input; the engine updates the tower on its next step
   const id = t.id;
   if (k === 'aim') { eIn.push({ do: 'aim', tower: id }); t.mode = MODES[(MODES.indexOf(t.mode) + 1) % MODES.length]; }
@@ -1333,7 +1324,7 @@ function updateSoldierCard(dt, force) {
     ['Unit', hero?.title || SOL_INFO[so.type][0]],
     ['Health', `${Math.ceil(so.hp)} / ${so.maxHp}`],
     ['Damage', `${+st.dmg.toFixed(1)} per hit, every ${ry ? `<b class="rly">${+(st.rate / (1 + ry)).toFixed(2)}s</b>` : st.rate + 's'}`],
-    ...(st.ranged ? [['Range', `Arrows up to ${st.ranged} tiles, ground and air`]] : []),
+    ...(st.ranged ? [['Range', `Arrows up to ${reach(st.ranged).toFixed(1)} tiles, ground and air`]] : []),
     ...(st.holy ? [['Holy strike', `${st.holy} true damage every ${st.holyN === 3 ? '3rd' : '4th'} hit`]] : []),
     ['Armor', pct(st.armor) + (st.armor ? ' less physical damage' : '')],
     ['Magic resist', pct(st.mr) + (st.mr ? ' less magic damage' : '')],
@@ -1362,7 +1353,7 @@ const lvName = (t, l) => typeof l === 'number' ? 'Level ' + l : SPEC[t][l].name;
 const lvPrev = l => l === 1 ? null : typeof l === 'number' ? l - 1 : 3;
 const lvTotal = (t, l) => { let s = 0; for (let k = l; k != null; k = lvPrev(k)) s += lvCost(t, k); return s; };
 const MX = { dmg: 0, range: 0, spd: 0, dps: 0 };
-for (const t of TYPES) for (const l of [1, 2, 3, 'a', 'b']) { const s = lvStat(t, l); MX.dmg = Math.max(MX.dmg, s.dmg); MX.range = Math.max(MX.range, s.range); MX.spd = Math.max(MX.spd, 1 / s.rate); MX.dps = Math.max(MX.dps, s.dps); }
+for (const t of TYPES) for (const l of [1, 2, 3, 'a', 'b']) { const s = lvStat(t, l); MX.dmg = Math.max(MX.dmg, s.dmg); MX.range = Math.max(MX.range, reach(s.range)); MX.spd = Math.max(MX.spd, 1 / s.rate); MX.dps = Math.max(MX.dps, s.dps); }
 // share of a tower's damage that gets through an enemy's defences; null = cannot reach it
 const effOf = (t, d) => d.air && !TT[t].air ? null : DTYPE[t] === 'phys' ? 1 - d.armor : DTYPE[t] === 'magic' ? 1 - d.mr : 1;
 const effCol = v => `hsl(${Math.round(v * 125)} 62% ${48 + v * 8}%)`;
@@ -1398,19 +1389,19 @@ function almExtra(t, l, r = 1) {
 // every number on a tower card, so the previous level or rank can be compared against it
 function almStats(t, l, r = 1) {
   if (t === 'drum') { const b = drumStat(l, typeof l === 'number' ? 1 : r);
-    return [{ k: 'Fire rate boost', pre: '+', n: Math.round(b.haste * 100), u: '%' }, { k: 'Radius', n: b.rad, u: ' tiles', dp: 1 },
+    return [{ k: 'Fire rate boost', pre: '+', n: Math.round(b.haste * 100), u: '%' }, { k: 'Radius', n: reach(b.rad), u: ' tiles', dp: 1 },
       ...(b.rngB ? [{ k: 'Tower range boost', pre: '+', n: Math.round(b.rngB * 100), u: '%' }] : []), ...(b.hex ? [{ k: 'Enemy damage taken', pre: '+', n: Math.round(b.hex * 100), u: '%' }] : []),
       { k: 'Stacking', s: 'Strongest drum only' }, { k: 'Damage', s: 'None' }, { k: 'Type', s: 'Support' }]; }
   if (t === 'barracks') { const b = barrStat(l, typeof l === 'number' ? 1 : r);
     return [{ k: 'Soldiers', n: b.n }, { k: 'Soldier health', n: b.hp, dp: 0 }, { k: 'Damage', n: b.dmg, u: ' per hit', dp: 1 }, { k: 'Attack speed', pre: 'every ', n: b.rate, u: 's', dp: 1, low: true },
-      { k: 'Armor', n: Math.round(b.armor * 100), u: '%' }, ...(b.mr ? [{ k: 'Magic resist', n: Math.round(b.mr * 100), u: '%' }] : []), { k: 'Respawn', n: b.resp, u: 's', low: true }, { k: 'Detection radius', n: b.rad, u: ' tiles', dp: 1 },
-      ...(b.ranged ? [{ k: 'Arrow range', n: b.ranged, u: ' tiles' }] : []), { k: 'Heals', s: Math.round((b.heal || b.regen || SOL_REGEN) * 100) + '% health/s out of combat' }, ...(b.holy ? [{ k: 'Holy strike', n: b.holy, u: ` true damage, every ${b.holyN === 3 ? '3rd' : '4th'} hit` }] : []),
+      { k: 'Armor', n: Math.round(b.armor * 100), u: '%' }, ...(b.mr ? [{ k: 'Magic resist', n: Math.round(b.mr * 100), u: '%' }] : []), { k: 'Respawn', n: b.resp, u: 's', low: true }, { k: 'Detection radius', n: reach(b.rad), u: ' tiles', dp: 1 },
+      ...(b.ranged ? [{ k: 'Arrow range', n: reach(b.ranged), u: ' tiles', dp: 1 }] : []), { k: 'Heals', s: Math.round((b.heal || b.regen || SOL_REGEN) * 100) + '% health/s out of combat' }, ...(b.holy ? [{ k: 'Holy strike', n: b.holy, u: ` true damage, every ${b.holyN === 3 ? '3rd' : '4th'} hit` }] : []),
       { k: 'Hits', s: b.ranged ? 'Ground and air' : 'Ground only, blocks' }, { k: 'Type', s: 'Physical' }]; }
   const s = typeof l === 'number' ? tStat(t, l) : specStat(t, l, r), sk = typeof l === 'number' ? null : l, tg = v => v ? `+${Math.round(v * 100)}%` : '';
   const dps = t === 'arrow' ? [{ k: 'Single-target DPS', n: s.dmg / s.rate, dp: 1 }] : [{ k: 'Damage per sec', n: s.dps, dp: 0 }];
   if (t === 'arrow' && (l === 3 || l === 'b')) dps.push({ k: 'DPS with two targets', n: l === 3 ? s.dmg / s.rate * (1 + ARCHER_SECOND_ARROW) : s.dps, dp: 1 });
   return [{ k: 'Damage', n: s.dmg, u: ' per hit', dp: s.dmg < 10 || (s.dmg < 100 && Math.abs(s.dmg - Math.round(s.dmg)) > .05) ? 1 : 0, sk: tg(skMod(t, 'dmg', sk)) }, { k: 'Attack speed', pre: 'every ', n: s.rate, u: ' s', dp: 2, low: true, sk: tg(skMod(t, 'rate', sk)) },
-    { k: 'Range', n: s.range, u: ' tiles', dp: 1, sk: tg(skMod(t, 'rng', sk)) }, ...dps, ...almExtra(t, l, r),
+    { k: 'Range', n: reach(s.range), u: ' tiles', dp: 1, sk: tg(skMod(t, 'rng', sk)) }, ...dps, ...almExtra(t, l, r),
     { k: 'Hits', s: TT[t].air ? 'Ground and air' : 'Ground only' }, { k: 'Type', s: DNAME[DTYPE[t]] }];
 }
 const almFmt = (v, dp) => (+v.toFixed(dp)).toString();
@@ -1546,8 +1537,8 @@ for (const id of ['briefHeroes', 'retryHeroes']) $(id).addEventListener('click',
   if (b) { heroChoice = b.dataset.hero; renderHeroPicker(id); }
 });
 const heroPassiveText = key => key === 'aldric'
-  ? `Blocks up to ${HEROES.aldric.blocks} enemies, and each swing also hits the others he holds for ${HEROES.aldric.cleave * 100}% damage. Nearby soldiers take ${HEROES.aldric.protection * 100}% less damage within ${HEROES.aldric.aura} tiles.`
-  : `Enemies within ${HEROES.corwin.aura} tiles lose ${HEROES.corwin.resistLoss * 100} percentage points of magic resist and cannot be healed.`;
+  ? `Blocks up to ${HEROES.aldric.blocks} enemies, and each swing also hits the others he holds for ${HEROES.aldric.cleave * 100}% damage. Nearby soldiers take ${HEROES.aldric.protection * 100}% less damage within ${reach(HEROES.aldric.aura).toFixed(1)} tiles.`
+  : `Enemies within ${reach(HEROES.corwin.aura).toFixed(1)} tiles lose ${HEROES.corwin.resistLoss * 100} percentage points of magic resist and cannot be healed.`;
 function renderHeroBook(key) {
   const h = HEROES[key];
   bkB.innerHTML = `<div class="al-l hero-choices"><div class="al-eg">${Object.entries(HEROES).map(([id, d]) => `<button class="ek${id === key ? ' on' : ''}" data-id="${id}" aria-pressed="${id === key}"><img alt="" src="${heroBadge(id)}"><span>${d.name}</span></button>`).join('')}</div></div>

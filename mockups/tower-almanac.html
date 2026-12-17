@@ -47,6 +47,7 @@
   <div id="out"></div>
 </main>
 <script type="module">
+import { reach } from '../src/engine/math.ts';
 import { TT, DTYPE, DNAME, SPEC, UPC } from '../src/content/towers.ts';
 import { ABILITIES } from '../src/content/abilities.ts';
 import { ARCHER_SECOND_ARROW, tStat, specStat, rankCost } from '../src/engine/towers.ts';
@@ -69,14 +70,14 @@ const cum = (t, n) => TT[t].cost + UPC[t].slice(0, n - 1).reduce((s, x) => s + x
 
 function levels(t) {
   const S = [1, 2, 3].map(l => tStat(G, t, l));
-  const rows = [['Gold to build / upgrade', [TT[t].cost, ...UPC[t].slice(0, 2)]], ['Damage', S.map(s => s.dmg)], ['Attack speed', S.map(s => s.rate), ' s'], ['Range (tiles)', S.map(s => s.range)], [t === 'arrow' ? 'Single-target DPS' : 'Damage per sec', S.map(s => s.dps)]];
+  const rows = [['Gold to build / upgrade', [TT[t].cost, ...UPC[t].slice(0, 2)]], ['Damage', S.map(s => s.dmg)], ['Attack speed', S.map(s => s.rate), ' s'], ['Range (tiles)', S.map(s => reach(s.range))], [t === 'arrow' ? 'Single-target DPS' : 'Damage per sec', S.map(s => s.dps)]];
   if (t === 'arrow') rows.push(['Max DPS', S.map((s, i) => i === 2 ? s.dps * (1 + ARCHER_SECOND_ARROW) : s.dps)]);
   return `<section class="box"><h2>Levels 1–3 <small>${TT[t].name}</small></h2><div class="words"><img alt="" src="${img(t, 1)}"><div>${[1, 2, 3].map(l => `<p><b>Lv ${l}.</b> ${DESC[t][l]}</p>`).join('')}</div></div><div class="stats">${head('Lv 1', 'Lv 2', 'Lv 3')}${rows.map(row).join('')}</div></section>`;
 }
 function spec(t, k) {
   const sp = SPEC[t][k], S = [1, 2, 3].map(r => specStat(G, t, k, r));
   const volley = t === 'arrow' && k === 'b';
-  const rows = [['Gold (rank 1 / 2 / 3)', [sp.cost, rankCost(t, k, 2), rankCost(t, k, 3)]], ['Damage', S.map(s => s.dmg)], ['Attack speed', S.map(s => s.rate), ' s'], ['Range (tiles)', S.map(s => s.range)], [volley ? 'DPS with two targets' : 'Damage per sec', S.map(s => s.dps)]];
+  const rows = [['Gold (rank 1 / 2 / 3)', [sp.cost, rankCost(t, k, 2), rankCost(t, k, 3)]], ['Damage', S.map(s => s.dmg)], ['Attack speed', S.map(s => s.rate), ' s'], ['Range (tiles)', S.map(s => reach(s.range))], [volley ? 'DPS with two targets' : 'Damage per sec', S.map(s => s.dps)]];
   if (volley) rows.push(['Single-target DPS', S.map(s => s.dps / 2)]);
   const abs = (ABILITIES[t]?.[k] || []).map(a => `<div class="ab${a.reserve ? ' rsv' : ''}"><div><h3>${a.name}${a.reserve ? '<span class="rv">WAR COUNCIL</span>' : ''}</h3>
     <div class="chips"><span><i>●</i> ${a.gold.join(' / ')} gold</span>${a.cd ? `<span>${[].concat(a.cd).join(' / ')} s cooldown</span>` : ''}</div><p>${a.text}</p></div>

@@ -1,6 +1,7 @@
 // What the Battle Sandbox (mockups/battle-sandbox.html) shows: with a target throughout, a tower fires every
 // stats().rate, rounded up to one 1/30 s engine step. Every attack form, on the Millbrook Fields plate.
 import { describe, expect, it } from 'vitest';
+import { coverage } from '../src/engine/ai.ts';
 import { DT, tick } from '../src/engine/game.ts';
 import { makeGame } from '../src/engine/state.ts';
 import { buildTower, specialise, stats, upgradeTower } from '../src/engine/towers.ts';
@@ -14,7 +15,8 @@ const forms: [TowerType, string][] = (['arrow', 'cannon', 'frost', 'flame'] as T
 function gaps(type: TowerType, level: string) {
   const g = makeGame({ map: FIELDS, mode: 'play', wideRoad: true, seed: 1, difficulty: 'casual' });
   g.gold = 1e6;
-  const pad = g.spots.map((s, i) => [Math.hypot(s.x, s.z), i]).sort((a, b) => a[0] - b[0])[0][1];
+  // Pick a pad covering a long stretch of road so the cooldown is exercised even by short-range forms.
+  const pad = g.spots.map((s, i) => ({ i, score: coverage(g, s, 4) })).sort((a, b) => b.score - a.score)[0].i;
   const t = buildTower(g, type, pad, { instant: true })!;
   for (let k = 1; k < (Number(level) || 3); k++) upgradeTower(g, t);
   if (level === 'a' || level === 'b') { upgradeTower(g, t); upgradeTower(g, t); specialise(g, t, level); }
@@ -38,6 +40,6 @@ describe('shot timing', () => {
       expect(Math.min(...out), `${type} ${level}`).toBeGreaterThanOrEqual(rate - 1e-6);
       expect(Math.min(...out), `${type} ${level}`).toBeLessThanOrEqual(rate + DT + 1e-6);
     }
-    expect(measured).toBeGreaterThanOrEqual(12); // 14 of 20 today; the test would be empty if the road or waves changed
+    expect(measured).toBeGreaterThanOrEqual(12); // the test would be empty if the road or waves changed
   });
 });

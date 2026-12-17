@@ -1,6 +1,7 @@
 // The War Drum and the once-a-tick boost pass. Ported from main.js (drumStat, drumPass, Tower.drumTick).
 // drumPass also runs the War Council's timed effects (Last Stand's countdown, Arrow Slits, the Hunter's Mark,
 // Bleed, Frost Bite), because that is where 3.x runs them.
+import { rangeDist2 } from './math.ts';
 import { DRUM } from '../content/barracks.ts';
 import { hurt } from './enemies.ts';
 import { smoothPath } from './map.ts';
@@ -54,7 +55,7 @@ export function drumPass(g: Game, dt: number) {
     let h = 0, h2 = 0, rb = 0;
     for (const d of drums) { // the strongest drum in reach counts; Twin Drums adds half the second-strongest
       const s = d.ds as DrumStat, r = s.rad;
-      if ((d.x - t.x) ** 2 + (d.z - t.z) ** 2 <= r * r) { if (s.haste > h) { h2 = h; h = s.haste; } else h2 = Math.max(h2, s.haste); rb = Math.max(rb, s.rngB || 0); }
+      if (rangeDist2(d, t) <= r * r) { if (s.haste > h) { h2 = h; h = s.haste; } else h2 = Math.max(h2, s.haste); rb = Math.max(rb, s.rngB || 0); }
     }
     if (has(g, 'drum.twin')) h += h2 * 0.5;
     if (g.standT > 0) h = Math.max(h, 0.3); // Last Stand
@@ -63,7 +64,7 @@ export function drumPass(g: Game, dt: number) {
   const hexers = drums.filter(d => (d.ds as DrumStat).hex);
   for (const e of g.enemies) {
     let x = 0;
-    if (hexers.length && e.alive) for (const d of hexers) { const s = d.ds as DrumStat, r = s.rad; if ((d.x - e.x) ** 2 + (d.z - e.z) ** 2 <= r * r) x = Math.max(x, s.hex!); }
+    if (hexers.length && e.alive) for (const d of hexers) { const s = d.ds as DrumStat, r = s.rad; if (rangeDist2(d, e) <= r * r) x = Math.max(x, s.hex!); }
     e.hex = x;
   }
 }
@@ -72,7 +73,7 @@ export function drumPass(g: Game, dt: number) {
 export function drumTick(g: Game, t: Tower, dt: number) {
   if (g.state !== 'play') return;
   const s = t.ds as DrumStat, r2 = s.rad * s.rad;
-  const inR = (e: Game['enemies'][number]) => e.alive && !e.def.air && (e.x - t.x) ** 2 + (e.z - t.z) ** 2 <= r2;
+  const inR = (e: Game['enemies'][number]) => e.alive && !e.def.air && rangeDist2(e, t) <= r2;
   if (has(g, 'drum.thund')) {
     t.thT = (t.thT ?? 12) - dt;
     if (t.thT <= 0) {

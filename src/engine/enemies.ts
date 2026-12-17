@@ -156,7 +156,8 @@ export function reachCastle(g: Game, e: Enemy) {
   e.alive = false;
   if (g.state !== 'play') return;
   const dmg = Math.round(e.def.dmg * g.dmgMul);
-  g.hp = Math.max(0, g.hp - dmg); noteLeak(g, e, dmg); g.events.push({ t: 'gate', e, dmg });
+  const took = Math.min(g.hp, dmg); // the report counts only what the Keep had left, so the last hit doesn't overshoot
+  g.hp -= took; noteLeak(g, e, took); g.events.push({ t: 'gate', e, dmg });
   if (has(g, 'kingdom.stand') && !g.standUsed && g.hp > 0 && g.hp <= 25) { g.standUsed = true; g.standT = 10; g.events.push({ t: 'lastStand' }); }
   if (g.hp <= 0) { g.state = 'fallen'; g.events.push({ t: 'castleFalls' }); }
 }

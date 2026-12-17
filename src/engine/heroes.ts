@@ -2,7 +2,7 @@ import { findRoute, nearestGround, openGround } from './navigation.ts';
 import { ATK } from '../content/enemies.ts';
 import { HERO_ABILITIES as AB, HERO_BURN_DPS, HEROES, HERO_RECOVERY, HERO_REGEN, HERO_SPEED, HERO_SWING, type HeroAbility, type HeroKey } from '../content/heroes.ts';
 import { hurt, type Enemy } from './enemies.ts';
-import { lerpAngle, type Vec2 } from './math.ts';
+import { lerpAngle, rangeDist2, type Vec2 } from './math.ts';
 import { gx2w, gz2w, H, smoothPath, TILE, W, type Sample } from './map.ts';
 import { makeSoldier, respawnSoldier, type Soldier, type SoldierHost } from './soldiers.ts';
 import { groundY, type Game } from './state.ts';
@@ -31,7 +31,7 @@ export interface Hero {
 const RALLY = AB['rally-the-line'], SHIELD = AB['shield-wall'], GATE = AB['the-gate-holds'];
 const KINDLE = AB.kindle, WARD = AB['ashen-ward'], COAL = AB['undying-coal'];
 const dist2 = (a: Vec2, b: Vec2) => (a.x - b.x) ** 2 + (a.z - b.z) ** 2;
-const within = (a: Vec2, b: Vec2, r: number) => dist2(a, b) <= r * r;
+const within = (a: Vec2, b: Vec2, r: number) => rangeDist2(a, b) <= r * r;
 
 export function heroRoadSpot(g: Game, at: Vec2, reach: number): Sample | null {
   let best: Sample | null = null, distance = reach * reach;

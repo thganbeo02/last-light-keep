@@ -1,6 +1,7 @@
 // Attacking towers (Archer, Cannon, Frost, Tesla, Flame): stats, costs, building and upgrades, targeting and firing.
 // Ported from main.js (tStat, specStat, rankCost, upCost, sellRate, class Tower, buildHere, ringAct, sellTower).
 // The Barracks and War Drum share this tower record.
+import { rangeDist2 } from './math.ts';
 import { UNLOCKS } from '../content/campaign.ts';
 import { WIDE_FORMATION, WIDE_FORMATION_DAMAGE } from '../content/abilities.ts';
 import { HERO_ABILITIES } from '../content/heroes.ts';
@@ -205,17 +206,16 @@ export function cycleAim(t: Tower) { t.mode = MODES[(MODES.indexOf(t.mode) + 1) 
 
 // ---------------------------------------------------------------- targeting
 
-const flat2 = (t: { x: number; z: number }, e: Enemy) => (e.x - t.x) ** 2 + (e.z - t.z) ** 2;
 export const canHit = (t: Tower, e: Enemy) => e.alive && (TT[t.type].air || !e.def.air);
-export const inRange = (t: Tower, e: Enemy, r: number) => flat2(t, e) <= r * r;
+export const inRange = (t: Tower, e: Enemy, r: number) => rangeDist2(t, e) <= r * r;
 /** The Siege Mortar can't hit enemies inside its dead zone. */
-export const tooClose = (g: Game, t: Tower, e: Enemy) => { const md = mortarDead(g); return t.type === 'cannon' && t.spec === 'a' && flat2(t, e) < md * md; };
+export const tooClose = (g: Game, t: Tower, e: Enemy) => { const md = mortarDead(g); return t.type === 'cannon' && t.spec === 'a' && rangeDist2(t, e) < md * md; };
 
 export function findTarget(g: Game, t: Tower, r: number): Enemy | null {
   let best: Enemy | null = null, bd = -1; const r2 = r * r;
   for (const e of g.enemies) {
     if (!canHit(t, e) || tooClose(g, t, e)) continue;
-    const d2 = flat2(t, e); if (d2 > r2) continue;
+    const d2 = rangeDist2(t, e); if (d2 > r2) continue;
     const m = t.mode, score = m === 'close' ? -d2 : m === 'last' ? -e.d : m === 'strong' ? e.hp : e.d + (e.type === 'boss' ? 3 : 0);
     if (score > bd || best === null) { bd = score; best = e; }
   }
@@ -243,7 +243,7 @@ export function updateTower(g: Game, t: Tower, dt: number) {
     for (const o of g.enemies) { if (n >= 3 || !o.alive || o.def.air) continue; if (g.icePatches.some(p => p.tw === t && (o.x - p.x) ** 2 + (o.z - p.z) ** 2 < 1.6)) { freezeEnemy(g, o, 1.2, t); n++; } }
   }
   if (ab.ember && t.cd.ember <= 0) { // Wall of Fire: three fire patches along the road in range
-    const cand = g.map.samples.filter(p => (p.x - t.x) ** 2 + (p.z - t.z) ** 2 < st.range * st.range);
+    const cand = g.map.samples.filter(p => rangeDist2(p, t) < st.range * st.range);
     if (cand.length) { t.cd.ember = 6; const c = cand[int(rng, 0, cand.length - 1)]; for (let k = 0; k < 3; k++) { const q = pathAt(g.map.paths[c.path], c.d + k); g.firePatches.push({ x: q.x, z: q.z, t: 4, tick: 0, sourceTower: t }); } }
   }
   if (ab.flashover && t.cd.flashover <= 0) { // Flashover: fire leaps from a burning enemy to its nearest unburnt neighbour
@@ -300,7 +300,7 @@ export function updateTower(g: Game, t: Tower, dt: number) {
       for (const o of g.enemies) {
         if (!o.alive || o.def.air) continue;
         const dx = o.x - t.x, dz = o.z - t.z, dd = Math.hypot(dx, dz);
-        if (dd > st.range + 0.3 || (dx * dir.x + dz * dir.z) / (dd || 1) < cosA) continue;
+        if (!inRange(t, o, st.range + 0.3) || (dx * dir.x + dz * dir.z) / (dd || 1) < cosA) continue;
         hurt(g, o, st.dmg, 'phys', 0, t);
         if (o.alive && has(g, 'cannon.knock') && o.type !== 'boss' && o.type !== 'gruk') o.d = Math.max(0, o.d - 0.6);
       }
@@ -351,7 +351,7 @@ export function updateTower(g: Game, t: Tower, dt: number) {
     for (const o of g.enemies) {
       if (!o.alive || o.def.air) continue;
       const dx = o.x - t.x, dz = o.z - t.z, dd = Math.hypot(dx, dz);
-      if (dd > st.range + 0.3) continue;
+      if (!inRange(t, o, st.range + 0.3)) continue;
       if ((dx * fx + dz * fz) / (fl * (dd || 1)) > (has(g, 'flame.nozzle') ? 0.77 : 0.82) || o === e) { hurt(g, o, st.dmg, 'true', 0, t); o.burn = Math.max(o.burn, burnT); oil(o); }
     }
   }

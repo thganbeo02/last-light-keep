@@ -2,6 +2,7 @@
 // Ported from main.js (class Arrow, Cannonball, Bomblet, Shard, freezeEnemy, and the patch loops in updateGame).
 // Each projectile is a timer or a homing point, so its hit lands on the same tick as in 3.x; the renderer draws it
 // from the fields kept here (start, aim, progress).
+import { rangeDist2 } from './math.ts';
 import { centreDist2, hurt, formationPoint, type Enemy } from './enemies.ts';
 import { smoothPath } from './map.ts';
 import { next, range } from './rng.ts';
@@ -105,7 +106,7 @@ function step(g: Game, p: Projectile, dt: number): boolean {
   }
   if (p.k === 'boulder') { // Catapult Barrage: 60 and a .5 s stun to ground enemies within 1.1
     p.t += dt; if (p.t < p.T) return true;
-    for (const e of g.enemies) if (e.alive && !e.def.air && (e.x - p.aim.x) ** 2 + (e.z - p.aim.z) ** 2 < 1.2) { hurt(g, e, p.dmg, 'phys', 0, null, 'catapult'); if (e.alive) e.stun = Math.max(e.stun, 0.5); }
+    for (const e of g.enemies) if (e.alive && !e.def.air && rangeDist2(e, p.aim) < 1.2) { hurt(g, e, p.dmg, 'phys', 0, null, 'catapult'); if (e.alive) e.stun = Math.max(e.stun, 0.5); }
     g.events.push({ t: 'blast', at: p.aim, r: 1.1 });
     return false;
   }

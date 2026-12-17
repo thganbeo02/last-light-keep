@@ -55,7 +55,9 @@ describe('battle report', () => {
     const at = g.map.samples[40], e = spawnEnemy(g, 'runner', at.d, at.path);
     castSpell(g, 'nova', at);
     expect(g.report.spells.nova).toMatchObject({ casts: 1, hit: 1 });
-    castSpell(g, 'catapult', e);
+    // Keep the runner at the aim point after Nova expires and before the barrage lands.
+    e.def = { ...e.def, speed: 0 };
+    castSpell(g, 'catapult', { x: e.x, z: e.z });
     for (let i = 0; i < 120; i++) tick(g);
     const cat = g.report.spells.catapult;
     expect(cat.casts).toBe(1);

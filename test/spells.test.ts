@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MILITIA, SPELLS } from '../src/content/spells.ts';
 import { spawnEnemy, updateEnemy } from '../src/engine/enemies.ts';
+import { RANGE_ASPECT, reach } from '../src/engine/math.ts';
 import { updateProjectiles } from '../src/engine/projectiles.ts';
 import { updateSoldier } from '../src/engine/soldiers.ts';
 import { cantCast, castSpell, spellsFor, spellSpot, spellsTick } from '../src/engine/spells.ts';
@@ -66,6 +67,14 @@ describe('the spells', () => {
     expect(dealt / per).toBeCloseTo(Math.round(dealt / per)); // whole boulders
     expect(Math.round(dealt / per)).toBeGreaterThanOrEqual(1); expect(Math.round(dealt / per)).toBeLessThanOrEqual(5);
     expect(g.projs.length).toBe(0); expect(g.spellFx.length).toBe(0);
+  });
+  it('Nova follows the projected boundary on both axes', () => {
+    const g = game(), x = spawnEnemy(g, 'runner', 0), z = spawnEnemy(g, 'runner', 0);
+    const radius = reach(SPELLS.nova.r);
+    x.x = radius - .01; x.z = 0; z.x = 0; z.z = radius * RANGE_ASPECT + .01;
+    castSpell(g, 'nova', { x: 0, z: 0 });
+    expect(x.freeze).toBe(2.5);
+    expect(z.freeze).toBe(0);
   });
   it('Frost Nova freezes ground enemies within 2.5 for 2.5 s; bosses are slowed to half instead', () => {
     const g = game(), r = roadAt(g, 20);

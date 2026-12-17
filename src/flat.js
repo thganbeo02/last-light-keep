@@ -1,6 +1,7 @@
 // The battlefield, drawn straight down on a 2D canvas: Millbrook's painting, or a painted-style map for the others.
 // It only reads the engine's battle (G) and plays a few of its events; main.js passes the same world-to-screen
 // mapping it uses for taps, menus and the HUD, so they line up. See mockups/map-study.html for the look it comes from.
+import { RANGE_ASPECT, reach } from './engine/math.ts';
 import { W, H } from './engine/map.ts';
 import { ALDRIC_V2, aldricPoseV2 } from './aldric-battle.ts';
 import { ARCHER_CELL, ARCHER_BOARD, ARCHER_RELEASE, ARCHER_SCALE, ARCHER_WAIST, ARCHER_TIERS, archerCrewLayout, archerFrame, archerSlot, archerTier } from './archer-battle.ts';
@@ -561,8 +562,8 @@ export function makeFlat(after) {
       for (const p of G.firePatches) at(p.x, p.z, () => { ctx.globalAlpha = .55; ell(0, 0, 44, 30, '#ff6a1a'); ell(0, 0, 26, 16, '#ffc23a'); ctx.globalAlpha = 1; });
       for (const p of G.icePatches) at(p.x, p.z, () => { ctx.globalAlpha = .6; ell(0, 0, 48, 36, '#d4eefb', '#ffffff', 3); ctx.globalAlpha = 1; });
       for (const { x, z, r, color } of rings) at(x, z, () => {
-        ctx.globalAlpha = .16; ell(0, 0, r * S, r * S, color); ctx.globalAlpha = 1;
-        ctx.setLineDash([10, 8]); ell(0, 0, r * S, r * S, null, color, 3); ctx.setLineDash([]);
+        ctx.globalAlpha = .16; ell(0, 0, reach(r) * S, reach(r) * S * RANGE_ASPECT, color); ctx.globalAlpha = 1;
+        ctx.setLineDash([10, 8]); ell(0, 0, reach(r) * S, reach(r) * S * RANGE_ASPECT, null, color, 3); ctx.setLineDash([]);
       });
       if (selection) at(selection.x, selection.z, () => ell(0, 0, 33, 25, null, '#fff0ac', 3));
       // everything upright, sorted by depth; flyers last

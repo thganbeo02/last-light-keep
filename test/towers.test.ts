@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { RANGE_ASPECT as A, RANGE_WIDEN as W } from '../src/engine/math.ts';
 import { SK_STAT } from '../src/content/skills.ts';
 import { TT, UPC } from '../src/content/towers.ts';
 import { spawnEnemy, type Enemy } from '../src/engine/enemies.ts';
@@ -80,6 +81,21 @@ describe('targeting', () => {
     const s = g.map.samples.reduce((a, b) => ((b.x - t.x) ** 2 + (b.z - t.z) ** 2 < (a.x - t.x) ** 2 + (a.z - t.z) ** 2 ? b : a));
     const e = spawnEnemy(g, type, s.d, s.path); e.hp = hp; return e;
   };
+  it('flattens ranges to 0.65 without changing the ground they cover', () => {
+    expect(A).toBe(0.65);
+    expect(W * W * A).toBeCloseTo(0.75, 12); // the area of the old 0.75 ellipse with the same range number
+  });
+  it('matches the horizontal, vertical and diagonal edges of the projected ring', () => {
+    // a range of 4 reaches 4 × W to the sides and 4 × W × A up and down
+    const { g, t } = setup(), e = spawnEnemy(g, 'runner', 0);
+    for (const [ux, uz] of [[1, 0], [0, -1], [-Math.SQRT1_2, Math.SQRT1_2]]) {
+      const dx = ux * 4 * W, dz = uz * 4 * W * A;
+      e.x = t.x + dx * 0.9999; e.z = t.z + dz * 0.9999;
+      expect(findTarget(g, t, 4)).toBe(e);
+      e.x = t.x + dx * 1.0001; e.z = t.z + dz * 1.0001;
+      expect(findTarget(g, t, 4)).toBeNull();
+    }
+  });
   it('first = furthest along (bosses count 3 more), last, strongest and closest', () => {
     const { g, t } = setup(), a = near(g, t, 'runner', 10), b = near(g, t, 'runner', 50);
     a.d += 1; b.d -= 1;
@@ -96,6 +112,11 @@ describe('targeting', () => {
     const g = game(), c = buildTower(g, 'cannon', 0, { instant: true })!; upgradeTower(g, c); upgradeTower(g, c); specialise(g, c, 'a');
     const e = spawnEnemy(g, 'soldier', 5); e.x = c.x + 1; e.z = c.z;
     expect(findTarget(g, c, 99)).toBeNull();
+    e.x = c.x; e.z = c.z + mortarDead(g) * W * A * 0.99;
+    expect(findTarget(g, c, 99)).toBeNull();
+    e.z = c.z + mortarDead(g) * W * A * 1.01;
+    expect(findTarget(g, c, 99)).toBe(e);
+    e.z = c.z;
     e.x = c.x + 4; expect(findTarget(g, c, 99)).toBe(e);
   });
 });

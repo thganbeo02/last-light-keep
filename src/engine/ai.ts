@@ -1,6 +1,7 @@
 // The AI player behind Watch mode, and the simulator's player. Ported from main.js (WANT, computeKS, covDyn,
 // coverage, bestSpot, drumSpot, drumValue, aiThink, and the Watch mode opening in resetGame).
 // Every .7 s it scores each build and upgrade as road covered × damage × need ÷ cost and buys the best it can afford.
+import { rangeDist2 } from './math.ts';
 import { WANT } from '../content/ai.ts';
 import { ED } from '../content/enemies.ts';
 import { DTYPE, SPEC, TT } from '../content/towers.ts';
@@ -38,20 +39,20 @@ export function coverage(g: Game, s: Spot, r: number): number {
   let m = covCache.get(s); if (!m) covCache.set(s, m = new Map());
   const k = r.toFixed(1), hit = m.get(k); if (hit !== undefined) return hit;
   let c = 0; const r2 = r * r;
-  for (const p of g.map.samples) { const dx = p.x - s.x, dz = p.z - s.z; if (dx * dx + dz * dz < r2) c += p.w; }
+  for (const p of g.map.samples) { if (rangeDist2(p, s) <= r2) c += p.w; }
   m.set(k, c); return c;
 }
 
 /** How many towers already cover each road sample. */
 function computeKS(g: Game): Float32Array {
   const ks = new Float32Array(g.map.samples.length);
-  for (const t of g.towers) { const r2 = stats(g, t).range ** 2; g.map.samples.forEach((p, i) => { if ((p.x - t.x) ** 2 + (p.z - t.z) ** 2 < r2) ks[i]++; }); }
+  for (const t of g.towers) { const r2 = stats(g, t).range ** 2; g.map.samples.forEach((p, i) => { if (rangeDist2(p, t) <= r2) ks[i]++; }); }
   return ks;
 }
 /** Coverage that counts road already covered by other towers for less. */
 function covDyn(g: Game, ks: Float32Array, s: { x: number; z: number }, r: number) {
   let c = 0; const r2 = r * r;
-  for (let i = 0; i < g.map.samples.length; i++) { const p = g.map.samples[i], dx = p.x - s.x, dz = p.z - s.z; if (dx * dx + dz * dz < r2) c += p.w / (1 + 0.5 * ks[i]); }
+  for (let i = 0; i < g.map.samples.length; i++) { const p = g.map.samples[i]; if (rangeDist2(p, s) <= r2) c += p.w / (1 + 0.5 * ks[i]); }
   return c;
 }
 
@@ -71,7 +72,7 @@ function bestSpot(g: Game, ks: Float32Array, type: TowerType, r: number) {
 function drumValue(g: Game, x: number, z: number, s: FormStat) {
   let v = 0;
   for (const t of g.towers) {
-    if (t.type === 'drum' || t.type === 'barracks' || (t.x - x) ** 2 + (t.z - z) ** 2 > s.range * s.range) continue;
+    if (t.type === 'drum' || t.type === 'barracks' || rangeDist2(t, { x, z }) > s.range * s.range) continue;
     const st = stats(g, t), base = coverage(g, g.spots[t.plot], st.range) * st.dps;
     v += base * Math.max(0, (s.haste! - (t.haste || 0)) + (s.rngB || 0) * 0.6 + (s.hex || 0));
   }
@@ -158,7 +159,7 @@ export function makeWatchGame(o: Omit<GameOptions, 'mode'>): Game {
   }
   g.gold = 90 + g.def.gold - 250;
   startWave(g);
-  const covered = g.map.samples.filter(p => g.towers.some(t => Math.hypot(t.x - p.x, t.z - p.z) < stats(g, t).range - 0.5));
+  const covered = g.map.samples.filter(p => g.towers.some(t => Math.sqrt(rangeDist2(t, p)) < stats(g, t).range - 0.5));
   const pre = Math.min(g.spawnQ.length, 7);
   for (let i = 0; i < pre; i++) {
     const s = g.spawnQ.shift()!, c = covered.length ? covered[int(g.rng, 0, covered.length - 1)] : g.map.samples[int(g.rng, 8, 60)];

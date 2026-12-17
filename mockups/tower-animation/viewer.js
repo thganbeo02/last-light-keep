@@ -1,3 +1,4 @@
+import { RANGE_ASPECT, reach } from '../../src/engine/math.ts';
 import { ENEMY_WALKS } from '../../src/enemy-walks.js';
 import { ENEMY_CY } from '../../src/content/enemy-dims.ts';
 import { MUZZLE_Y } from '../../src/content/tower-dims.ts';
@@ -97,8 +98,8 @@ function rig(tower) {
 const tileOf = r => 40 * r.u;
 function updateReadout() {
   if (!selected) return;
-  const r = rig(selected), d = Math.hypot(target.dx, target.dz);
-  $('readout').textContent = `${target.dx.toFixed(1)} right, ${target.dz.toFixed(1)} down · distance ${d.toFixed(1)} tiles · range ${r.range} · ${d <= r.range ? 'in range' : 'out of range'}` +
+  const r = rig(selected), d = Math.hypot(target.dx, target.dz / RANGE_ASPECT);
+  $('readout').textContent = `${target.dx.toFixed(1)} right, ${target.dz.toFixed(1)} down · ground distance ${d.toFixed(1)} tiles · range ${reach(r.range).toFixed(1)} · ${d <= reach(r.range) ? 'in range' : 'out of range'}` +
     (shot ? ` · flies ${shot.T.toFixed(2)} s` : '');
 }
 function launch() {
@@ -128,7 +129,7 @@ function drawFx() {
   if (!selected) return;
   const r = rig(selected), T = tileOf(r), [fx0, fy0] = r.foot;
   if ($('ring').checked) {
-    fx.save(); fx.globalAlpha = .16; fx.fillStyle = RING[r.type]; fx.beginPath(); fx.arc(fx0, fy0, r.range * T, 0, 7); fx.fill();
+    fx.save(); fx.globalAlpha = .16; fx.fillStyle = RING[r.type]; fx.beginPath(); fx.ellipse(fx0, fy0, reach(r.range) * T, reach(r.range) * T * RANGE_ASPECT, 0, 0, 7); fx.fill();
     fx.globalAlpha = 1; fx.setLineDash([10 * r.u / 2, 8 * r.u / 2]); fx.strokeStyle = RING[r.type]; fx.lineWidth = 3 * r.u / 2; fx.stroke(); fx.restore();
   }
   const walk = ENEMY_WALKS[target.kind], image = enemyImages[target.kind];
@@ -147,7 +148,7 @@ function drawFx() {
   const t = (now - shot.t0) / 1000, q = Math.min(1, t / shot.T), u = r.u;
   if (r.cone) { // Scattergun: an instant 70° cone, no projectile
     const [mx, my] = r.from; fx.save(); fx.globalAlpha = Math.max(0, 1 - t / .2) * .5; fx.fillStyle = '#ffd27a';
-    fx.beginPath(); fx.moveTo(mx, my); fx.arc(mx, my, r.range * T, -.61, .61); fx.fill(); fx.restore();
+    fx.beginPath(); fx.moveTo(mx, my); fx.ellipse(mx, my, reach(r.range) * T, reach(r.range) * T * RANGE_ASPECT, 0, -.61, .61); fx.fill(); fx.restore();
     if (t > .2) shot = null;
     return;
   }
@@ -320,7 +321,7 @@ $('fx').addEventListener('click', e => {
   const b = e.target.getBoundingClientRect(), r = rig(selected), T = tileOf(r);
   place(((e.clientX - b.left) * FX_W / b.width - r.foot[0]) / T, ((e.clientY - b.top) * size / b.height - r.foot[1]) / T);
 });
-document.querySelectorAll('[data-near]').forEach(b => b.addEventListener('click', () => place(rig(selected).range * Number(b.dataset.near), .4)));
+document.querySelectorAll('[data-near]').forEach(b => b.addEventListener('click', () => place(reach(rig(selected).range) * Number(b.dataset.near), .4)));
 play.addEventListener('click', () => pending ? pause() : start(false));
 fire.addEventListener('click', () => start(true));
 scrub.addEventListener('input', () => atFrame(Number(scrub.value)));

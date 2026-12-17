@@ -8,7 +8,7 @@ import { ATK } from '../content/enemies.ts';
 import { hurt, type Enemy } from './enemies.ts';
 import { bannerHaste, heroBlocks, heroFell, protectSoldier } from './heroes.ts';
 import { isMilitia, noteHold, noteSoldierHurt } from './report.ts';
-import { lerpAngle } from './math.ts';
+import { lerpAngle, rangeDist2 } from './math.ts';
 import { W, H } from './map.ts';
 import { int, next, range } from './rng.ts';
 import { fireArrow } from './projectiles.ts';
@@ -57,12 +57,15 @@ export const barrAsStat = (b: BarrStat): Stat & { hp: number } => ({ dmg: b.dmg,
 
 /** Within a War Drum's radius (optionally only War Horn 'a' or Hex Totem 'b' drums). */
 export const inDrum = (g: Game, p: { x: number; z: number }, spec?: SpecKey) =>
-  g.towers.some(t => t.type === 'drum' && t.ds && (!spec || t.spec === spec) && (t.x - p.x) ** 2 + (t.z - p.z) ** 2 <= t.ds.rad * t.ds.rad);
+  g.towers.some(t => t.type === 'drum' && t.ds && (!spec || t.spec === spec) && rangeDist2(t, p) <= t.ds.rad * t.ds.rad);
+
+const ROAD_RALLY = 3.3;
+export const rallyRadius = (t: Tower) => t.spec === 'b' ? 3.6 : ROAD_RALLY;
 
 /** A new Barracks rallies on the road sample nearest to it. */
 export function defaultRally(g: Game, t: { x: number; z: number }): Rally {
   let best = null, bd = 1e9;
-  for (const s of g.map.samples) { const d = (s.x - t.x) ** 2 + (s.z - t.z) ** 2; if (d < bd && (!g.navigation || openGround(g.navigation, s))) { bd = d; best = s; } }
+  for (const s of g.map.samples) { const d = rangeDist2(s, t); if (d < bd && (!g.navigation || openGround(g.navigation, s))) { bd = d; best = s; } }
   return best ? { x: best.x, z: best.z } : { x: t.x, z: t.z };
 }
 
@@ -72,8 +75,8 @@ export function defaultRally(g: Game, t: { x: number; z: number }): Rally {
  */
 export function rallyPick(g: Game, t: Tower, x: number, z: number): Rally | null {
   let best: Rally | null = null, bd = t.spec === 'b' ? 0.64 : 2.25;
-  for (const s of g.map.samples) { const d = (s.x - x) ** 2 + (s.z - z) ** 2; if (d < bd && (s.x - t.x) ** 2 + (s.z - t.z) ** 2 < 3.3 * 3.3) { bd = d; best = { x: s.x, z: s.z }; } }
-  if (!best && t.spec === 'b' && (x - t.x) ** 2 + (z - t.z) ** 2 < 3.6 * 3.6) {
+  for (const s of g.map.samples) { const d = (s.x - x) ** 2 + (s.z - z) ** 2; if (d < bd && rangeDist2(s, t) <= ROAD_RALLY ** 2) { bd = d; best = { x: s.x, z: s.z }; } }
+  if (!best && t.spec === 'b' && rangeDist2({ x, z }, t) <= rallyRadius(t) ** 2) {
     const gx = Math.floor(x + W / 2), gz = Math.floor(z + H / 2);
     const ok = gx >= 0 && gz >= 0 && gx < W && gz < H && ![2, 3, 4].includes(g.map.tiles[gz * W + gx]) && groundY(g, x, z) <= 2.1;
     if (ok) best = { x, z, over: true };
@@ -189,11 +192,11 @@ export function updateSoldier(g: Game, s: Soldier, dt: number) {
   if (s.cheer > 0) s.cheer -= dt;
   if (s.type === 'ranger' && has(g, 'barracks.hawk')) { // Hawk: every second, 6 damage to a flyer within 4
     s.hawkT -= dt;
-    if (s.hawkT <= 0) { s.hawkT = 1; const f = g.enemies.find(o => o.alive && o.def.air && (o.x - s.x) ** 2 + (o.z - s.z) ** 2 < 16); if (f) hurt(g, f, 6, 'phys', 0, null, s); }
+    if (s.hawkT <= 0) { s.hawkT = 1; const f = g.enemies.find(o => o.alive && o.def.air && rangeDist2(o, s) < 16); if (f) hurt(g, f, 6, 'phys', 0, null, s); }
   }
   if (s.extra && (!s.extra.alive || s.extra.blocker !== s)) s.extra = null;
   const ow = !!(r.over && st.ranged);
-  const inR = (e: Enemy, pad: number) => (e.shooting && e.shooting.alive && e.shooting.host === s.host) || (e.x - r.x) ** 2 + (e.z - r.z) ** 2 < (st.rad + pad) ** 2;
+  const inR = (e: Enemy, pad: number) => (e.shooting && e.shooting.alive && e.shooting.host === s.host) || rangeDist2(e, r) <= (st.rad + pad) ** 2;
   if (s.target && (!s.target.alive || !inR(s.target, 0.8))) { if (s.target.blocker === s) s.target.blocker = null; s.target = null; }
   if (!s.target && s.extra) { s.target = s.extra; s.extra = null; } // the second enemy it was holding becomes its main fight
   const takenBy = (e: Enemy) => g.soldiers.some(o => o !== s && o.alive && o.target === e);
@@ -215,7 +218,7 @@ export function updateSoldier(g: Game, s: Soldier, dt: number) {
   if (e) {
     const dx = e.x - s.x, dz = e.z - s.z, d = Math.hypot(dx, dz);
     if (st.ranged && (ow || e.def.air || d > 1)) { // Rangers shoot from their slot
-      goal = slot(s); face(s, dx, dz); s.aiming = d < st.ranged + 0.5;
+      goal = slot(s); face(s, dx, dz); s.aiming = rangeDist2(e, s) < (st.ranged + 0.5) ** 2;
       s.cd -= attackDt; hasted();
       if (s.cd <= 0 && s.aiming) { s.cd = st.rate; fireArrow(g, { x: s.x, y: s.y + 1.1, z: s.z }, e, st.dmg * (has(g, 'drum.rally') && inDrum(g, s, 'a') ? 1.2 : 1), false, { pierce2: has(g, 'barracks.broad') }, undefined, 'type' in s.host ? s.host as Tower : undefined); }
     } else if (d > 0.85) { goal = fanSpot(g, s, e); face(s, dx, dz); }

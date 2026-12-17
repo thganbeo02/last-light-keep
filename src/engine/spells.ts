@@ -1,3 +1,4 @@
+import { RANGE_ASPECT, RANGE_WIDEN, rangeDist2 } from './math.ts';
 import { openGround } from './navigation.ts';
 // Spells: Militia Call and Catapult Barrage (from 1-3), Frost Nova (from 3-1). Ported from main.js (spellsFor,
 // pickSpell's checks, spellSpot, castSpell, spellsTick, class Boulder).
@@ -46,7 +47,7 @@ export function castSpell(g: Game, k: SpellKey, q: { x: number; z: number }): bo
     g.spellFx.push({ kind: 'cat', q, t: 0, fired: false });
   } else { // Frost Nova: freeze ground enemies in reach; bosses are slowed instead
     for (const e of g.enemies) {
-      if (!e.alive || e.def.air || (e.x - q.x) ** 2 + (e.z - q.z) ** 2 > S.r * S.r) continue;
+      if (!e.alive || e.def.air || rangeDist2(e, q) > S.r * S.r) continue;
       line.hit++;
       if (e.type === 'boss' || e.type === 'gruk') { e.slowF = Math.min(e.slow > 0 ? e.slowF : 1, 0.5); e.slow = Math.max(e.slow, 2.5); }
       else freezeEnemy(g, e, 2.5, null);
@@ -65,8 +66,8 @@ export function spellsTick(g: Game, dt: number) {
     if (!f.fired && f.t >= 2) {
       f.fired = true;
       const P = g.map.paths[0], c = smoothPath(P, P.len - 0.4);
-      for (let i = 0; i < 5; i++) { // five boulders anywhere in a 1.7 circle, each a little later than the last
-        const a = range(g.rng, 0, 6.28), r = Math.sqrt(next(g.rng)) * 1.7, to = { x: f.q.x + Math.cos(a) * r, y: 0, z: f.q.z + Math.sin(a) * r };
+      for (let i = 0; i < 5; i++) { // five boulders anywhere in a 1.7-tile ellipse, each a little later than the last
+        const a = range(g.rng, 0, 6.28), r = Math.sqrt(next(g.rng)) * 1.7, to = { x: f.q.x + Math.cos(a) * r * RANGE_WIDEN, y: 0, z: f.q.z + Math.sin(a) * r * RANGE_WIDEN * RANGE_ASPECT };
         to.y = groundY(g, to.x, to.z) + 0.2;
         g.projs.push({ k: 'boulder', s: { x: c.x + range(g.rng, -1, 1), y: 0.92 + 3, z: c.z + range(g.rng, -1, 1) }, aim: to, dmg: 60, T: 1 + i * 0.06, t: 0 });
       }
