@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-17 — Orc Spearman portrait (0.6)
+
+- Replaced the old static Spearman with frame 3 of the current march in the briefing, Almanac, wave cards and Workshop. Battle timing is unchanged.
+- Verified the portrait in the single-file build, 228 tests, typecheck and diff checks.
+
 ## 2026-12-17 — 0.6 · A Fresh Coat of Paint
 
 - Prepared the Millbrook Fields playtest, including the new dialogue, towers, navigation, lesson cues, Archer upgrades, 65% ground ranges and battle results. Ignored Vite’s temporary config module so clean builds display their commit without a false local-change marker. No artifact deployment.
