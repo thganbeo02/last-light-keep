@@ -5,6 +5,22 @@ import chibiAttackSheetUrl from '../src/art/battle/aldric-v2-attack.webp';
 import { ALDRIC_V2, ALDRIC_ART, ALDRIC_ATTACK, ALDRIC_HIT, ALDRIC_IDLE, ALDRIC_RUN, aldricPoseV2, aldricPose } from '../src/aldric-battle.ts';
 import { HERO_SWING, HERO_SPEED } from '../src/content/heroes.ts';
 import { ENEMY_WALKS } from '../src/enemy-walks.js';
+import thornwolfUrl from './art/thornwolf/sprint.webp';
+import thornwolfGif from './art/thornwolf/sprint.gif';
+import briarPupUrl from './art/briar-pup/sprint.webp';
+import briarPupGif from './art/briar-pup/sprint.gif';
+import emergenceUrl from './art/briar-bud/emergence.webp';
+import emergenceV2Url from './art/briar-bud/emergence-v2.webp';
+import budUrl from './art/briar-bud/glow.webp';
+import budGif from './art/briar-bud/glow.gif';
+import { setupHatch } from './briar-hatch.js';
+import laneUrl from '../src/art/battle/millbrook-lane.webp';
+import crawlerUrl from './art/briar-crawler/slam.webp';
+import crawlerGif from './art/briar-crawler/slam.gif';
+import pounceUrl from './art/thornwolf/pounce.webp';
+import pounceGif from './art/thornwolf/pounce.gif';
+import briarQueenUrl from './art/briar-queen/awakening.webp';
+import briarQueenV2Url from './art/briar-queen/awakening-v2.webp';
 
 const milliseconds = seconds => Math.round(seconds * 1000);
 const frameStarts = (frames, frameTime) => Array.from({ length: frames }, (_, frame) => milliseconds(frame * frameTime));
@@ -69,22 +85,35 @@ const chibiHit = {
   note: 'Drawn in code from the ready cel, so it needs no extra art: a short recoil and a white flash that fades in 76 ms.',
 };
 
-const versionButtons = document.querySelectorAll('[data-select-aldric]');
-const versionGroups = document.querySelectorAll('[data-aldric-version]');
-for (const button of versionButtons) {
-  button.addEventListener('click', () => {
-    const version = button.dataset.selectAldric;
-    for (const option of versionButtons) {
-      option.setAttribute('aria-pressed', String(option === button));
-    }
-    for (const group of versionGroups) {
-      const hide = group.dataset.aldricVersion !== version;
-      if (!group.hidden && hide) {
-        group.dispatchEvent(new Event('pause-sprite'));
+for (const picker of document.querySelectorAll('.sprite-version-picker')) {
+  const buttons = picker.querySelectorAll('button[aria-controls]');
+  function selectVersion(selected) {
+    for (const button of buttons) {
+      const active = button === selected;
+      button.setAttribute('aria-pressed', String(active));
+      for (const id of button.getAttribute('aria-controls').split(' ')) {
+        const panel = document.getElementById(id);
+        if (!active && !panel.hidden) panel.dispatchEvent(new Event('pause-sprite'));
+        panel.hidden = !active;
       }
-      group.hidden = hide;
     }
-  });
+  }
+  for (const button of buttons) {
+    button.addEventListener('click', () => selectVersion(button));
+  }
+  // Older bookmarks can point directly to an image or clip in the hidden version.
+  function revealTarget() {
+    const target = document.querySelector(':target');
+    if (!target) return;
+    for (const button of buttons) {
+      if (button.getAttribute('aria-controls').split(' ').some(id => document.getElementById(id).contains(target))) {
+        selectVersion(button);
+        target.scrollIntoView();
+      }
+    }
+  }
+  window.addEventListener('hashchange', revealTarget);
+  window.addEventListener('load', revealTarget);
 }
 
 const flash = document.createElement('canvas'); // scratch canvas for code-made white flashes
@@ -116,6 +145,10 @@ function addClip(container, unitId, name, atlas, art, clip) {
   const card = document.createElement('article');
   card.id = clipId;
   card.className = 'card sprite-clip';
+  card.tabIndex = 0;
+  card.addEventListener('click', event => {
+    if (!event.target.closest('button, a')) card.focus({ preventScroll: true });
+  });
   card.setAttribute('aria-labelledby', `${clipId}-label`);
   card.innerHTML = `
     <div class="sprite-preview">
@@ -270,16 +303,63 @@ function addClip(container, unitId, name, atlas, art, clip) {
 const goblin = ENEMY_WALKS.runner;
 const orc = ENEMY_WALKS.soldier;
 const ogre = ENEMY_WALKS.brute;
+const shaman = ENEMY_WALKS.shaman;
 loadUnit('aldric', 'Aldric Vane', { ...ALDRIC_ART, url: aldricUrl, columns: 8 }, aldricClips);
 loadUnit('aldric', 'Aldric Vane', { url: chibiSheetUrl, ...ALDRIC_V2.idle }, [chibiIdle]);
 loadUnit('aldric', 'Aldric Vane', { url: chibiAttackSheetUrl, ...ALDRIC_V2.attack }, [chibiAttack, chibiHit]);
 loadUnit('aldric', 'Aldric Vane', { url: chibiRunSheetUrl, ...ALDRIC_V2.run }, [chibiRun]);
-loadUnit('goblin', 'Goblin Raider', goblin, [loop('Sprint', 'sprint', goblin.frames, goblin.frameTime)]);
-loadUnit('orc', 'Orc Spearman', orc, [loop('March', 'march', orc.frames, orc.frameTime)]);
-loadUnit('ogre', 'Ogre Brute', ogre, [loop('Walk', 'walk', ogre.frames, ogre.frameTime)]);
-
-const shaman = ENEMY_WALKS.shaman;
-loadUnit('shaman', 'Goblin Shaman', shaman, [{
-  ...loop('Walk', 'walk', shaman.frames, shaman.frameTime),
-  gifUrl: '../docs/art/shaman-walk-11-transparent.gif',
-}]);
+Promise.all([
+  setupHatch(document.getElementById('briar-hatch'), [laneUrl, budUrl, crawlerUrl, emergenceUrl, emergenceV2Url]),
+  loadUnit('briar-bud', 'Briar Bud', { url: budUrl, width: 192, height: 192, columns: 8 }, [{
+    id: 'glow', label: 'Incubation · Golden glow', row: 0, loop: false,
+    starts: frameStarts(32, .12), duration: 4000, gifUrl: budGif,
+    note: 'The glow spreads up the seams and pulses faster as the bud approaches hatching.',
+  }]),
+  loadUnit('briar-crawler', 'Briar Crawler', { url: crawlerUrl, width: 320, height: 180, columns: 4 }, [{
+    id: 'slam', label: 'Attack · Crushing slam', row: 0, loop: false,
+    starts: [0, 40, 80, 130, 180, 260, 300, 330, 380, 470, 530, 590], duration: 650, gifUrl: crawlerGif,
+    note: 'Both claws land on frame 8 at 330 ms. The Crawler returns to its ready pose at 590 ms.',
+  }]),
+  loadUnit('briar-queen', 'Briar Queen', { url: briarQueenV2Url, width: 224, height: 288, columns: 8, baseline: 260 }, [{
+    id: 'awakening-v2', label: 'V2 · Awakening', row: 0, targetId: 'briar-queen-v2-clips', loop: false,
+    // Selected poses from the 25 fps battlefield animation, held until the next pose.
+    starts: [0, 8, 16, 24, 28, 33, 38, 43, 48, 51, 52, 54, 56, 58, 61, 65, 70, 74, 75, 79, 83, 90, 103, 116].map(frame => frame * 40),
+    duration: 5000,
+    note: 'The mask cracks on frame 7, the jaws open on frame 14 and the eye wakes on frame 19. The battlefield GIF adds the petal burst and shockwave.',
+  }]),
+  loadUnit('briar-queen', 'Briar Queen', { url: briarQueenUrl, width: 320, height: 256, columns: 8, baseline: 200 }, [{
+    id: 'awakening', label: 'V1 · Awakening', row: 0, targetId: 'briar-queen-v1-clips', loop: false,
+    starts: [0, 260, 560, 840, 1030, 1150, 1230, 1370, 1490, 1570, 1630, 1700,
+      1780, 1870, 2000, 2200, 2400, 2510, 2590, 2790, 2910, 3000, 3130, 3440],
+    duration: 4000,
+    note: 'The mask cracks on frame 7. The outer jaws open on frame 13, the eye wakes on frame 18 and the inner jaws snap forward on frame 22.',
+  }]),
+  loadUnit('briar-pup', 'Briar Pup', { url: briarPupUrl, width: 256, height: 144, columns: 8 }, [{
+    ...loop('Sprint · Workshop preview', 'sprint', 8, .1),
+    gifUrl: briarPupGif,
+    note: 'One stride from frames 18–25 of the original GIF.',
+  }]),
+  loadUnit('thornwolf', 'Thornwolf', { url: thornwolfUrl, width: 256, height: 144, columns: 7 }, [{
+    ...loop('Sprint · Workshop preview', 'sprint', 7, .1),
+    gifUrl: thornwolfGif,
+    note: 'One stride from frames 17–23 of the original GIF. Use ← and → to inspect the paw positions.',
+  }]),
+  loadUnit('thornwolf', 'Thornwolf', { url: pounceUrl, width: 256, height: 144, columns: 9 }, [{
+    id: 'pounce', label: 'Pounce · Attack', row: 0, targetId: 'thornwolf-attack',
+    starts: [0, 130, 250, 300, 350, 420, 540, 620, 710], duration: 800, loop: true,
+    gifUrl: pounceGif,
+    note: 'The jaws open on frame 5 and snap shut on frame 6 at 420 ms. Use ← and → to inspect the landing.',
+  }]),
+  loadUnit('goblin', 'Goblin Raider', goblin, [loop('Sprint', 'sprint', goblin.frames, goblin.frameTime)]),
+  loadUnit('orc', 'Orc Spearman', orc, [loop('March', 'march', orc.frames, orc.frameTime)]),
+  loadUnit('ogre', 'Ogre Brute', ogre, [loop('Walk', 'walk', ogre.frames, ogre.frameTime)]),
+  loadUnit('shaman', 'Goblin Shaman', shaman, [{
+    ...loop('Walk', 'walk', shaman.frames, shaman.frameTime),
+    gifUrl: '../docs/art/shaman-walk-11-transparent.gif',
+    note: '← and → step one frame at a time, including between frames 11 and 1.',
+  }]),
+]).then(() => {
+  // The atlas images decode independently and move the section below them.
+  const target = document.querySelector('.sprite-unit:target, .sprite-clip:target');
+  if (target && document.activeElement === document.body) target.scrollIntoView();
+});

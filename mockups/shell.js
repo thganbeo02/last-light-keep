@@ -26,9 +26,25 @@ if (here) {
 
 // ---- shortcuts, the same on every preview page: Space plays and pauses, ← → step frames, F fires once, ? lists them.
 // A page opts in by having the controls: #play (or #pause, or [data-play]), #scrub or Previous/Next frame buttons, and #fire. Missing ones are skipped and left off the sheet.
+function activeClip() {
+  const focused = document.activeElement.closest('.sprite-clip');
+  const target = document.querySelector('.sprite-unit:target .sprite-clip');
+  let best, height = 0;
+  for (const clip of document.querySelectorAll('.sprite-clip')) {
+    const rect = clip.getBoundingClientRect();
+    const visible = Math.min(innerHeight, rect.bottom) - Math.max(0, rect.top);
+    if (visible <= 0) continue;
+    if (clip === focused) return clip;
+    if (clip === target || (best !== target && visible > height)) {
+      best = clip;
+      height = visible;
+    }
+  }
+  return best;
+}
 const find = {
-  play: () => document.querySelector('#play, #pause, [data-play]'),
-  step: () => document.getElementById('scrub') ?? document.querySelector('[aria-label="Next frame"]'),
+  play: () => activeClip()?.querySelector('[data-play]') ?? document.querySelector('#play, #pause, [data-play]'),
+  step: () => activeClip()?.querySelector('[data-next]') ?? document.getElementById('scrub') ?? document.querySelector('[aria-label="Next frame"]'),
   fire: () => document.getElementById('fire'),
 };
 const rows = [
@@ -37,6 +53,7 @@ const rows = [
 const sheet = Object.assign(document.createElement('dialog'), { className: 'ws-keys' });
 sheet.setAttribute('aria-label', 'Keyboard shortcuts');
 addEventListener('keydown', ev => {
+  if (sheet.open && ev.key !== '?') return;
   if (ev.metaKey || ev.ctrlKey || ev.altKey || ev.target.closest?.('input:not([type=range]), textarea, select, [contenteditable]')) return;
   const key = ev.key.toLowerCase();
   if (key === '?') {
@@ -49,7 +66,12 @@ addEventListener('keydown', ev => {
   const act = key === ' ' ? 'play' : key === 'f' ? 'fire' : key === 'arrowleft' || key === 'arrowright' ? 'step' : null;
   const el = act && find[act]();
   if (!el || el.disabled) return;
-  if (act === 'step' && el.type !== 'range') (document.querySelector(`[aria-label="${key === 'arrowright' ? 'Next' : 'Previous'} frame"]`) ?? el).click();
+  if (act === 'step' && el.hasAttribute('data-next')) {
+    const clip = el.closest('.sprite-clip');
+    clip.querySelector(key === 'arrowright' ? '[data-next]' : '[data-prev]').click();
+    clip.focus({ preventScroll: true });
+  }
+  else if (act === 'step' && el.type !== 'range') (document.querySelector(`[aria-label="${key === 'arrowright' ? 'Next' : 'Previous'} frame"]`) ?? el).click();
   else if (act === 'step') {
     if (ev.target === el) return; // the slider already steps itself
     el.value = Number(el.value) + (key === 'arrowright' ? 1 : -1);

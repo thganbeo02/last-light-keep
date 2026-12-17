@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-17 — Thornwolf and Briar previews
+
+- Added sprint, attack, hatching and awakening studies with focused keyboard playback. These creatures remain Workshop previews.
+- Chrome loaded 11 clips, stepped the pounce and switched both hatching and Queen variants. Checked the linked frame archives, tests, typecheck, build and whitespace.
+
 ## 2026-12-17 — Millbrook progression and results
 
 - Realigned both fields of play, adjusted the camera, added tutorial rings, and updated Escape and the wax-seal results card. Barracks join Frost in Fields and the Shaman enters on wave 4.

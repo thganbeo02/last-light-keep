@@ -12,12 +12,18 @@
 <body class="ws">
 <header id="ws-top"></header>
 <main>
-  <p>Play each sequence or select a frame to inspect it. PNG sheets export at their source resolution.</p>
+  <p>Select a preview or frame. Use ← and → to pause and step through the loop. Space plays or pauses.</p>
   <nav class="sprite-nav ws-toolbar" aria-label="Enemies">
     <a href="#goblin-sprites">Goblin Raider</a>
     <a href="#orc-sprites">Orc Spearman</a>
     <a href="#ogre-sprites">Ogre Brute</a>
     <a href="#shaman-sprites">Goblin Shaman</a>
+    <a href="#thornwolf-sprites">Thornwolf</a>
+    <a href="#briar-pup-sprites">Briar Pup</a>
+    <a href="#briar-bud-sprites">Briar Bud</a>
+    <a href="#briar-hatch">Hatching</a>
+    <a href="#briar-crawler-sprites">Briar Crawler</a>
+    <a href="#briar-queen-sprites">Briar Queen</a>
   </nav>
   <section class="sprite-unit" id="goblin-sprites" aria-labelledby="goblin-sprites-heading">
     <div class="sprite-heading">
@@ -46,6 +52,73 @@
       <div class="links"><a href="../src/art/battle/shaman-walk.webp">Game atlas</a><a href="../docs/art/shaman-walk-11-transparent.gif">Walk GIF</a></div>
     </div>
     <div class="sprite-clips"></div>
+  </section>
+  <section class="sprite-unit" id="thornwolf-sprites" aria-labelledby="thornwolf-sprites-heading">
+    <div class="sprite-heading">
+      <h3 id="thornwolf-sprites-heading">Thornwolf</h3>
+      <div class="links"><a href="./art/thornwolf/sprint.webp">Sprint atlas</a><a href="../docs/art/thornwolf/frames.zip" download>30 sprint frames (ZIP)</a><a href="../docs/art/thornwolf/pounce.zip" download>9 pounce frames (ZIP)</a></div>
+    </div>
+    <div class="sprite-clips"></div>
+    <div class="sprite-clips" id="thornwolf-attack"></div>
+  </section>
+  <section class="sprite-unit" id="briar-pup-sprites" aria-labelledby="briar-pup-sprites-heading">
+    <div class="sprite-heading">
+      <h3 id="briar-pup-sprites-heading">Briar Pup</h3>
+      <div class="links"><a href="./art/briar-pup/sprint.webp">Sprint atlas</a></div>
+    </div>
+    <div class="sprite-clips"></div>
+  </section>
+  <section class="sprite-unit" id="briar-bud-sprites" aria-labelledby="briar-bud-heading">
+    <div class="sprite-heading">
+      <h3 id="briar-bud-heading">Briar Bud</h3>
+      <div class="links"><a href="./art/briar-bud/glow.webp">Glow atlas</a></div>
+    </div>
+    <div class="sprite-clips"></div>
+  </section>
+  <section class="sprite-unit" id="briar-hatch" aria-labelledby="hatch-title">
+    <div class="sprite-heading">
+      <h3 id="hatch-title">Briar Bud → Briar Crawler</h3>
+      <div class="links" id="hatch-v1-links" hidden><a href="./art/briar-bud/emergence.webp" download>Hatching sheet</a><a href="./art/briar-bud/hatch.gif" download>Download preview GIF</a></div>
+      <div class="links" id="hatch-v2-links"><a href="./art/briar-bud/emergence-v2.webp" download>Hatching sheet</a><a href="./art/briar-bud/frames-v2.zip" download>24 PNG frames</a><a href="./art/briar-bud/hatch-v2.gif" download>Download preview GIF</a></div>
+    </div>
+    <div class="sprite-version-picker" role="group" aria-label="Hatching versions">
+      <button type="button" aria-pressed="false" aria-controls="hatch-v1-links hatch-v1-note">V1</button>
+      <button type="button" aria-pressed="true" aria-controls="hatch-v2-links hatch-v2-note">V2</button>
+    </div>
+    <canvas width="828" height="306" style="width:100%;max-width:828px;border-radius:8px" role="img" aria-label="A glowing bud opens on Millbrook Lane and releases a Briar Crawler"></canvas>
+    <div class="ws-toolbar" data-hatch-controls hidden>
+      <button type="button" data-toggle>Play</button>
+      <button type="button" data-start>Restart</button>
+      <button type="button" data-warning>Jump to warning</button>
+      <button type="button" data-prev-pose aria-label="Previous hatching pose">‹</button>
+      <button type="button" data-next-pose aria-label="Next hatching pose">›</button>
+      <input type="range" min="0" max="7000" step="10" value="0" aria-label="Hatching timeline">
+      <output></output>
+    </div>
+    <p id="hatch-v1-note" hidden>V1 · Six illustrated poses. The bud splits at 5 s. The Crawler is ready at 6 s, followed by a separate attack preview.</p>
+    <p id="hatch-v2-note">V2 · 24 poses from the Gemini clip. The bud rests for 2 s, glows for 2 s and hatches over 2 s. The final slam previews a separate attack.</p>
+  </section>
+  <section class="sprite-unit" id="briar-crawler-sprites" aria-labelledby="briar-crawler-heading">
+    <div class="sprite-heading">
+      <h3 id="briar-crawler-heading">Briar Crawler</h3>
+      <div class="links"><a href="./art/briar-crawler/slam.webp">Attack atlas</a></div>
+    </div>
+    <div class="sprite-clips"></div>
+  </section>
+  <section class="sprite-unit" id="briar-queen-sprites" aria-labelledby="briar-queen-sprites-heading">
+    <div class="sprite-heading">
+      <h3 id="briar-queen-sprites-heading">Briar Queen</h3>
+      <div class="links" id="briar-queen-v1-links" hidden><a href="./art/briar-queen/awakening.webp">V1 atlas</a><a href="./art/briar-queen/awakening.gif" download>Millbrook GIF</a><a href="./art/briar-queen/millbrook.webp">Enemy lineup</a></div>
+      <div class="links" id="briar-queen-v2-links"><a href="./art/briar-queen/awakening-v2.webp">V2 atlas</a><a href="./art/briar-queen/awakening-v2.gif" download>Millbrook GIF</a></div>
+    </div>
+    <div class="sprite-version-picker" role="group" aria-label="Briar Queen sprite versions">
+      <button type="button" aria-pressed="false" aria-label="V1 · Original" aria-controls="briar-queen-v1-links briar-queen-v1-clips briar-queen-original">V1</button>
+      <button type="button" aria-pressed="true" aria-label="V2 · Full gown" aria-controls="briar-queen-v2-links briar-queen-v2-clips briar-queen-battle">V2</button>
+    </div>
+    <div class="sprite-clips sprite-version-row" id="briar-queen-v1-clips" hidden></div>
+    <div class="sprite-clips sprite-version-row" id="briar-queen-v2-clips"></div>
+    <img id="briar-queen-original" hidden src="./art/briar-queen/awakening.gif" loading="lazy" width="768" height="432" style="display:block;max-width:100%;height:auto;margin:0 auto 16px;border-radius:8px" alt="The original Briar Queen transforms on Millbrook Lane, revealing a golden eye inside her jaws">
+    <img id="briar-queen-battle" src="./art/briar-queen/awakening-v2.gif" loading="lazy" width="768" height="432" style="display:block;max-width:100%;height:auto;margin:0 auto 16px;border-radius:8px" alt="The Briar Queen's mask splits at half health, revealing the Nightmare form on Millbrook Lane">
   </section>
   <noscript><p>Enable JavaScript to preview animations and export sheets.</p></noscript>
 </main>
